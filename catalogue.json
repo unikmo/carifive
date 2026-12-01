@@ -1,0 +1,357 @@
+{
+  "version": 1,
+  "scope": "Recovered original 39 plus 19 Finance additions; four documented core industries",
+  "industryCount": 4,
+  "familyCount": 17,
+  "addonCount": 58,
+  "entries": [
+    {
+      "industry": "Local Services",
+      "family": "Trades & on-site services",
+      "addon": "Appliance Repair",
+      "url": "/industries/local-services/trades/appliance-repair/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Trades & on-site services",
+      "addon": "Cleaning",
+      "url": "/industries/local-services/trades/cleaning/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Trades & on-site services",
+      "addon": "Electrical",
+      "url": "/industries/local-services/trades/electrical/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Trades & on-site services",
+      "addon": "Garage Doors",
+      "url": "/industries/local-services/trades/garage-doors/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Trades & on-site services",
+      "addon": "HVAC",
+      "url": "/industries/local-services/trades/hvac/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Trades & on-site services",
+      "addon": "Home Maintenance / Handyman",
+      "url": "/industries/local-services/trades/handyman/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Trades & on-site services",
+      "addon": "Landscaping & Lawn Care",
+      "url": "/industries/local-services/trades/landscaping/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Trades & on-site services",
+      "addon": "Locksmith",
+      "url": "/industries/local-services/trades/locksmith/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Trades & on-site services",
+      "addon": "Pest Control",
+      "url": "/industries/local-services/trades/pest-control/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Trades & on-site services",
+      "addon": "Plumbing",
+      "url": "/industries/local-services/trades/plumbing/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Trades & on-site services",
+      "addon": "Restoration & Water Damage",
+      "url": "/industries/local-services/trades/restoration/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Trades & on-site services",
+      "addon": "Roofing",
+      "url": "/industries/local-services/trades/roofing/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Beauty & Wellness",
+      "addon": "Hair",
+      "url": "/industries/local-services/beauty-wellness/hair/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Beauty & Wellness",
+      "addon": "Massage",
+      "url": "/industries/local-services/beauty-wellness/massage/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Health & Medical Services",
+      "addon": "ABA Providers",
+      "url": "/industries/local-services/health-medical/aba-providers/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Health & Medical Services",
+      "addon": "Dentistry",
+      "url": "/industries/local-services/health-medical/dentistry/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Health & Medical Services",
+      "addon": "Mental Health Counselling",
+      "url": "/industries/local-services/health-medical/mental-health-counselling/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Health & Medical Services",
+      "addon": "Pharmacies",
+      "url": "/industries/local-services/health-medical/pharmacies/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Health & Medical Services",
+      "addon": "Physical, Occupational & Rehabilitation",
+      "url": "/industries/local-services/health-medical/rehabilitation/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Health & Medical Services",
+      "addon": "Physician Practices",
+      "url": "/industries/local-services/health-medical/physician-practices/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Mobile & Auto",
+      "addon": "Detailing",
+      "url": "/industries/local-services/mobile-auto/detailing/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Mobile & Auto",
+      "addon": "Mobile Mechanic",
+      "url": "/industries/local-services/mobile-auto/mobile-mechanic/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Pet Care",
+      "addon": "Dog Walking",
+      "url": "/industries/local-services/pet-care/dog-walking/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Pet Care",
+      "addon": "Grooming",
+      "url": "/industries/local-services/pet-care/grooming/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Tutoring",
+      "addon": "Academic Subjects",
+      "url": "/industries/local-services/tutoring/academic-subjects/"
+    },
+    {
+      "industry": "Local Services",
+      "family": "Tutoring",
+      "addon": "Languages",
+      "url": "/industries/local-services/tutoring/languages/"
+    },
+    {
+      "industry": "Hospitality, Events & Experiences",
+      "family": "Accommodation",
+      "addon": "Hotels & Accommodation",
+      "url": "/industries/hospitality-events/accommodation/hotels-accommodation/"
+    },
+    {
+      "industry": "Hospitality, Events & Experiences",
+      "family": "Food & Beverage",
+      "addon": "Restaurants & F&B",
+      "url": "/industries/hospitality-events/food-beverage/restaurants-fb/"
+    },
+    {
+      "industry": "Hospitality, Events & Experiences",
+      "family": "Events & Venues",
+      "addon": "Event Venues & Spaces",
+      "url": "/industries/hospitality-events/events/event-venues-spaces/"
+    },
+    {
+      "industry": "Hospitality, Events & Experiences",
+      "family": "Events & Venues",
+      "addon": "Event Production & Agencies",
+      "url": "/industries/hospitality-events/events/event-production-agencies/"
+    },
+    {
+      "industry": "Hospitality, Events & Experiences",
+      "family": "Experiences & Membership",
+      "addon": "Experiences & Activities",
+      "url": "/industries/hospitality-events/experiences/experiences-activities/"
+    },
+    {
+      "industry": "Hospitality, Events & Experiences",
+      "family": "Experiences & Membership",
+      "addon": "Membership & Recurring Experiences",
+      "url": "/industries/hospitality-events/experiences/membership-recurring-experiences/"
+    },
+    {
+      "industry": "Professional Services",
+      "family": "Specialist B2B",
+      "addon": "Agency & Creative Services",
+      "url": "/industries/professional-services-sector/specialist-b2b/agency-creative/"
+    },
+    {
+      "industry": "Professional Services",
+      "family": "Specialist B2B",
+      "addon": "Coaching & Advisory",
+      "url": "/industries/professional-services-sector/specialist-b2b/coaching-advisory/"
+    },
+    {
+      "industry": "Professional Services",
+      "family": "Specialist B2B",
+      "addon": "Fractional & Interim Leadership",
+      "url": "/industries/professional-services-sector/specialist-b2b/fractional-interim/"
+    },
+    {
+      "industry": "Professional Services",
+      "family": "Specialist B2B",
+      "addon": "Management Consulting & Strategy",
+      "url": "/industries/professional-services-sector/specialist-b2b/management-consulting/"
+    },
+    {
+      "industry": "Professional Services",
+      "family": "Specialist B2B",
+      "addon": "Productised Services",
+      "url": "/industries/professional-services-sector/specialist-b2b/productised-services/"
+    },
+    {
+      "industry": "Professional Services",
+      "family": "Specialist B2B",
+      "addon": "Specialist B2B Niche Expertise",
+      "url": "/industries/professional-services-sector/specialist-b2b/specialist-b2b-expertise/"
+    },
+    {
+      "industry": "Finance",
+      "family": "Brokerage",
+      "addon": "Mortgage Brokers",
+      "url": "/industries/finance/brokerage/mortgage-brokers/"
+    },
+    {
+      "industry": "Finance",
+      "family": "Brokerage",
+      "addon": "Credit Brokers",
+      "url": "/industries/finance/brokerage/credit-brokers/"
+    },
+    {
+      "industry": "Finance",
+      "family": "Brokerage",
+      "addon": "Financial Intermediaries",
+      "url": "/industries/finance/brokerage/financial-intermediaries/"
+    },
+    {
+      "industry": "Finance",
+      "family": "Banking & Credit",
+      "addon": "Retail Banks",
+      "url": "/industries/finance/banking-credit/retail-banks/"
+    },
+    {
+      "industry": "Finance",
+      "family": "Banking & Credit",
+      "addon": "Commercial Banks",
+      "url": "/industries/finance/banking-credit/commercial-banks/"
+    },
+    {
+      "industry": "Finance",
+      "family": "Banking & Credit",
+      "addon": "Consumer Lenders",
+      "url": "/industries/finance/banking-credit/consumer-lenders/"
+    },
+    {
+      "industry": "Finance",
+      "family": "Banking & Credit",
+      "addon": "Business Lenders",
+      "url": "/industries/finance/banking-credit/business-lenders/"
+    },
+    {
+      "industry": "Finance",
+      "family": "Banking & Credit",
+      "addon": "Credit Unions",
+      "url": "/industries/finance/banking-credit/credit-unions/"
+    },
+    {
+      "industry": "Finance",
+      "family": "Insurance",
+      "addon": "Insurance Brokers",
+      "url": "/industries/finance/insurance/insurance-brokers/"
+    },
+    {
+      "industry": "Finance",
+      "family": "Insurance",
+      "addon": "Insurance Agencies",
+      "url": "/industries/finance/insurance/insurance-agencies/"
+    },
+    {
+      "industry": "Finance",
+      "family": "Insurance",
+      "addon": "Insurance Companies",
+      "url": "/industries/finance/insurance/insurance-companies/"
+    },
+    {
+      "industry": "Finance",
+      "family": "Investments & Wealth",
+      "addon": "Asset Managers",
+      "url": "/industries/finance/investments-wealth/asset-managers/"
+    },
+    {
+      "industry": "Finance",
+      "family": "Investments & Wealth",
+      "addon": "Wealth Managers",
+      "url": "/industries/finance/investments-wealth/wealth-managers/"
+    },
+    {
+      "industry": "Finance",
+      "family": "Investments & Wealth",
+      "addon": "Investment Advisers",
+      "url": "/industries/finance/investments-wealth/investment-advisers/"
+    },
+    {
+      "industry": "Finance",
+      "family": "Investments & Wealth",
+      "addon": "Family Offices",
+      "url": "/industries/finance/investments-wealth/family-offices/"
+    },
+    {
+      "industry": "Finance",
+      "family": "Accounting & Tax",
+      "addon": "Accounting Firms",
+      "url": "/industries/finance/accounting-tax/accounting-firms/"
+    },
+    {
+      "industry": "Finance",
+      "family": "Accounting & Tax",
+      "addon": "Tax Advisers",
+      "url": "/industries/finance/accounting-tax/tax-advisers/"
+    },
+    {
+      "industry": "Finance",
+      "family": "Accounting & Tax",
+      "addon": "Bookkeeping Services",
+      "url": "/industries/finance/accounting-tax/bookkeeping-services/"
+    },
+    {
+      "industry": "Finance",
+      "family": "Accounting & Tax",
+      "addon": "Payroll Providers",
+      "url": "/industries/finance/accounting-tax/payroll-providers/"
+    },
+    {
+      "industry": "Finance",
+      "family": "Institutional Investment Intelligence",
+      "addon": "Sovereign Wealth Fund Intelligence",
+      "url": "/industries/finance/institutional-intelligence/sovereign-wealth-fund-intelligence/"
+    }
+  ]
+}
