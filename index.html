@@ -3,81 +3,98 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0b0d0c" />
+  <meta name="theme-color" content="#101412" />
   <meta name="robots" content="index,follow" />
-  <title>Carifive | A Portfolio of Independent Ventures</title>
-  <meta name="description" content="Carifive is a founder-led portfolio of independent digital ventures, built and validated one at a time." />
+  <title>CariFive | Agentic Marketing Built for Your Industry</title>
+  <meta name="description" content="CariFive is a niche-specific agentic marketing system that uses industry knowledge and business workflows to help teams attract, convert and retain customers." />
   <link rel="canonical" href="https://carifive.de/" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="Carifive" />
-  <meta property="og:title" content="Carifive | A Portfolio of Independent Ventures" />
-  <meta property="og:description" content="Carifive is a founder-led portfolio of independent digital ventures, built and validated one at a time." />
+  <meta property="og:site_name" content="CariFive" />
+  <meta property="og:title" content="CariFive | Agentic Marketing Built for Your Industry" />
+  <meta property="og:description" content="Focused AI marketing, informed by how your business works. Industry packs and specialist add-ons shape the work." />
   <meta property="og:url" content="https://carifive.de/" />
   <meta name="twitter:card" content="summary" />
-  <meta name="twitter:title" content="Carifive | A Portfolio of Independent Ventures" />
-  <meta name="twitter:description" content="Carifive is a founder-led portfolio of independent digital ventures, built and validated one at a time." />
+  <meta name="twitter:title" content="CariFive | Agentic Marketing Built for Your Industry" />
+  <meta name="twitter:description" content="Focused agentic marketing informed by industry-specific business workflows." />
   <style>
-    :root {
-      --bg: #0b0d0c;
-      --fg: #f4f1ea;
-      --muted: #8f9490;
-      --rule: #23261f;
-    }
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      background: var(--bg);
-      color: var(--fg);
-      height: 100%;
-    }
-    body {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      min-height: 100vh;
-      font-family: 'Georgia', 'Times New Roman', serif;
-      text-align: center;
-      padding: 24px;
-    }
-    .mark {
-      font-size: clamp(2.6rem, 8vw, 4.5rem);
-      letter-spacing: 0.14em;
-      font-weight: 600;
-      margin: 0;
-    }
-    .rule {
-      width: 64px;
-      height: 1px;
-      background: var(--rule);
-      margin: 28px 0;
-    }
-    p.tag {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-      color: var(--muted);
-      font-size: 1rem;
-      letter-spacing: 0.02em;
-      max-width: 32ch;
-      line-height: 1.6;
-      margin: 0;
-    }
-    footer {
-      position: fixed;
-      bottom: 24px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-      font-size: 0.72rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: #4a4d47;
-    }
+    :root{color-scheme:dark;--bg:#101412;--surface:#18201b;--surface2:#1d2821;--fg:#f4f4eb;--muted:#b0beb4;--line:#36453a;--accent:#b9dfa8;--max:1140px}
+    *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    a{color:inherit}a:focus-visible{outline:3px solid var(--accent);outline-offset:4px} .wrap{width:min(calc(100% - 40px),var(--max));margin:auto}
+    .skip{position:absolute;left:8px;top:-60px;z-index:10;background:var(--accent);color:var(--bg);padding:10px}.skip:focus{top:8px}
+    header{border-bottom:1px solid var(--line)}.nav{display:flex;align-items:center;justify-content:space-between;gap:22px;padding:22px 0}
+    .logo{font-size:1.12rem;font-weight:800;letter-spacing:.13em;text-decoration:none}.navlinks{display:flex;flex-wrap:wrap;gap:28px;align-items:center}.navlinks a{text-decoration:none;color:var(--muted);font-size:.92rem}.navlinks a:hover{color:var(--fg)}
+    .hero{padding:105px 0 94px;max-width:900px}.eyebrow{font-size:.8rem;text-transform:uppercase;letter-spacing:.16em;font-weight:750;color:var(--accent)}
+    h1{font-size:clamp(2.7rem,6.6vw,5.6rem);letter-spacing:-.055em;line-height:1.07;font-weight:760;margin:20px 0 24px}
+    .lead{max-width:720px;color:#c5d0c7;font-size:clamp(1.13rem,2.1vw,1.35rem);line-height:1.55}.hero-actions{display:flex;flex-wrap:wrap;gap:14px;margin:35px 0 0}
+    .btn{display:inline-flex;justify-content:center;align-items:center;padding:13px 20px;border:1px solid var(--accent);border-radius:8px;background:var(--accent);color:#152017;font-weight:750;text-decoration:none}
+    .btn.secondary{background:transparent;color:var(--fg);border-color:#819886}.btn:hover{filter:brightness(1.08)}
+    .subtle{font-size:.94rem;color:var(--muted);max-width:720px;margin-top:27px}
+    section{padding:72px 0;border-top:1px solid var(--line)}h2{font-size:clamp(1.9rem,3.8vw,3rem);line-height:1.17;letter-spacing:-.035em;margin:10px 0 18px}
+    .intro{color:var(--muted);max-width:770px;font-size:1.07rem;margin:0 0 34px}
+    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+    .card{padding:27px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.card h3{margin:0 0 12px;font-size:1.12rem}.card p{margin:0;color:var(--muted)}
+    .pill{color:var(--accent);font-size:.77rem;letter-spacing:.08em;text-transform:uppercase;font-weight:750;margin:0 0 12px}
+    .steps{counter-reset:step;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.step{padding:25px;border:1px solid var(--line);border-radius:12px}.step:before{counter-increment:step;content:"0" counter(step);display:block;color:var(--accent);font-size:.9rem;font-weight:800;margin-bottom:16px}.step h3{margin:0 0 9px}.step p{margin:0;color:var(--muted)}
+    .note{border-left:3px solid var(--accent);padding:8px 0 8px 21px;color:#c7d4ca;max-width:850px;margin-top:31px}
+    .cta{background:var(--surface2);border:1px solid var(--line);border-radius:15px;padding:36px}.cta p{color:var(--muted);max-width:760px}
+    footer{border-top:1px solid var(--line);padding:30px 0;color:var(--muted);font-size:.88rem}.foot{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+    @media(max-width:770px){.hero{padding:68px 0}.grid,.steps{grid-template-columns:1fr}.nav{align-items:flex-start;flex-direction:column}.navlinks{gap:16px}section{padding:53px 0}.cta{padding:24px}}
+    @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
   </style>
 </head>
 <body>
-  <h1 class="mark">CARIFIVE</h1>
-  <div class="rule"></div>
-  <p class="tag">A founder-led portfolio of independent ventures. Built, tested, and validated one at a time.</p>
-  <footer>Siegburg, Germany &middot; est. 2025</footer>
+  <a class="skip" href="#main">Skip to content</a>
+  <header><nav class="wrap nav" aria-label="Primary">
+    <a class="logo" href="/">CARIFIVE</a>
+    <div class="navlinks"><a href="#approach">What it does</a><a href="#niches">Who it's for</a><a href="#how">How it works</a><a href="#scope">What to expect</a></div>
+  </nav></header>
+  <main id="main">
+    <div class="wrap"><div class="hero">
+      <div class="eyebrow">Industry-specific agentic marketing</div>
+      <h1>AI marketing built for your industry.</h1>
+      <p class="lead">Marketing works better when it understands the business behind it. CariFive combines specialist AI workflows with niche-specific knowledge to help businesses attract qualified customers, improve conversion and build repeat demand.</p>
+      <div class="hero-actions"><a class="btn" href="#how">See how CariFive works</a><a class="btn secondary" href="#niches">Explore the niches</a></div>
+      <p class="subtle">Not a generic “AI runs your entire company” promise. CariFive focuses on growth work grounded in your services, service area, capacity and customer journey.</p>
+    </div></div>
+    <section id="approach"><div class="wrap">
+      <div class="eyebrow">The focus</div><h2>Growth first. Business-aware by design.</h2>
+      <p class="intro">CariFive's primary job is marketing and customer growth. Understanding internal workflows helps it propose work the business can actually deliver.</p>
+      <div class="grid">
+        <article class="card"><p class="pill">01 / Attract</p><h3>Reach the right demand</h3><p>Industry and local-market research, positioning, useful service pages, SEO, campaign concepts and content drafts.</p></article>
+        <article class="card"><p class="pill">02 / Convert</p><h3>Turn interest into enquiries</h3><p>Lead qualification, enquiry journeys, follow-up drafts, clearer offers and conversion improvements shaped by real service constraints.</p></article>
+        <article class="card"><p class="pill">03 / Retain</p><h3>Make relationships last</h3><p>Appropriate reminders, maintenance or renewal journeys, referrals, customer feedback and repeat-business opportunities.</p></article>
+      </div>
+    </div></section>
+    <section id="niches"><div class="wrap">
+      <div class="eyebrow">Specialist knowledge</div><h2>Built around the niche—not a one-size-fits-all playbook.</h2>
+      <p class="intro">CariFive uses an Industry → Pack → Add-on structure. The relevant knowledge can shape terminology, customer journeys, operating constraints, KPIs and approval checks. Examples of defined niches include:</p>
+      <div class="grid">
+        <article class="card"><h3>HVAC &amp; local trades</h3><p>Location-aware service marketing, seasonal demand, enquiry qualification and maintenance-plan follow-up.</p></article>
+        <article class="card"><h3>Hotels &amp; hospitality</h3><p>Direct-booking journeys, guest communication, relevant upgrades, ancillary offers and return stays.</p></article>
+        <article class="card"><h3>Professional services</h3><p>Qualified prospect research, authority content, discovery and proposal journeys, referrals and renewals.</p></article>
+      </div>
+      <p class="note">These examples describe industry-pack scope, not a claim that every niche, integration or autonomous action is already deployed.</p>
+    </div></section>
+    <section id="how"><div class="wrap">
+      <div class="eyebrow">The method</div><h2>From business context to measurable action.</h2>
+      <p class="intro">CariFive is designed to work within the owner's goals and permissions, with specialist execution and quality controls rather than unsupported one-click automation claims.</p>
+      <div class="steps">
+        <article class="step"><h3>Understand the business</h3><p>Define the niche, location, services, audience, capacity, approved facts and available systems.</p></article>
+        <article class="step"><h3>Prepare focused growth work</h3><p>Research opportunities, create campaigns and content, refine lead journeys and prepare specialist recommendations.</p></article>
+        <article class="step"><h3>Review, execute and learn</h3><p>Check quality and permissions, carry out supported approved actions, and measure results using available evidence.</p></article>
+      </div>
+    </div></section>
+    <section id="scope"><div class="wrap">
+      <div class="cta">
+        <div class="eyebrow">Clear scope, credible outcomes</div>
+        <h2>Useful AI work—not unlimited automation.</h2>
+        <p>Research and draft creation may be available without connected business systems. Publishing, sending, booking, spending and changes to live operations require the appropriate integration, permission and approval. Availability depends on the selected installation and add-ons.</p>
+        <p>CariFive's operating knowledge can also support related tasks such as enquiry handling, proposals and handovers, but these support the growth mission rather than replace the business's core systems.</p>
+        <a class="btn secondary" href="#approach">Review the focus</a>
+      </div>
+    </div></section>
+  </main>
+  <footer><div class="wrap foot"><span>© CariFive. Industry-specific agentic marketing.</span><span>Specialist workflows. Business context. Human control.</span></div></footer>
 </body>
 </html>
