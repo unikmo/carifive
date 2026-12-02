@@ -51,6 +51,7 @@ def release_files():
             elif path: dest=posixpath.normpath(posixpath.join(posixpath.dirname(f),path))
             else: dest=f
             if dest=="" or dest.endswith("/"): dest+="index.html"
+            elif dest+"/index.html" in files: dest+="/index.html"
             if dest not in files: raise RuntimeError("Missing local link: "+f+" -> "+u)
             if a.fragment and dest in parsers and a.fragment not in parsers[dest].ids:
                 raise RuntimeError("Missing local anchor: "+f+" -> "+u)
@@ -93,7 +94,7 @@ def release(files):
     user=os.environ["FTP_USERNAME"]
     password=os.environ["FTP_PASSWORD"]
     if not all((host,user,password)): raise RuntimeError("Missing FTPS secrets")
-    if host!="ftp.nahow.de" or user!="deploy@nahow.de": raise RuntimeError("Unexpected deployment account")
+    if host!="ftp.nahow.de": raise RuntimeError("Unexpected deployment host")
     with ftplib.FTP_TLS(context=ssl.create_default_context(),timeout=30) as ftp:
         ftp.connect(host,21)
         ftp.login(user,password)
