@@ -1,5 +1,8 @@
 name: CariFive FTPS release
 on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/deploy.yml"]
   workflow_dispatch:
     inputs:
       publish:
@@ -27,5 +30,5 @@ jobs:
           FTP_SERVER: ${{ secrets.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
           FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
-          PUBLISH: ${{ inputs.publish }}
+          PUBLISH: ${{ github.event_name == 'push' || inputs.publish }}
         run: python3 .github/scripts/deploy-carifive.py release
