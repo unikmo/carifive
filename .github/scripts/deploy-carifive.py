@@ -23,7 +23,7 @@ def release_files():
     files=set()
     for name in ("index.html","styles.css","favicon.svg","sitemap.xml","robots.txt","catalogue.json"):
         if (ROOT/name).is_file(): files.add(name)
-    for folder in ("industries","start"):
+    for folder in ("industries","start","find-your-business"):
         for p in (ROOT/folder).rglob("*"):
             if p.is_file() and p.suffix.lower() in {".html",".css",".js",".svg",".png",".jpg",".jpeg",".webp",".ico",".woff2"} and not any(x.startswith(".") for x in p.relative_to(ROOT).parts):
                 if p.is_symlink(): raise RuntimeError("Symlink in release")
@@ -34,7 +34,7 @@ def release_files():
         for i in (3,4,5):
             if "/".join(url.strip("/").split("/")[:i-1])+"/index.html" not in files:
                 raise RuntimeError("Missing catalogue parent or page: "+url)
-    required={"index.html","styles.css","start/index.html","start/start.js","sitemap.xml"}
+    required={"index.html","styles.css","start/index.html","start/start.js","sitemap.xml","find-your-business/index.html"}
     if not required<=files: raise RuntimeError("Missing required release files")
     parsers={}
     for f in files:
