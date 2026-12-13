@@ -1,0 +1,187 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const http = require("http");
+const crypto = require("crypto");
+const { createApp } = require("../server/index.js");
+const { assertPublicUrl, isPrivateAddress } = require("../server/fetch.js");
+
+process.env.NODE_ENV = "test";
+
+function listen(server) {
+  return new Promise(function (resolve) {
+    server.listen(0, "127.0.0.1", function () { resolve(server.address().port); });
+  });
+}
+
+function close(server) {
+  return new Promise(function (resolve) { server.close(function () { resolve(); }); });
+}
+
+async function request(port, method, pathname, body, headers) {
+  const payload = body == null ? null : Buffer.isBuffer(body) ? body : Buffer.from(typeof body === "string" ? body : JSON.stringify(body));
+  const response = await fetch("http://127.0.0.1:" + port + pathname, {
+    method: method,
+    headers: Object.assign(payload && !Buffer.isBuffer(body) && typeof body !== "string" ? { "content-type": "application/json" } : {}, headers || {}),
+    body: payload
+  });
+  const text = await response.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch (error) { json = null; }
+  return { status: response.status, json: json, text: text };
+}
+
+test("private addresses and unsafe urls are refused", async function () {
+  assert.equal(isPrivateAddress("10.1.2.3"), true);
+  assert.equal(isPrivateAddress("169.254.169.254"), true);
+  assert.equal(isPrivateAddress("8.8.8.8"), false);
+  delete process.env.CARIFIVE_FETCH_ALLOW_LOOPBACK;
+  await assert.rejects(function () { return assertPublicUrl("http://169.254.169.254/latest"); }, function (error) { return error.code === "blocked-address" || error.code === "blocked-host"; });
+  await assert.rejects(function () { return assertPublicUrl("file:///etc/passwd"); }, function (error) { return error.code === "bad-protocol"; });
+  await assert.rejects(function () { return assertPublicUrl("http://127.0.0.1:9/"); }, function (error) { return error.code === "bad-port" || error.code === "blocked-host"; });
+});
+
+test("live reading, checklist upload, brief, chat, and demo checkout", async function () {
+  process.env.CARIFIVE_FETCH_ALLOW_LOOPBACK = "1";
+  process.env.AUDIT_FETCH_TIMEOUT_MS = "1000";
+  delete process.env.STRIPE_SECRET_KEY;
+  const fixture = http.createServer(function (req, res) {
+    if (req.url === "/go-private") {
+      res.writeHead(302, { location: "http://169.254.169.254/latest" });
+      res.end();
+      return;
+    }
+    if (req.url === "/slow") {
+      setTimeout(function () { res.end("too late"); }, 5000);
+      return;
+    }
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    res.end("<title>Leipzig Heat</title><meta name=\"description\" content=\"Boiler service for homeowners in Leipzig.\"><p>We service gas boilers for homeowners across Leipzig. Call 0341 1234567. Open Monday to Friday. Prices from €120.</p><a href=\"/about\">About</a>");
+  });
+  const fixturePort = await listen(fixture);
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "carifive-data-"));
+  const app = createApp({ dataDir: dataDir });
+  const port = await listen(app);
+  try {
+    const blocked = await request(port, "POST", "/api/audits", { url: "http://169.254.169.254/latest", businessType: "hvac" });
+    assert.equal(blocked.status, 201);
+    assert.ok(blocked.json.fetchError);
+    assert.doesNotMatch(JSON.stringify(blocked.json.audit), /Leipzig Heat/);
+
+    const redirected = await request(port, "POST", "/api/audits", { url: "http://127.0.0.1:" + fixturePort + "/go-private", businessType: "hvac" });
+    assert.equal(redirected.json.fetchError, "blocked-address");
+
+    process.env.AUDIT_FETCH_TIMEOUT_MS = "200";
+    const slow = await request(port, "POST", "/api/audits", { url: "http://127.0.0.1:" + fixturePort + "/slow", businessType: "hvac" });
+    assert.ok(slow.json.fetchError);
+    process.env.AUDIT_FETCH_TIMEOUT_MS = "1000";
+
+    const created = await request(port, "POST", "/api/audits", { url: "http://127.0.0.1:" + fixturePort + "/", businessType: "hvac" });
+    assert.equal(created.status, 201);
+    assert.equal(created.json.fetchError, "");
+    assert.equal(created.json.audit.niche.slug, "hvac");
+    const text = JSON.stringify(created.json.audit);
+    assert.match(text, /Leipzig Heat/);
+    assert.match(text, /VERIFIED/);
+    assert.ok(created.json.audit.pageCount.summary >= 5 && created.json.audit.pageCount.summary <= 6);
+    assert.ok(created.json.audit.pageCount.detailed >= 14 && created.json.audit.pageCount.detailed <= 18);
+    const id = created.json.id;
+
+    const again = await request(port, "GET", "/api/audits/" + id);
+    assert.equal(again.json.audit.niche.addon, "HVAC");
+
+    const checklist = await request(port, "POST", "/api/audits/" + id + "/checklist", {
+      answers: { goals: "More service visits in Leipzig.", geography: "Leipzig, Germany", businessName: "Leipzig Heat", corrections: {} }
+    });
+    assert.equal(checklist.status, 200, JSON.stringify(checklist.json));
+    assert.equal(checklist.json.checklist.answers.goals, "More service visits in Leipzig.");
+
+    const verified = created.json.audit.items.find(function (item) { return item.status === "VERIFIED"; });
+    const file = JSON.stringify({ kind: "carifive-checklist", version: 1, auditId: created.json.audit.id, answers: { goals: "Fewer wasted call-outs.", geography: "Leipzig, Germany", corrections: { [verified.id]: "The page does not say this." } } });
+    const boundary = "----carifive";
+    const multipart = Buffer.from("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"checklist.json\"\r\n\r\n" + file + "\r\n--" + boundary + "--\r\n");
+    const uploaded = await request(port, "POST", "/api/audits/" + id + "/checklist", multipart, { "content-type": "multipart/form-data; boundary=" + boundary });
+    assert.equal(uploaded.status, 200, JSON.stringify(uploaded.json));
+    assert.equal(uploaded.json.checklist.via, "upload");
+
+    const brief = await request(port, "POST", "/api/audits/" + id + "/brief");
+    assert.equal(brief.status, 200);
+    assert.match(brief.json.brief.goals, /wasted call-outs/);
+    assert.ok(brief.json.brief.supports.length > 0);
+    assert.ok(brief.json.brief.challenges.some(function (line) { return line.indexOf(verified.id) !== -1; }));
+
+    const early = await request(port, "POST", "/api/checkout", { auditId: "missing", plan: "monthly", origin: "http://127.0.0.1:" + port });
+    assert.equal(early.status, 400);
+    const checkout = await request(port, "POST", "/api/checkout", { auditId: id, plan: "annual", origin: "http://127.0.0.1:" + port, email: "ada@example.de" });
+    assert.equal(checkout.json.mode, "demo");
+    assert.match(checkout.json.url, /session_id=demo_/);
+
+    const onboard = await request(port, "POST", "/api/onboarding", { auditId: id, contact: "Ada Klein", email: "ada@example.de", business: "Leipzig Heat", plan: "annual" });
+    assert.equal(onboard.json.onboarding.amount, 1611);
+    assert.equal(onboard.json.onboarding.tokensIncluded, false);
+
+    const chat = await request(port, "POST", "/api/chat", { message: "What does a year cost?", page: "/industries/local-services/trades/hvac/" });
+    assert.match(chat.json.reply, /€179/);
+    assert.match(chat.json.reply, /€1,611/);
+    const start = await request(port, "POST", "/api/chat", { sessionId: chat.json.sessionId, message: "Please read https://leipzig-heizung.de", page: "/" });
+    assert.equal(start.json.action.type, "start-audit");
+    assert.match(start.json.action.url, /leipzig-heizung\.de/);
+    const transcript = await request(port, "GET", "/api/health");
+    assert.equal(transcript.json.ok, true);
+
+    process.env.STRIPE_WEBHOOK_SECRET = "whsec_test";
+    const raw = JSON.stringify({ id: "evt_1", type: "checkout.session.completed", data: { object: { id: "cs_test", metadata: { auditId: id } } } });
+    const stamp = String(Math.floor(Date.now() / 1000));
+    const signature = crypto.createHmac("sha256", "whsec_test").update(stamp + "." + raw).digest("hex");
+    const bad = await request(port, "POST", "/api/stripe/webhook", raw, { "content-type": "application/json", "stripe-signature": "t=" + stamp + ",v1=deadbeef" });
+    assert.equal(bad.status, 400);
+    const good = await request(port, "POST", "/api/stripe/webhook", raw, { "content-type": "application/json", "stripe-signature": "t=" + stamp + ",v1=" + signature });
+    assert.equal(good.status, 200);
+    const paid = await request(port, "GET", "/api/audits/" + id);
+    assert.equal(paid.json.onboarding.paid, true);
+  } finally {
+    await close(app);
+    await close(fixture);
+    fs.rmSync(dataDir, { recursive: true, force: true });
+    delete process.env.CARIFIVE_FETCH_ALLOW_LOOPBACK;
+    delete process.env.STRIPE_WEBHOOK_SECRET;
+  }
+});
+
+test("client pages do not use internal language", function () {
+  const banned = [
+    /\badd-?ons?\b/i,
+    /\bcatalogue\b/i,
+    /\bcatalog\b/i,
+    /\bretrieval\b/i,
+    /\borchestrat/i,
+    /\blocal workflow\b/i,
+    /\bevidence registry\b/i,
+    /\bintake adapter\b/i,
+    /\bHOLD\b/,
+    /\bREFACTOR\b/,
+    /\bNOT READY\b/
+  ];
+  const root = path.join(__dirname, "..");
+  const files = [];
+  function walk(dir) {
+    fs.readdirSync(dir, { withFileTypes: true }).forEach(function (entry) {
+      if (entry.name === "node_modules" || entry.name === ".git" || entry.name === "test" || entry.name === "server" || entry.name === "content") return;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.name.endsWith(".html")) files.push(full);
+    });
+  }
+  walk(root);
+  assert.ok(files.length >= 58);
+  files.forEach(function (file) {
+    const text = fs.readFileSync(file, "utf8");
+    banned.forEach(function (rule) {
+      assert.equal(rule.test(text), false, file + " matches " + rule);
+    });
+  });
+});

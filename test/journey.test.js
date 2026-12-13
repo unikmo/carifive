@@ -64,7 +64,7 @@ test("the audit stays on the public record", function () {
   assert.deepEqual(CariFive.bannedHits(text), []);
   assert.match(text, /Competitor analysis/);
   assert.match(text, /SWOT/);
-  assert.match(text, /Evidence registry/);
+  assert.match(text, /Findings, one by one/);
   assert.match(text, /Sources/);
   assert.match(text, /VERIFIED/);
   assert.match(text, /SUPPORTED/);
@@ -193,7 +193,11 @@ function pdfPages(file) {
   return matches ? matches.length : 0;
 }
 
-test("printed summary is 5–6 pages and the detailed audit is 14–18", { timeout: 90000 }, function () {
+test("printed summary is 5–6 pages and the detailed audit is 14–18", { timeout: 90000 }, function (t) {
+  if (!fs.existsSync("/usr/bin/google-chrome") && !fs.existsSync("/usr/bin/chromium")) {
+    t.skip("Chrome is not installed");
+    return;
+  }
   const audit = auditFor({ url: "https://leipzig-heizung.de" });
   const css = fs.readFileSync(path.join(root, "journey/document.css"), "utf8");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "carifive-audit-"));

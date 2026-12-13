@@ -3,56 +3,79 @@
   const slot = document.querySelector("#pricing-slot");
   const form = document.querySelector("#onboarding-form");
   const status = document.querySelector("#onboard-status");
-  const state = CariFiveStore.load();
-  if (!state || !state.audit || !state.brief) {
-    slot.innerHTML = "<h1>Pricing follows the consulting brief.</h1><p><a class=\"button\" href=\"/intake/\">Start the intake</a></p>";
-    document.querySelector("#onboarding").hidden = true;
-    return;
-  }
-  fetch("/pricing.json").then(function (response) {
-    if (!response.ok) throw new Error("pricing");
-    return response.json();
-  }).then(function (pricing) {
-    const check = CariFive.validatePricing(pricing);
-    if (!check.ok) {
-      slot.innerHTML = "<h1>The pricing file does not balance.</h1><p>" + CariFive.escapeHtml(check.errors.join(" ")) + "</p>";
-      document.querySelector("#onboarding").hidden = true;
-      return;
-    }
-    slot.innerHTML = CariFive.pricingHtml(pricing, state.audit.niche);
+  const params = new URLSearchParams(location.search);
+  const stored = CariFiveStore.load();
+  const id = params.get("id") || params.get("audit") || (stored && stored.id);
+  function showPricing(record, pricing) {
+    slot.innerHTML = CariFive.pricingHtml(pricing, record.audit.niche);
     const business = form.elements.business;
-    if (!business.value) business.value = (state.submission && state.submission.answers.businessName) || state.audit.niche.addon;
+    if (!business.value) business.value = (record.checklist && record.checklist.answers.businessName) || record.audit.niche.addon;
     form.addEventListener("submit", function (event) {
       event.preventDefault();
       const plan = form.elements.plan.value;
-      const price = CariFive.priceFor(pricing, state.audit.niche.slug);
-      const record = {
+      const details = {
+        auditId: record.id,
         contact: form.elements.contact.value.trim(),
         email: form.elements.email.value.trim(),
         business: business.value.trim(),
-        niche: state.audit.niche.addon,
         plan: plan,
-        amount: plan === "annual" ? price.annual.amount : price.introMonthly,
-        currency: "EUR",
-        modelAccess: "Customer brings their own model access.",
-        tokensIncluded: false,
-        cancel: price.annual.cancel,
-        paymentCollected: false
+        origin: location.origin
       };
-      if (!record.contact || !record.email || !record.business) {
+      if (!details.contact || !details.email || !details.business) {
         status.textContent = "Name, email, and business are required.";
         return;
       }
-      state.onboarding = record;
-      CariFiveStore.save(state);
-      const confirmation = document.querySelector("#confirmation");
-      confirmation.hidden = false;
-      confirmation.innerHTML = "<h2>Onboarding record</h2><p>" + CariFive.escapeHtml(record.business) + " · " + CariFive.escapeHtml(record.niche) + "</p><p>" + (plan === "annual" ? "Annual support, pay 9 months and use 12, " : "Introductory monthly support, ") + CariFive.formatEUR(record.amount) + ".</p><p>" + CariFive.escapeHtml(record.modelAccess) + " Tokens are not included.</p><p>" + CariFive.escapeHtml(record.cancel) + " Card payment is not taken on this page.</p>";
-      status.textContent = "Saved in this browser. Nothing was sent to a server.";
-      confirmation.scrollIntoView();
+      fetch("/api/onboarding", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(details)
+      }).then(function (response) { return response.json(); }).then(function (saved) {
+        return fetch("/api/checkout", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(details)
+        }).then(function (response) { return response.json(); }).then(function (session) {
+          return { saved: saved, session: session };
+        });
+      }).then(function (result) {
+        if (result.session.mode === "stripe" && result.session.url) {
+          location.href = result.session.url;
+          return;
+        }
+        const recordText = result.saved.onboarding;
+        const confirmation = document.querySelector("#confirmation");
+        confirmation.hidden = false;
+        confirmation.innerHTML = "<h2>You are on the list</h2><p>" + CariFive.escapeHtml(recordText.business) + " · " + CariFive.escapeHtml(recordText.niche) + "</p><p>" + (plan === "annual" ? "Yearly support, pay 9 months and use 12, " : "Monthly support, ") + CariFive.formatEUR(recordText.amount) + ".</p><p>" + CariFive.escapeHtml(recordText.modelAccess) + " Tokens are not included.</p><p>" + CariFive.escapeHtml(recordText.cancel) + " Card payment is not taken until Stripe is connected. This record is saved here.</p>";
+        status.textContent = "Saved. Payment is in demo mode until Stripe keys are set.";
+      }).catch(function () {
+        status.textContent = "We could not save that. Try again in a moment.";
+      });
     });
+  }
+  if (!id) {
+    slot.innerHTML = "<h1>The price follows your growth brief.</h1><p><a class=\"button\" href=\"/intake/\">Start the free reading</a></p>";
+    document.querySelector("#onboarding").hidden = true;
+    return;
+  }
+  Promise.all([
+    fetch("/api/audits/" + encodeURIComponent(id)).then(function (response) { if (!response.ok) throw new Error("missing"); return response.json(); }),
+    fetch("/pricing.json").then(function (response) { return response.json(); })
+  ]).then(function (pair) {
+    const record = pair[0];
+    if (!record.brief) {
+      slot.innerHTML = "<h1>Read your growth brief first.</h1><p><a class=\"button\" href=\"/consulting-brief/?id=" + encodeURIComponent(id) + "\">Open the brief</a></p>";
+      document.querySelector("#onboarding").hidden = true;
+      return;
+    }
+    const check = CariFive.validatePricing(pair[1]);
+    if (!check.ok) {
+      slot.innerHTML = "<h1>The price file does not balance.</h1>";
+      document.querySelector("#onboarding").hidden = true;
+      return;
+    }
+    showPricing(record, pair[1]);
   }).catch(function () {
-    slot.innerHTML = "<h1>Pricing did not load.</h1>";
+    slot.innerHTML = "<h1>We could not load the price.</h1>";
     document.querySelector("#onboarding").hidden = true;
   });
 })();

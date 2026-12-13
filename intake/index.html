@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Free public-evidence audit · CariFive</title>
-<meta name="description" content="Start with a public-evidence audit of the business website. The add-on is identified from the address, or chosen from the checklist when there is no website.">
+<meta name="description" content="Start with a free reading of your public website. We identify the kind of business from the address, or you choose it if you have no website.">
 <link rel="canonical" href="https://carifive.de/intake/">
 <link rel="stylesheet" href="/journey/document.css">
 <script src="/journey/engine.js" defer></script>
@@ -23,23 +23,23 @@
 </ol>
 </header>
 <main class="sheet" id="main">
-<p class="kicker">Stage 1 · Intake</p>
+<p class="kicker">Free reading</p>
 <h1>Start with the public record.</h1>
-<p class="lede">Enter the business website. The add-on is identified from the address. If there is no website, choose the add-on from the list. The audit uses public evidence only. Goals come later, on the checklist.</p>
+<p class="lede">Enter your website. We identify the kind of business from the address and read what the public pages already say. If you have no website, choose the kind of business yourself. Goals come later, after you have seen the reading.</p>
 <form id="intake-form">
 <label class="field" for="url">Business website
 <input id="url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://example.de" spellcheck="false">
 </label>
 <label class="check"><input id="no-website" name="noWebsite" type="checkbox"> This business has no website</label>
 <div id="niche-block">
-<label class="field" for="addon">Add-on, if the address does not identify one
-<select id="addon" name="addon"><option value="">Choose from the list</option></select>
+<label class="field" for="business">Kind of business, if the address does not identify one
+<select id="business" name="business"><option value="">Choose from the list</option></select>
 </label>
 </div>
 <p id="intake-status" class="status" role="status"></p>
 <div class="actions"><button class="button" type="submit">Build the evidence audit</button></div>
 </form>
-<p class="hint">Nothing is sent to a server. The audit is built in this browser from the address, the add-on catalogue, and any pages this site was able to read. This site does not download other websites.</p>
+<p class="hint">We open the public pages you name, keep the reading on this server, and do not ask for your goals until you have seen it.</p>
 </main>
-</body>
+<script src="/chat/widget.js" defer></script></body>
 </html>

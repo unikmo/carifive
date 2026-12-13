@@ -223,14 +223,14 @@
   function sourceList(pack) {
     const sources = [{
       id: "S-1",
-      label: "Client intake",
+      label: "What you told us",
       detail: pack.noWebsite
-        ? "The client stated that the business has no website and named an add-on."
-        : "The client supplied the website address " + pack.url + "."
+        ? "You told us there is no website and named the kind of business."
+        : "You gave us the website address " + pack.url + "."
     }, {
       id: "S-3",
-      label: "CariFive add-on catalogue",
-      detail: "The add-on list published on this website. It names the filing niche. It is not a statement by the business."
+      label: "CariFive list of business types",
+      detail: "The list of business types on this website. It names the kind of business we are reading. It is not a statement by the business."
     }];
     if (pack.url) {
       sources.push({
@@ -241,9 +241,9 @@
     }
     sources.push({
       id: "S-4",
-      label: "Public page retrieval",
+      label: "Pages we could open",
       detail: pack.retrieved
-        ? "A retrieval record was supplied with quotes and source addresses."
+        ? "We opened public pages and kept the quotes with their addresses."
         : "No page body was retrieved. This static website does not download other origins. Items that need page text stay BLOCKED."
     });
     (pack.retrieved && pack.retrieved.pages || []).forEach(function (page, index) {
@@ -299,11 +299,11 @@
       status: pack.url ? "SUPPORTED" : "BLOCKED",
       sourceId: "S-1",
       observation: pack.url
-        ? "The intake form records the website address " + pack.url + "."
-        : "The intake form records that no website address was supplied.",
+        ? "You gave us the website address " + pack.url + "."
+        : "You told us there is no website address.",
       establishes: pack.url
-        ? "A website address is on the intake record."
-        : "The absence of a website address is on the intake record.",
+        ? "A website address is on the record."
+        : "The absence of a website address is on the record.",
       doesNotEstablish: "Who operates the address, or any sentence on a page at that address."
     });
     const retrieved = !!pack.retrieved;
@@ -314,23 +314,23 @@
       status: retrieved ? "SUPPORTED" : "BLOCKED",
       sourceId: "S-4",
       observation: retrieved
-        ? "A retrieval record with " + (pack.retrieved.facts || []).length + " quoted passage(s) was supplied."
-        : "No public page body was retrieved during this intake.",
+        ? "We opened public pages and kept " + (pack.retrieved.facts || []).length + " quoted passage(s)."
+        : "We could not open a public page for this reading.",
       establishes: retrieved
-        ? "The audit may mark a quote VERIFIED only when that quote is in the retrieval record."
+        ? "A quote is marked VERIFIED only when it comes from a page we opened."
         : "Page text, offers, and competitor names were not read from the site.",
       doesNotEstablish: "The commercial position of the business."
     });
     pushItem(items, {
       topic: "niche",
       group: "identity",
-      question: "Which add-on is this audit filed under?",
+      question: "Which business type is this audit filed under?",
       status: niche ? "SUPPORTED" : "BLOCKED",
       sourceId: niche ? "S-3" : "S-1",
       observation: niche
-        ? "The add-on is " + niche.addon + " in " + niche.industry + " / " + niche.family + ". " + niche.method
-        : "No add-on was identified from the address or selected from the checklist.",
-      establishes: niche ? "The audit is filed under " + niche.addon + "." : "The audit has no add-on filing.",
+        ? "The business type is " + niche.addon + " in " + niche.industry + " / " + niche.family + ". " + niche.method
+        : "No business type was identified from the address or selected from the checklist.",
+      establishes: niche ? "The audit is filed under " + niche.addon + "." : "The audit has no business type filing.",
       doesNotEstablish: "That the business uses this label on its own pages."
     });
     pushItem(items, {
@@ -349,7 +349,7 @@
       pushItem(items, {
         topic: "niche-hint",
         group: "identity",
-        question: "Did the intake link name a different add-on from the address match?",
+        question: "Did the page you opened name a different kind of business from the address?",
         status: "SUPPORTED",
         sourceId: "S-1",
         observation: "The link carried " + pack.hint.addon + ". The address match filed the audit under " + niche.addon + ".",
@@ -434,25 +434,25 @@
   function topicNote(topic, nicheName) {
     const name = nicheName || "the business";
     const notes = {
-      website: "The address is a pointer supplied at intake. It tells the audit where a later retrieval would look. It does not, by itself, show services, prices, or the legal name. The host name can hint at a trade. That hint is scored separately and is filed as SUPPORTED only when one add-on leads the others by a clear margin.",
-      retrieval: "Page text is the difference between a signal and a public statement. Quotes in a retrieval record can be marked VERIFIED. A blocked retrieval leaves the question open. The niche name from the catalogue is not copied in as if the website had said it. Silence stays silence.",
-      niche: "The add-on is the filing label for " + name + ". It comes from the address tokens or from the checklist the client used when there was no usable match. The catalogue entry also carries the industry and the family. Those names organise the audit. They are not a description of demand.",
+      website: "The address tells us which public pages to open. On its own it does not show services, prices, or the legal name. The host name can hint at the trade. That hint is kept only when one business type leads the others by a clear margin.",
+      retrieval: "The words on the page are the difference between a hint and a public statement. Quotes from pages we opened can be marked VERIFIED. If a page could not be opened, the question stays open. We do not copy a typical description in as if the website had said it. Silence stays silence.",
+      niche: "This is the kind of business we are reading for " + name + ". It comes from the website address, or from the type you chose when the address was not clear. The industry and the family are only there to place the reading. They are not a description of demand.",
       "niche-hint": "Two labels can arrive at once: one from the page the client opened, and one from the address. The audit keeps both. The filing label is the address match when that match is clear. The other label stays on the record so a correction can confirm either one.",
       geography: "A country-code domain is a geographic signal, not a service map. Germany on a .de address means the signal points at Germany. It does not list cities, travel limits, or licences. Towns belong on the checklist, in the client’s own words, after this audit.",
       "business-name": "A business name is established only when public wording states it. The host name is not rewritten into a legal name. Initials, a person’s name, or a trading name are not guessed from the domain.",
-      "services-listed": "Services are established only from words on the public record for " + name + ". The audit does not translate a niche label into a menu of jobs. If the pages were not retrieved, the service list stays BLOCKED rather than borrowing a typical menu for the add-on.",
-      audience: "Audience means the people the public wording names. It is not a target the audit invents. If the pages do not name a customer, the audience stays open. Catalogue language about the add-on is not treated as the business’s own wording.",
+      "services-listed": "Services are established only from words on the public record for " + name + ". The audit does not translate a niche label into a menu of jobs. If the pages were not retrieved, the service list stays BLOCKED rather than borrowing a typical menu for the business type.",
+      audience: "Audience means the people the public wording names. It is not a target we invent. If the pages do not name a customer, the audience stays open. Our own description of this kind of business is not treated as the website’s wording.",
       "service-area": "A service area is a list of places stated publicly. The country-code signal is a different evidence item and is not copied into this one. Overlap between the two is noted only when both exist. A missing page leaves the place list BLOCKED.",
       "commercial-terms": "Prices, packages, and booking terms count only when the public wording states them. A blank is not read as high, low, or missing on purpose. No rate is estimated from the niche.",
       contact: "A contact route is a public phone, form, or address on the record. The audit does not search private directories and does not invent a route from the domain. Absence of a retrieved page leaves the route BLOCKED.",
       hours: "Hours and availability are calendar facts. They are recorded when the public wording states them. They are not inferred from the trade’s usual season. A blocked item means the hours were not in the sources.",
       premises: "Premises, named people, and coverage statements are identity facts. They help a reader see whether the public record shows a place or a person. They are not a capacity study. If the pages were not read, this stays BLOCKED.",
-      neighbouring: "Neighbouring services matter when the public website draws the line itself. The audit does not draw that line from the catalogue family. A blocked item means the website’s own distinction was not in the sources.",
+      neighbouring: "Neighbouring services matter when the public website draws the line itself. We do not draw that line from the industry family. If the website’s own distinction was not on the pages, the item stays open.",
       "third-party": "A third-party mention has to be inside the supplied sources, with a traceable address. Reviews, directories, and articles are not added from memory. If none were supplied, the item is BLOCKED.",
       "competitor-set": "Competitor analysis lists organisations named in the supplied public sources and nowhere else. An empty set is BLOCKED. It is not filled with well-known brands for the niche, and it is not filled with businesses from other audits.",
       competitor: "A named organisation is recorded because the supplied source names it. The audit quotes that fact and stops. Share, reputation, and any response are outside this item.",
       "swot-S": "Strengths are public observations already marked on a quoted source. The quadrant does not praise the business and does not convert a niche label into a strength.",
-      "swot-W": "Weaknesses are public observations already marked on a quoted source. A blocked retrieval is not rewritten as a weakness of the business. It is a limit of the record.",
+      "swot-W": "Weaknesses are public observations already marked on a quoted source. A page we could not open is not rewritten as a weakness of the business. It is a limit of what we could read.",
       "swot-O": "Opportunities here mean public observations marked as such on a source. The word is not an invitation to act. No opening is proposed from the niche alone.",
       "swot-T": "Threats here mean public observations marked as such on a source. No outside risk is added to complete the quadrant."
     };
@@ -476,7 +476,7 @@
       bounds,
       topicNote(item.topic, nicheName),
       boundary(item),
-      "ID " + item.id + " stays in the " + item.group + " group. It is a row in the register, not a task and not a target. The consulting brief may cite it after the checklist. It may not invent a second observation for it."
+      "ID " + item.id + " stays with the other " + item.group + " findings. It is a finding, not a task and not a target. The growth brief may cite it after the checklist. It may not invent a second observation for it."
     ];
   }
 
@@ -492,7 +492,7 @@
   }
 
   function filingLine(pack) {
-    if (!pack.niche) return "No add-on is on the filing line.";
+    if (!pack.niche) return "No business type is on the filing line.";
     return pack.niche.addon + " · " + pack.niche.family + " · " + pack.niche.industry + ".";
   }
 
@@ -513,17 +513,17 @@
           paragraphs: [
             "This brief is the short half of a public-evidence audit. It records what was supplied, what a source supports, and what stays blocked. It is a decision about the record, not a decision about the business.",
             "Goals, corrections, and uploads belong on the checklist that follows. A consulting brief is written only after that checklist is submitted. Nothing in these pages sets a target or a campaign.",
-            "Three labels are used. VERIFIED means the words were in a retrieved public source supplied to the audit. SUPPORTED means a signal is on the record, such as an address the client typed or a single add-on match, without a page quote. BLOCKED means the source needed for the question was not available. A blocked item is left open.",
-            "Length follows the evidence. Each finding below is one item from the registry. No extra finding is added to lengthen the brief, and no finding is dropped to shorten it. The detailed audit carries the same IDs with the source notes.",
-            "The answer is not placed in the first lines. The labels and the filing line come first, so a count is not mistaken for a conclusion about the business. VERIFIED is only a quote supplied with a source address. SUPPORTED is a signal on the record, such as the address typed at intake, a clear add-on match, or a country-code on the domain. BLOCKED is a question whose page text was not retrieved. Those three words are the whole vocabulary of this brief.",
-            "A blocked question is not filled from what businesses of this kind often publish. The add-on name is a filing label. It is not a list of services, a map, or a set of competitors. If the pages were not read, the brief says so and stops."
+            "Three labels are used. VERIFIED means the words were in a retrieved public source supplied to the audit. SUPPORTED means a signal is on the record, such as an address the client typed or a single business type match, without a page quote. BLOCKED means the source needed for the question was not available. A blocked item is left open.",
+            "Length follows the evidence. Each finding below is one item from the list. No extra finding is added to lengthen the brief, and no finding is dropped to shorten it. The detailed audit carries the same IDs with the source notes.",
+            "The answer is not placed in the first lines. The labels and the business line come first, so a count is not mistaken for a conclusion about the business. VERIFIED is only a quote from a page we opened. SUPPORTED is a signal on the record, such as the address you typed, a clear match to a kind of business, or a country-code on the domain. BLOCKED is a question whose page text we could not open. Those three words are the whole vocabulary of this brief.",
+            "A blocked question is not filled from what businesses of this kind often publish. The business type name is a filing label. It is not a list of services, a map, or a set of competitors. If the pages were not read, the brief says so and stops."
           ]
         },
         {
           id: "filing",
           heading: "Filing line",
           paragraphs: [
-            "Address. " + (pack.url || "None supplied.") + " Add-on. " + (pack.niche ? pack.niche.addon : "None") + ". Industry. " + (pack.niche ? pack.niche.industry : "None") + ". Family. " + (pack.niche ? pack.niche.family : "None") + ".",
+            "Address. " + (pack.url || "None supplied.") + " Business. " + (pack.niche ? pack.niche.addon : "None") + ". Industry. " + (pack.niche ? pack.niche.industry : "None") + ". Family. " + (pack.niche ? pack.niche.family : "None") + ".",
             pack.niche ? pack.niche.method : "No filing method was available.",
             "Geography signal. " + pack.geography.note,
             "Evidence counts. VERIFIED " + tally.VERIFIED + ". SUPPORTED " + tally.SUPPORTED + ". BLOCKED " + tally.BLOCKED + ". The IDs run from " + items[0].id + " to " + items[items.length - 1].id + "."
@@ -545,8 +545,8 @@
         },
         {
           id: "evidence-index",
-          heading: "Evidence index",
-          paragraphs: ["The same IDs, in registry order, with the status only. The detailed audit repeats each row in full."].concat(items.map(function (item) {
+          heading: "Findings at a glance",
+          paragraphs: ["The same IDs, in the same order, with the status only. The detailed audit repeats each row in full."].concat(items.map(function (item) {
             return item.id + " · " + item.status + " · " + item.question;
           }))
         },
@@ -562,18 +562,18 @@
       ]
     };
     if (!summary.sections[2].paragraphs.length) {
-      summary.sections[2].paragraphs.push("No item is VERIFIED or SUPPORTED. The open section carries the registry.");
+      summary.sections[2].paragraphs.push("No item is VERIFIED or SUPPORTED. The open section carries the findings.");
     }
 
     function sectionFor(id, heading, group) {
       const grouped = groupItems(items, group);
       const intro = {
-        identity: "Identity covers the address, the retrieval, the add-on filing, and any public name. These items say who the record is about. They do not say what the business wants.",
+        identity: "This part covers the address, whether we could open the pages, the kind of business, and any public name. It says who the reading is about. It does not say what the business wants.",
         geography: "Geography in this audit is a signal from the domain plus any places named in public wording. The two are kept apart so a country-code is not mistaken for a service map.",
-        offer: "The offer is whatever the public wording lists for " + name + ": services, audience, commercial terms, and any line the website draws around neighbouring work. Catalogue text is not pasted in as the offer.",
-        presence: "Presence is contact, hours, premises, and third-party mentions in the supplied sources. A blocked retrieval leaves these open even when the address itself is known.",
-        competitor: "Competitor analysis uses named organisations in the supplied public sources. If the sources name nobody, the set is BLOCKED and no organisation is inserted. Method: read the supplied sources, list proper names the source itself presents as other operators, record the source ID, and stop. Do not rank them and do not import names from memory or from the add-on.",
-        swot: "SWOT in this audit is a sorting of quoted public observations that the retrieval record already marks as a strength, a weakness, an opportunity, or a threat. Unmarked quotes stay in their own IDs and are not forced into a quadrant. Empty quadrants are BLOCKED. The quadrant is not a prompt to act."
+        offer: "The offer is whatever the public wording lists for " + name + ": services, audience, prices, and any line the website draws around neighbouring work. Our own description is not pasted in as the offer.",
+        presence: "This part is contact, hours, premises, and mentions by other public sources. If we could not open the pages, these stay open even when the address itself is known.",
+        competitor: "Competitor analysis names only organisations that appear on the public pages we opened. If those pages name nobody, the set is BLOCKED and no organisation is inserted. We list the names the page itself presents, keep the source, and stop. We do not rank them and we do not import names from memory.",
+        swot: "SWOT sorts quoted public observations that the opened pages already support as a strength, a weakness, an opportunity, or a threat. Unmarked quotes stay on their own IDs and are not forced into a quadrant. Empty quadrants are BLOCKED. A quadrant is not a prompt to act."
       };
       const paragraphs = [intro[group] || "This section lists the evidence items in this group."];
       grouped.forEach(function (item) {
@@ -593,20 +593,20 @@
           id: "scope",
           heading: "Scope",
           paragraphs: [
-            "This is the long half of a two-part public-evidence audit for " + name + ". The summary states the same IDs in short form. This part keeps the competitor analysis, the SWOT, the registry, and the sources.",
-            "The scope is the public record supplied at intake: the website address if there is one, the add-on filing, the domain signal, and any retrieval quotes handed to the audit. Private accounts, staff knowledge, and goals are outside the scope. Goals arrive later, on the checklist, and are not used here.",
+            "This is the long half of a two-part public-evidence audit for " + name + ". The summary states the same IDs in short form. This part keeps the competitor analysis, the SWOT, every finding, and the sources.",
+            "We read the public record you pointed us to: the website address if there is one, the kind of business, the country signal on the domain, and any quotes from pages we opened. Private accounts, staff knowledge, and goals are outside this reading. Goals arrive later, on the checklist, and are not used here.",
             "No banner is applied to the business. An item is VERIFIED, SUPPORTED, or BLOCKED. Those words describe the source. They do not describe readiness, and they do not instruct a change.",
-            "Where this static intake could not retrieve page text, S-4 records that limit and the dependent items are BLOCKED. A later retrieval record can be supplied to the same builder. Until then the gaps stay visible, at the length of the questions asked."
+            "If a page could not be opened, S-4 records that limit and the questions that needed the page stay BLOCKED. The gaps stay visible, at the length of the questions asked. We do not invent the missing page."
           ]
         },
         {
           id: "method",
           heading: "Method",
           paragraphs: [
-            "The address is parsed. Host and path tokens are scored against the add-on catalogue. A match is accepted only when one add-on leads by at least three points and scores at least five. A tie, or a weak score, is not a match. The client can then select an add-on. That selection is SUPPORTED as a client statement, not VERIFIED as page text.",
+            "We read the website address and compare its words with the kinds of business CariFive already knows. A match is kept only when one kind of business leads clearly. A tie is not a match. You can then choose the kind of business yourself. That choice is SUPPORTED as your statement, not VERIFIED as words on the page.",
             "Country-code domains are read from the host. A .de address signals Germany. A generic host such as .com does not. The signal is SUPPORTED when present and BLOCKED when absent. It is never treated as the service area.",
-            "Quotes are marked VERIFIED only when they arrive inside a retrieval record with a source address. This website does not fetch other origins in the browser, because those origins do not grant it access. Inventing the page is rejected. The blocked status is the record of that limit.",
-            "Competitor names and SWOT marks travel only inside that retrieval record. The builder does not own a competitor database and does not classify a quote unless the record already marks the quadrant."
+            "Quotes are marked VERIFIED only when we opened the page and can show the address beside the words. If the page could not be opened, we leave the question BLOCKED. Inventing the page is rejected.",
+            "Competitor names are copied only from those opened pages. We do not keep a private list of competitors, and we do not place a quote in SWOT unless the page itself supports that reading."
           ]
         },
         {
@@ -614,20 +614,20 @@
           heading: "How an evidence ID is built",
           paragraphs: [
             "Each ID has the same parts. The question is the public fact the audit is willing to record. The status is VERIFIED, SUPPORTED, or BLOCKED. The source ID points at the source list. The observation is the wording or the signal. Two further sentences limit the claim: what the row establishes, and what it does not establish.",
-            "An ID is not created to balance the SWOT labels, and it is not created to reach a page count. The set is the address, the retrieval, the add-on filing, the geography signal, the public questions for the add-on, the competitor set, and the four SWOT rows. A quote in a retrieval record changes the matching question from BLOCKED to VERIFIED. A named organisation in that record becomes a competitor row. No other IDs are minted.",
+            "An ID is not created to balance the SWOT labels, and it is not created to reach a page count. The set is the address, whether the pages opened, the kind of business, the geography signal, the public questions for that business, the competitor set, and the four SWOT rows. A quote from a page we opened changes the matching question from BLOCKED to VERIFIED. A named organisation on that page becomes a competitor row. No other IDs are minted.",
             "The summary uses the same IDs in fewer sentences. If the summary and this audit seem to differ, the observation in this audit is the one attached to the source. The checklist copies that observation into a box the client can edit. The ID stays. A correction is a new sentence beside the row. It does not issue a new status.",
-            "This static intake leaves retrieval BLOCKED when no page body was supplied. Questions that need page text stay in the register so the gap is visible. They are not answered from the add-on’s usual practice. A heating add-on does not gain a list of boiler jobs because the catalogue says heating. A hotel add-on does not gain a list of guest extras because other hotels sell them. The row waits.",
-            "Source IDs are stable for an intake. S-1 is what the client submitted. S-2 is the domain, when an address exists. S-3 is this website’s add-on catalogue. S-4 is retrieval, including the explicit statement that retrieval did not happen. Pages inside a retrieval record start at S-10. A sentence with no source ID is not an evidence row."
+            "When no page could be opened, questions that need page text stay BLOCKED so the gap is visible. They are not answered from what businesses of this kind usually say. A heating company does not gain a list of boiler jobs because we know the trade. A hotel does not gain a list of guest extras because other hotels sell them. The row waits.",
+            "Source IDs stay put for this reading. S-1 is what you submitted. S-2 is the domain, when an address exists. S-3 is CariFive’s list of business types. S-4 is whether the pages opened, including a plain statement when they did not. Opened pages start at S-10. A sentence with no source ID is not a finding."
           ]
         },
         {
           id: "reading-competitor-and-swot",
           heading: "Reading competitor analysis and SWOT",
           paragraphs: [
-            "Competitor analysis is a list, not a league table. A row exists when a supplied public source names another organisation. The row records the name, the source ID, and the limit of the claim. It does not record share, reputation, or a response. If the sources name nobody, one row records that the set is BLOCKED. Well-known brands for the add-on are not imported to make the list look complete.",
+            "Competitor analysis is a list, not a league table. A row exists when a supplied public source names another organisation. The row records the name, the source ID, and the limit of the claim. It does not record share, reputation, or a response. If the sources name nobody, one row records that the set is BLOCKED. Well-known brands for the business type are not imported to make the list look complete.",
             "The empty set is information. It means this audit cannot compare " + name + " with named operators. It does not mean the business has no competitors, and it does not mean the market was studied and found empty. Those would be different claims, and they are not in the sources.",
-            "SWOT rows are a sort of quotes the retrieval record has already marked. Strengths, weaknesses, opportunities, and threats are four labels on the record, not four prompts. An unmarked quote stays on its own ID and is not pushed into a quadrant to fill a page. An empty quadrant is BLOCKED. The blocked SWOT row is a limit of the record. It is not a criticism of " + name + " and it is not an opening the audit invented.",
-            "When a later retrieval record marks a quote, the quadrant cites that evidence ID and no others. The consulting brief, after the checklist, may discuss the goal in light of that ID. This audit does not start that discussion."
+            "SWOT rows sort quotes the opened pages already support. Strengths, weaknesses, opportunities, and threats are four labels on the record, not four prompts. An unmarked quote stays on its own ID and is not pushed into a quadrant to fill a page. An empty quadrant is BLOCKED. That empty row is a limit of what we could read. It is not a criticism of " + name + " and it is not an opening we invented.",
+            "When an opened page supports a quote, the quadrant cites that finding and no others. The growth brief, after the checklist, may discuss the goal in light of that ID. This audit does not start that discussion."
           ]
         },
         sectionFor("identity", "Business identity", "identity"),
@@ -638,7 +638,7 @@
         sectionFor("swot", "SWOT", "swot"),
         {
           id: "evidence-registry",
-          heading: "Evidence registry",
+          heading: "Findings, one by one",
           paragraphs: ["Every item is listed once, with its status and source. The discussions above use the same IDs."].concat(items.map(function (item) {
             return item.id + " · " + item.status + " · " + item.sourceId + " · " + item.question;
           }))
@@ -655,7 +655,7 @@
           heading: "Status labels",
           paragraphs: [
             "VERIFIED. The wording is in a public source supplied to this audit, and the evidence item quotes it. The label does not extend past the quote.",
-            "SUPPORTED. A signal or a client statement is on the record, and a page quote is not. The website address, a clear add-on match, a selected add-on, and a country-code domain are typical SUPPORTED items.",
+            "SUPPORTED. A signal or a client statement is on the record, and a page quote is not. The website address, a clear business type match, a selected business type, and a country-code domain are typical SUPPORTED items.",
             "BLOCKED. The source this question needs was not available. The item records the gap. It does not borrow a typical answer for " + name + " and it does not convert the gap into a fault of the business.",
             "Counts on this audit: VERIFIED " + tally.VERIFIED + ", SUPPORTED " + tally.SUPPORTED + ", BLOCKED " + tally.BLOCKED + "."
           ]
@@ -664,17 +664,17 @@
           id: "limits",
           heading: "Limits",
           paragraphs: [
-            "The audit cannot see pages that were not retrieved. It cannot see bookings, margins, staff hours, or licences unless those words are in a supplied public source. It cannot confirm that the client controls the address.",
-            "Add-on keywords can mis-file a business whose address uses borrowed words. The match rule requires a clear lead so a shared word such as insurance does not pick a single add-on. When the lead is missing, the checklist selection is the filing, and the failed match stays visible in the method.",
+            "We cannot see pages that did not open. We cannot see bookings, margins, staff hours, or licences unless those words are on a public page we opened. We cannot confirm that you control the address.",
+            "A website address can use words that fit more than one kind of business. We keep a match only when one kind leads clearly, so a shared word such as insurance does not pick a single business. When the lead is missing, your own choice is what we use, and the unclear match stays visible here.",
             "Corrections on the checklist are the client’s account. They sit beside the status. They do not convert BLOCKED into VERIFIED and they do not delete a quote."
           ]
         },
         {
           id: "handoff",
-          heading: "Handoff to the checklist",
+          heading: "What you do next",
           paragraphs: [
             "The next page is a checklist pre-filled from these observations. The client writes goals, corrects anything the record got wrong, and submits the checklist. Example answers on that page are printed in red and marked as examples to change. They are not part of this audit.",
-            "Until that submission, there is no consulting brief. The brief is the first place that lines the stated goals up with this registry, including the gaps above."
+            "Until that submission, there is no consulting brief. The brief is the first place that lines the stated goals up with these findings, including the gaps above."
           ]
         }
       ]
@@ -703,7 +703,7 @@
         family: identified.match.entry.family,
         url: identified.match.entry.url,
         slug: identified.match.slug,
-        method: "Website address tokens matched " + identified.match.entry.addon + " more strongly than any other add-on (score " + identified.match.score + ")."
+        method: "The website address matched " + identified.match.entry.addon + " more clearly than any other kind of business."
       };
     } else if (hint) {
       niche = {
@@ -713,8 +713,8 @@
         url: hint.entry.url,
         slug: hint.slug,
         method: noWebsite
-          ? "No website was supplied. The client selected " + hint.entry.addon + " from the add-on checklist."
-          : "The website address did not identify one add-on. The client selected " + hint.entry.addon + " from the add-on checklist."
+          ? "No website was given. You chose " + hint.entry.addon + "."
+          : "The website address did not identify one kind of business. You chose " + hint.entry.addon + "."
       };
     }
     if (!niche) {

@@ -1,0 +1,321 @@
+"use strict";
+
+const http = require("http");
+const fs = require("fs");
+const path = require("path");
+const crypto = require("crypto");
+const { openStore } = require("./store");
+const { fetchPublic } = require("./fetch");
+const { readPage, factsFromPages, sameOriginLinks } = require("./read-page");
+const { createCheckoutSession, verifyWebhook } = require("./stripe");
+const { answer } = require("./chat");
+const CariFive = require("../journey/engine.js");
+
+const root = path.join(__dirname, "..");
+const catalogue = JSON.parse(fs.readFileSync(path.join(root, "catalogue.json"), "utf8"));
+const pricing = JSON.parse(fs.readFileSync(path.join(root, "pricing.json"), "utf8"));
+
+function fetchOptions() {
+  return {
+    allowLoopback: process.env.CARIFIVE_FETCH_ALLOW_LOOPBACK === "1",
+    timeoutMs: Number(process.env.AUDIT_FETCH_TIMEOUT_MS || 8000),
+    maxBytes: Number(process.env.AUDIT_FETCH_MAX_BYTES || 800000)
+  };
+}
+
+function send(res, status, body, type) {
+  const payload = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === "string" ? body : JSON.stringify(body));
+  res.writeHead(status, {
+    "content-type": type || (Buffer.isBuffer(body) || typeof body === "string" ? "text/plain; charset=utf-8" : "application/json; charset=utf-8"),
+    "content-length": payload.length,
+    "cache-control": "no-store"
+  });
+  res.end(payload);
+}
+
+function readBody(req, limit) {
+  return new Promise(function (resolve, reject) {
+    const chunks = [];
+    let total = 0;
+    req.on("data", function (chunk) {
+      total += chunk.length;
+      if (total > limit) {
+        reject(Object.assign(new Error("too-large"), { code: "too-large" }));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", function () { resolve(Buffer.concat(chunks)); });
+    req.on("error", reject);
+  });
+}
+
+function newId(prefix) {
+  return prefix + crypto.randomBytes(8).toString("hex");
+}
+
+async function openSite(url) {
+  const first = await fetchPublic(url, fetchOptions());
+  const page = readPage(first.html, first.url);
+  const pages = [page];
+  const extra = sameOriginLinks(page, 1)[0];
+  if (extra) {
+    try {
+      const second = await fetchPublic(extra, fetchOptions());
+      pages.push(readPage(second.html, second.url));
+    } catch (error) { /* the first page still stands */ }
+  }
+  return {
+    pages: pages.map(function (item) { return { url: item.url, title: item.title || "Public page" }; }),
+    facts: factsFromPages(pages),
+    competitors: []
+  };
+}
+
+async function createAudit(store, body) {
+  const noWebsite = !!body.noWebsite;
+  let retrieved = null;
+  let fetchError = "";
+  if (!noWebsite && body.url) {
+    try { retrieved = await openSite(body.url); }
+    catch (error) { fetchError = error.code || "unreachable"; }
+  }
+  const result = CariFive.createAudit({
+    catalogue: catalogue,
+    url: noWebsite ? "" : body.url,
+    noWebsite: noWebsite,
+    addonSlug: body.businessType || body.addonSlug || "",
+    retrieved: retrieved
+  });
+  if (result.error) return { status: 400, body: result };
+  const id = newId("audit_");
+  const record = {
+    id: id,
+    fetchError: fetchError,
+    audit: result.audit,
+    checklist: null,
+    brief: null,
+    onboarding: null
+  };
+  store.save("audit", id, record);
+  return { status: 201, body: { id: id, fetchError: fetchError, audit: result.audit } };
+}
+
+function publicRecord(record) {
+  return {
+    id: record.id,
+    fetchError: record.fetchError || "",
+    audit: record.audit,
+    checklist: record.checklist,
+    brief: record.brief,
+    onboarding: record.onboarding
+  };
+}
+
+function contentType(file) {
+  const ext = path.extname(file).toLowerCase();
+  return ({
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".json": "application/json; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".txt": "text/plain; charset=utf-8",
+    ".xml": "application/xml; charset=utf-8",
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".webp": "image/webp",
+    ".ico": "image/x-icon"
+  })[ext] || "application/octet-stream";
+}
+
+function staticFile(urlPath) {
+  const pathname = decodeURIComponent(urlPath.split("?")[0]);
+  if (pathname.indexOf("\0") !== -1) return null;
+  const blocked = ["/data/", "/server/", "/test/", "/.git", "/content/"];
+  if (blocked.some(function (prefix) { return pathname === prefix.slice(0, -1) || pathname.startsWith(prefix); })) return null;
+  const relative = path.normalize(pathname).replace(/^[/\\]+/, "");
+  const file = path.resolve(root, relative);
+  if (file !== root && !file.startsWith(root + path.sep)) return null;
+  let target = file;
+  if (fs.existsSync(target) && fs.statSync(target).isDirectory()) target = path.join(target, "index.html");
+  if (!fs.existsSync(target) || !fs.statSync(target).isFile()) return null;
+  return target;
+}
+
+function parseMultipart(buffer, header) {
+  const match = /boundary=(?:"([^"]+)"|([^;]+))/i.exec(header || "");
+  if (!match) return null;
+  const boundary = "--" + (match[1] || match[2]);
+  const parts = buffer.toString("binary").split(boundary).slice(1, -1);
+  const files = [];
+  parts.forEach(function (part) {
+    const splitAt = part.indexOf("\r\n\r\n");
+    if (splitAt === -1) return;
+    const head = part.slice(0, splitAt);
+    let data = part.slice(splitAt + 4);
+    if (data.endsWith("\r\n")) data = data.slice(0, -2);
+    const name = (/name="([^"]+)"/.exec(head) || [])[1] || "file";
+    const filename = (/filename="([^"]*)"/.exec(head) || [])[1] || "checklist.json";
+    files.push({ name: name, filename: filename, bytes: Buffer.from(data, "binary") });
+  });
+  return files;
+}
+
+function createApp(options) {
+  const store = (options && options.store) || openStore((options && options.dataDir) || process.env.DATA_DIR || path.join(root, "data"));
+  const server = http.createServer(async function (req, res) {
+    try {
+      const url = new URL(req.url, "http://127.0.0.1");
+      if (req.method === "GET" && url.pathname === "/api/health") {
+        send(res, 200, { ok: true, stripe: !!(process.env.STRIPE_SECRET_KEY) });
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/api/audits") {
+        const body = JSON.parse((await readBody(req, 100000)).toString("utf8") || "{}");
+        const created = await createAudit(store, body);
+        send(res, created.status, created.body);
+        return;
+      }
+      const auditMatch = url.pathname.match(/^\/api\/audits\/([A-Za-z0-9_-]+)$/);
+      if (req.method === "GET" && auditMatch) {
+        const record = store.load("audit", auditMatch[1]);
+        if (!record) { send(res, 404, { error: "not-found" }); return; }
+        send(res, 200, publicRecord(record));
+        return;
+      }
+      const checklistMatch = url.pathname.match(/^\/api\/audits\/([A-Za-z0-9_-]+)\/checklist$/);
+      if (req.method === "POST" && checklistMatch) {
+        const record = store.load("audit", checklistMatch[1]);
+        if (!record) { send(res, 404, { error: "not-found" }); return; }
+        const type = req.headers["content-type"] || "";
+        let submission;
+        if (type.indexOf("multipart/form-data") === 0) {
+          const files = parseMultipart(await readBody(req, 250000), type) || [];
+          const file = files[0];
+          if (!file) { send(res, 400, { error: "bad-file" }); return; }
+          const uploadId = newId("file_");
+          store.saveUpload(uploadId, record.id, file.filename, file.bytes);
+          submission = CariFive.parseChecklistUpload(file.bytes.toString("utf8"), record.audit);
+          if (!submission.error) submission.submission.uploadId = uploadId;
+        } else {
+          const body = JSON.parse((await readBody(req, 200000)).toString("utf8") || "{}");
+          submission = body.kind === "carifive-checklist"
+            ? CariFive.parseChecklistUpload(JSON.stringify(body), record.audit)
+            : CariFive.submitChecklist(record.audit, body.answers || body, "form");
+        }
+        if (submission.error) { send(res, 400, submission); return; }
+        record.checklist = submission.submission;
+        record.brief = null;
+        store.save("audit", record.id, record);
+        send(res, 200, { checklist: record.checklist });
+        return;
+      }
+      const briefMatch = url.pathname.match(/^\/api\/audits\/([A-Za-z0-9_-]+)\/brief$/);
+      if (req.method === "POST" && briefMatch) {
+        const record = store.load("audit", briefMatch[1]);
+        if (!record) { send(res, 404, { error: "not-found" }); return; }
+        const built = CariFive.briefFromSubmission(record.audit, record.checklist);
+        if (built.error) { send(res, 400, built); return; }
+        record.brief = built.brief;
+        store.save("audit", record.id, record);
+        store.save("brief", record.id, built.brief, record.id);
+        send(res, 200, { brief: built.brief });
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/api/checkout") {
+        const body = JSON.parse((await readBody(req, 50000)).toString("utf8") || "{}");
+        const record = store.load("audit", body.auditId || "");
+        if (!record || !record.brief) { send(res, 400, { error: "brief-required" }); return; }
+        const origin = body.origin || (req.headers.origin || "");
+        const session = await createCheckoutSession({
+          plan: body.plan,
+          slug: record.audit.niche.slug,
+          business: record.audit.niche.addon,
+          auditId: record.id,
+          email: body.email || "",
+          successUrl: origin + "/onboarding/?audit=" + encodeURIComponent(record.id),
+          cancelUrl: origin + "/onboarding/?audit=" + encodeURIComponent(record.id) + "&cancelled=1"
+        });
+        store.save("checkout", session.id, { id: session.id, auditId: record.id, plan: body.plan, mode: session.mode }, record.id);
+        send(res, 200, session);
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/api/stripe/webhook") {
+        const raw = await readBody(req, 200000);
+        const checked = verifyWebhook(raw.toString("utf8"), req.headers["stripe-signature"]);
+        if (!checked.ok) { send(res, 400, { error: checked.reason }); return; }
+        store.save("webhook", newId("evt_"), checked.event);
+        if (checked.event.type === "checkout.session.completed") {
+          const auditId = checked.event.data && checked.event.data.object && checked.event.data.object.metadata && checked.event.data.object.metadata.auditId;
+          const record = auditId && store.load("audit", auditId);
+          if (record) {
+            record.onboarding = Object.assign({}, record.onboarding, { paid: true, stripeSession: checked.event.data.object.id });
+            store.save("audit", record.id, record);
+          }
+        }
+        send(res, 200, { received: true });
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/api/onboarding") {
+        const body = JSON.parse((await readBody(req, 50000)).toString("utf8") || "{}");
+        const record = store.load("audit", body.auditId || "");
+        if (!record || !record.brief) { send(res, 400, { error: "brief-required" }); return; }
+        const plan = body.plan === "annual" ? "annual" : "monthly";
+        const price = CariFive.priceFor(pricing, record.audit.niche.slug);
+        record.onboarding = {
+          contact: String(body.contact || "").slice(0, 120),
+          email: String(body.email || "").slice(0, 160),
+          business: String(body.business || "").slice(0, 160),
+          niche: record.audit.niche.addon,
+          plan: plan,
+          amount: plan === "annual" ? price.annual.amount : price.introMonthly,
+          currency: "EUR",
+          modelAccess: pricing.modelAccess,
+          tokensIncluded: false,
+          cancel: price.annual.cancel,
+          paymentCollected: false,
+          mode: body.mode || "demo"
+        };
+        store.save("audit", record.id, record);
+        store.save("onboarding", record.id, record.onboarding, record.id);
+        send(res, 200, { onboarding: record.onboarding });
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/api/chat") {
+        const body = JSON.parse((await readBody(req, 100000)).toString("utf8") || "{}");
+        const sessionId = String(body.sessionId || "").slice(0, 80) || newId("chat_");
+        const prior = store.load("chat", sessionId) || { id: sessionId, messages: [] };
+        prior.messages.push({ role: "user", content: String(body.message || "").slice(0, 2000), page: String(body.page || "").slice(0, 300) });
+        const result = await answer({ message: body.message, page: body.page, history: prior.messages });
+        prior.messages.push({ role: "assistant", content: result.reply });
+        prior.messages = prior.messages.slice(-40);
+        store.save("chat", sessionId, prior);
+        send(res, 200, { sessionId: sessionId, reply: result.reply, action: result.action || null });
+        return;
+      }
+      if (req.method === "GET") {
+        const file = staticFile(url.pathname === "/" ? "/index.html" : url.pathname);
+        if (!file) { send(res, 404, "Not found"); return; }
+        send(res, 200, fs.readFileSync(file), contentType(file));
+        return;
+      }
+      send(res, 405, { error: "method" });
+    } catch (error) {
+      const code = error.code || "error";
+      send(res, code === "too-large" ? 413 : 500, { error: code });
+    }
+  });
+  server.store = store;
+  return server;
+}
+
+if (require.main === module) {
+  const port = Number(process.env.PORT || 8787);
+  createApp().listen(port, function () {
+    console.log("CariFive listening on " + port);
+  });
+}
+
+module.exports = { createApp };

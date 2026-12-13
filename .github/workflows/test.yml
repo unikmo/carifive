@@ -1,0 +1,16 @@
+name: CariFive tests
+on:
+  pull_request:
+  push:
+    branches: [main, release/customer-journey-reconciled-20261211]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run tests
+        run: node --test test/journey.test.js test/server.test.js
