@@ -30,7 +30,21 @@
   }
   open.addEventListener("click", function () { setOpen(panel.hidden); });
   root.querySelector(".cf-chat-close").addEventListener("click", function () { setOpen(false); });
-  if (!log.childElementCount) add("assistant", "Paste your website and I will start the free reading. Or ask how the yearly support is priced.");
+  function showHistory(messages) {
+    if (!messages || !messages.length) return;
+    log.textContent = "";
+    messages.forEach(function (turn) { add(turn.role === "assistant" ? "assistant" : "user", turn.content); });
+  }
+  if (sessionId) {
+    fetch("/api/chat/" + encodeURIComponent(sessionId)).then(function (response) {
+      if (!response.ok) throw new Error("missing");
+      return response.json();
+    }).then(function (payload) { showHistory(payload.messages); }).catch(function () {
+      add("assistant", "Paste your website and I will start the free reading. Or ask how the yearly support is priced.");
+    });
+  } else {
+    add("assistant", "Paste your website and I will start the free reading. Or ask how the yearly support is priced.");
+  }
 
   form.addEventListener("submit", function (event) {
     event.preventDefault();
@@ -49,13 +63,27 @@
       }
       add("assistant", payload.reply || "I could not answer that just now.");
       if (payload.action && payload.action.type === "start-audit" && payload.action.url) {
-        const go = document.createElement("p");
-        go.className = "assistant";
-        const link = document.createElement("a");
-        link.href = "/intake/?url=" + encodeURIComponent(payload.action.url);
-        link.textContent = "Start the free reading";
-        go.appendChild(link);
-        log.appendChild(go);
+        const target = payload.action.url;
+        add("assistant", "Opening that website now.");
+        fetch("/api/audits", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ url: target })
+        }).then(function (response) {
+          return response.json().then(function (body) { return { ok: response.ok, body: body }; });
+        }).then(function (result) {
+          if (result.ok && result.body.id) {
+            location.href = "/audit/?id=" + encodeURIComponent(result.body.id);
+            return;
+          }
+          if (result.body && result.body.error === "niche-required") {
+            location.href = "/intake/?url=" + encodeURIComponent(target);
+            return;
+          }
+          add("assistant", "We could not open that website. Try the free reading page and choose the kind of business.");
+        }).catch(function () {
+          add("assistant", "We could not open that website just now. You can start from the free reading page.");
+        });
       }
     }).catch(function () {
       add("assistant", "The conversation is not available right now. You can still start from the free reading page.");

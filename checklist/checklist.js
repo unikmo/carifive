@@ -10,6 +10,17 @@
     const model = CariFive.checklistFromAudit(state.audit);
     main.innerHTML = "<p class=\"kicker\">Your turn</p><h1>Correct the reading. Write what you want.</h1>" + CariFive.checklistHtml(model) + "<p id=\"check-status\" class=\"status\" role=\"status\"></p><div class=\"actions\"><button class=\"button\" type=\"button\" id=\"submit-checklist\">Send my checklist</button><button class=\"button quiet\" type=\"button\" id=\"download-checklist\">Download a copy</button><label class=\"button quiet\">Upload a completed copy<input id=\"upload-checklist\" type=\"file\" accept=\"application/json,.json\" hidden></label></div>";
     const status = document.querySelector("#check-status");
+    const saved = state.submission && state.submission.answers;
+    if (saved) {
+      ["businessName", "website", "niche", "geography", "goals", "constraints"].forEach(function (name) {
+        const field = document.querySelector("[name=\"" + name + "\"]");
+        if (field && saved[name]) field.value = saved[name];
+      });
+      Object.keys(saved.corrections || {}).forEach(function (itemId) {
+        const field = document.querySelector("[name=\"correction-" + itemId + "\"]");
+        if (field && saved.corrections[itemId]) field.value = saved.corrections[itemId];
+      });
+    }
     function answersFromForm() {
       const corrections = {};
       model.corrections.forEach(function (row) {
@@ -36,8 +47,16 @@
         document.querySelector("[name=\"goals\"]").focus();
         return;
       }
+      if (result.error === "bad-file") {
+        status.textContent = "That file is not a completed checklist.";
+        return;
+      }
+      if (result.error === "wrong-audit") {
+        status.textContent = "That file belongs to a different reading.";
+        return;
+      }
       if (result.error) {
-        status.textContent = "That file does not match this reading.";
+        status.textContent = "We could not use that checklist. Check the file and try again.";
         return;
       }
       state.submission = result.checklist || result.submission;

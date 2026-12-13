@@ -970,10 +970,20 @@
   function priceFor(pricing, slug) {
     const base = pricing.default || {};
     const override = pricing.byAddon && slug ? pricing.byAddon[slug] : null;
-    const annual = Object.assign({}, base.annual, override && override.annual);
+    const introMonthly = override && override.introMonthly != null ? override.introMonthly : base.introMonthly;
+    const baseAnnual = base.annual || {};
+    const overAnnual = (override && override.annual) || {};
+    const payMonths = overAnnual.payMonths != null ? overAnnual.payMonths : baseAnnual.payMonths;
+    const useMonths = overAnnual.useMonths != null ? overAnnual.useMonths : baseAnnual.useMonths;
+    const amount = overAnnual.amount != null ? overAnnual.amount : introMonthly * payMonths;
     return {
-      introMonthly: override && override.introMonthly != null ? override.introMonthly : base.introMonthly,
-      annual: annual
+      introMonthly: introMonthly,
+      annual: {
+        payMonths: payMonths,
+        useMonths: useMonths,
+        amount: amount,
+        cancel: overAnnual.cancel || baseAnnual.cancel
+      }
     };
   }
 
@@ -982,19 +992,23 @@
   }
 
   function validatePricing(pricing) {
-    const price = priceFor(pricing, "");
+    const slugs = [""].concat(Object.keys((pricing && pricing.byAddon) || {}));
     const errors = [];
-    if (price.introMonthly * price.annual.payMonths !== price.annual.amount) errors.push("Annual amount must equal the monthly price times the months paid.");
-    if (price.annual.useMonths < price.annual.payMonths) errors.push("Use months are shorter than pay months.");
+    slugs.forEach(function (slug) {
+      const price = priceFor(pricing, slug);
+      const label = slug || "default";
+      if (price.introMonthly * price.annual.payMonths !== price.annual.amount) errors.push(label + ": the yearly amount must equal the monthly price times the months paid.");
+      if (price.annual.useMonths < price.annual.payMonths) errors.push(label + ": use months are shorter than pay months.");
+    });
     if (pricing.tokensIncluded !== false) errors.push("Tokens are not included.");
     if (!pricing.modelAccess) errors.push("Model access note missing.");
-    return { ok: errors.length === 0, errors: errors, price: price };
+    return { ok: errors.length === 0, errors: errors, price: priceFor(pricing, "") };
   }
 
   function pricingHtml(pricing, niche) {
     const price = priceFor(pricing, niche && niche.slug);
     const name = niche && niche.addon ? niche.addon : "this niche";
-    return "<section id=\"pricing\"><p class=\"kicker\">Stage 4</p><h1>Yearly implementation support for " + escapeHtml(name) + "</h1><p>" + escapeHtml(pricing.plan) + "</p><p class=\"price\">" + formatEUR(price.introMonthly) + " per month, introductory.</p><p>Or pay for " + price.annual.payMonths + " months and use the support for " + price.annual.useMonths + " months: " + formatEUR(price.annual.amount) + " per year.</p><p>" + escapeHtml(price.annual.cancel) + "</p><p>" + escapeHtml(pricing.modelAccess) + " " + escapeHtml(pricing.tokensNote) + "</p><p class=\"hint\">" + escapeHtml(pricing.paymentNote) + "</p></section>";
+    return "<section id=\"pricing\"><p class=\"kicker\">Yearly support</p><h1>Yearly implementation support for " + escapeHtml(name) + "</h1><p>" + escapeHtml(pricing.plan) + "</p><p class=\"price\">" + formatEUR(price.introMonthly) + " per month, introductory.</p><p>Or pay for " + price.annual.payMonths + " months and use the support for " + price.annual.useMonths + " months: " + formatEUR(price.annual.amount) + " per year.</p><p>" + escapeHtml(price.annual.cancel) + "</p><p>" + escapeHtml(pricing.modelAccess) + " " + escapeHtml(pricing.tokensNote) + "</p><p class=\"hint\">" + escapeHtml(pricing.paymentNote) + "</p></section>";
   }
 
   function auditPlainText(audit) {

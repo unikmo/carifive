@@ -74,6 +74,16 @@
       return;
     }
     showPricing(record, pair[1]);
+    if (record.onboarding && record.onboarding.business) {
+      const saved = record.onboarding;
+      form.elements.contact.value = saved.contact || "";
+      form.elements.email.value = saved.email || "";
+      form.elements.business.value = saved.business || "";
+      if (saved.plan) form.elements.plan.value = saved.plan;
+      const confirmation = document.querySelector("#confirmation");
+      confirmation.hidden = false;
+      confirmation.innerHTML = "<h2>You are on the list</h2><p>" + CariFive.escapeHtml(saved.business) + " · " + CariFive.escapeHtml(saved.niche) + "</p><p>" + (saved.plan === "annual" ? "Yearly support, pay 9 months and use 12, " : "Monthly support, ") + CariFive.formatEUR(saved.amount) + ".</p><p>Tokens are not included. " + CariFive.escapeHtml(saved.cancel || "") + "</p>";
+    }
   }).catch(function () {
     slot.innerHTML = "<h1>We could not load the price.</h1>";
     document.querySelector("#onboarding").hidden = true;

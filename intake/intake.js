@@ -73,7 +73,7 @@
         CariFiveStore.save({ version: 2, id: payload.id, audit: payload.audit, submission: null, brief: null, fetchError: payload.fetchError || "" });
         location.href = "/audit/?id=" + encodeURIComponent(payload.id);
       }).catch(function () {
-        say("The reading service is not available. Start it with npm start and try again.");
+        say("The reading service is not available right now. Try again in a moment.");
       });
     });
   }).catch(function () {

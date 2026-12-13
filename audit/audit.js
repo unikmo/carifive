@@ -10,7 +10,9 @@
       return;
     }
     const audit = state.audit;
-    const note = state.fetchError ? "<p class=\"hint\">We could not open the website (" + CariFive.escapeHtml(state.fetchError) + "). The questions that needed those pages stay open.</p>" : "";
+    const note = state.fetchError
+      ? "<p class=\"hint\">We could not open that website. Anything that had to be read on the page stays open. You can still correct this reading and add your goals.</p>"
+      : (!audit.url ? "<p class=\"hint\">There is no website on this reading. It uses the kind of business you chose, and anything that would have been read on a page stays open.</p>" : "");
     main.innerHTML = note + "<p class=\"noprint hint\">Summary, " + audit.summary.pages + " pages. Full audit, " + audit.detailed.pages + " pages. The length follows what we could read. Print each part on its own.</p>" + CariFive.documentHtml(audit.summary) + CariFive.documentHtml(audit.detailed) + "<div class=\"actions noprint\"><button class=\"button quiet\" type=\"button\" id=\"print-summary\">Print the summary</button><button class=\"button quiet\" type=\"button\" id=\"print-detailed\">Print the full audit</button><a class=\"button\" href=\"/checklist/?id=" + encodeURIComponent(state.id || "") + "\">Continue to your checklist</a></div>";
   function printPart(kind) {
     document.body.classList.remove("print-summary", "print-detailed");

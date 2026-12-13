@@ -163,8 +163,20 @@ function parseMultipart(buffer, header) {
   return files;
 }
 
+function readJson(req, limit) {
+  return readBody(req, limit).then(function (buffer) {
+    const text = buffer.toString("utf8");
+    if (!text) return {};
+    try { return JSON.parse(text); }
+    catch (error) {
+      throw Object.assign(new Error("bad-request"), { code: "bad-request" });
+    }
+  });
+}
+
 function createApp(options) {
   const store = (options && options.store) || openStore((options && options.dataDir) || process.env.DATA_DIR || path.join(root, "data"));
+  const priceBook = (options && options.pricing) || pricing;
   const server = http.createServer(async function (req, res) {
     try {
       const url = new URL(req.url, "http://127.0.0.1");
@@ -173,7 +185,7 @@ function createApp(options) {
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/audits") {
-        const body = JSON.parse((await readBody(req, 100000)).toString("utf8") || "{}");
+        const body = await readJson(req, 100000);
         const created = await createAudit(store, body);
         send(res, created.status, created.body);
         return;
@@ -200,7 +212,7 @@ function createApp(options) {
           submission = CariFive.parseChecklistUpload(file.bytes.toString("utf8"), record.audit);
           if (!submission.error) submission.submission.uploadId = uploadId;
         } else {
-          const body = JSON.parse((await readBody(req, 200000)).toString("utf8") || "{}");
+          const body = await readJson(req, 200000);
           submission = body.kind === "carifive-checklist"
             ? CariFive.parseChecklistUpload(JSON.stringify(body), record.audit)
             : CariFive.submitChecklist(record.audit, body.answers || body, "form");
@@ -225,7 +237,7 @@ function createApp(options) {
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/checkout") {
-        const body = JSON.parse((await readBody(req, 50000)).toString("utf8") || "{}");
+        const body = await readJson(req, 50000);
         const record = store.load("audit", body.auditId || "");
         if (!record || !record.brief) { send(res, 400, { error: "brief-required" }); return; }
         const origin = body.origin || (req.headers.origin || "");
@@ -259,11 +271,11 @@ function createApp(options) {
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/onboarding") {
-        const body = JSON.parse((await readBody(req, 50000)).toString("utf8") || "{}");
+        const body = await readJson(req, 50000);
         const record = store.load("audit", body.auditId || "");
         if (!record || !record.brief) { send(res, 400, { error: "brief-required" }); return; }
         const plan = body.plan === "annual" ? "annual" : "monthly";
-        const price = CariFive.priceFor(pricing, record.audit.niche.slug);
+        const price = CariFive.priceFor(priceBook, record.audit.niche.slug);
         record.onboarding = {
           contact: String(body.contact || "").slice(0, 120),
           email: String(body.email || "").slice(0, 160),
@@ -272,7 +284,7 @@ function createApp(options) {
           plan: plan,
           amount: plan === "annual" ? price.annual.amount : price.introMonthly,
           currency: "EUR",
-          modelAccess: pricing.modelAccess,
+          modelAccess: priceBook.modelAccess,
           tokensIncluded: false,
           cancel: price.annual.cancel,
           paymentCollected: false,
@@ -284,7 +296,7 @@ function createApp(options) {
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/chat") {
-        const body = JSON.parse((await readBody(req, 100000)).toString("utf8") || "{}");
+        const body = await readJson(req, 100000);
         const sessionId = String(body.sessionId || "").slice(0, 80) || newId("chat_");
         const prior = store.load("chat", sessionId) || { id: sessionId, messages: [] };
         prior.messages.push({ role: "user", content: String(body.message || "").slice(0, 2000), page: String(body.page || "").slice(0, 300) });
@@ -295,6 +307,13 @@ function createApp(options) {
         send(res, 200, { sessionId: sessionId, reply: result.reply, action: result.action || null });
         return;
       }
+      const chatMatch = url.pathname.match(/^\/api\/chat\/([A-Za-z0-9_-]+)$/);
+      if (req.method === "GET" && chatMatch) {
+        const transcript = store.load("chat", chatMatch[1]);
+        if (!transcript) { send(res, 404, { error: "not-found" }); return; }
+        send(res, 200, { id: transcript.id, messages: transcript.messages || [] });
+        return;
+      }
       if (req.method === "GET") {
         const file = staticFile(url.pathname === "/" ? "/index.html" : url.pathname);
         if (!file) { send(res, 404, "Not found"); return; }
@@ -303,8 +322,9 @@ function createApp(options) {
       }
       send(res, 405, { error: "method" });
     } catch (error) {
-      const code = error.code || "error";
-      send(res, code === "too-large" ? 413 : 500, { error: code });
+      if (error.code === "too-large") { send(res, 413, { error: "too-large" }); return; }
+      if (error.code === "bad-request") { send(res, 400, { error: "bad-request" }); return; }
+      send(res, 500, { error: "unavailable" });
     }
   });
   server.store = store;

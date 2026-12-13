@@ -39,6 +39,16 @@ test("pricing is the introductory yearly support price", function () {
   const dental = CariFive.pricingHtml(pricing, { addon: "Dentistry", slug: "dentistry" });
   assert.match(dental, /for Dentistry/);
   assert.match(dental, /€179/);
+  const overridden = JSON.parse(JSON.stringify(pricing));
+  overridden.byAddon = { hvac: { introMonthly: 199 } };
+  const hvacPrice = CariFive.priceFor(overridden, "hvac");
+  assert.equal(hvacPrice.introMonthly, 199);
+  assert.equal(hvacPrice.annual.amount, 199 * 9);
+  assert.equal(CariFive.priceFor(overridden, "dentistry").introMonthly, 179);
+  assert.equal(CariFive.validatePricing(overridden).ok, true);
+  const broken = JSON.parse(JSON.stringify(overridden));
+  broken.byAddon.hvac.annual = { amount: 10 };
+  assert.equal(CariFive.validatePricing(broken).ok, false);
 });
 
 test("a website identifies the add-on, otherwise the checklist does", function () {

@@ -130,8 +130,14 @@ test("live reading, checklist upload, brief, chat, and demo checkout", async fun
     const start = await request(port, "POST", "/api/chat", { sessionId: chat.json.sessionId, message: "Please read https://leipzig-heizung.de", page: "/" });
     assert.equal(start.json.action.type, "start-audit");
     assert.match(start.json.action.url, /leipzig-heizung\.de/);
-    const transcript = await request(port, "GET", "/api/health");
-    assert.equal(transcript.json.ok, true);
+    const transcript = await request(port, "GET", "/api/chat/" + encodeURIComponent(chat.json.sessionId));
+    assert.ok(transcript.json.messages.length >= 4);
+    assert.match(transcript.json.messages.map(function (turn) { return turn.content; }).join("\n"), /€179/);
+    const health = await request(port, "GET", "/api/health");
+    assert.equal(health.json.ok, true);
+    const garbage = await request(port, "POST", "/api/audits", "{", { "content-type": "application/json" });
+    assert.equal(garbage.status, 400);
+    assert.equal(garbage.json.error, "bad-request");
 
     process.env.STRIPE_WEBHOOK_SECRET = "whsec_test";
     const raw = JSON.stringify({ id: "evt_1", type: "checkout.session.completed", data: { object: { id: "cs_test", metadata: { auditId: id } } } });
@@ -149,6 +155,72 @@ test("live reading, checklist upload, brief, chat, and demo checkout", async fun
     fs.rmSync(dataDir, { recursive: true, force: true });
     delete process.env.CARIFIVE_FETCH_ALLOW_LOOPBACK;
     delete process.env.STRIPE_WEBHOOK_SECRET;
+  }
+});
+
+test("every business can be read, priced, and reached from its page", function () {
+  const fs = require("fs");
+  const path = require("path");
+  const CariFive = require("../journey/engine.js");
+  const niches = require("../content/niches");
+  const catalogue = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "catalogue.json"), "utf8"));
+  assert.equal(catalogue.entries.length, 58);
+  catalogue.entries.forEach(function (entry) {
+    const slug = entry.url.split("/").filter(Boolean).pop();
+    assert.ok(niches[slug], slug);
+    const page = fs.readFileSync(path.join(__dirname, "..", entry.url.replace(/^\//, ""), "index.html"), "utf8");
+    assert.match(page, new RegExp("/intake/\\?business=" + slug + "(?:\"|&amp;)"));
+    assert.match(page, /chat\/widget\.js/);
+    const result = CariFive.createAudit({ catalogue: catalogue, noWebsite: true, addonSlug: slug });
+    assert.equal(result.error, undefined, slug);
+    assert.equal(result.audit.niche.slug, slug);
+    assert.ok(result.audit.pageCount.summary >= 5 && result.audit.pageCount.summary <= 6, slug + " summary " + result.audit.pageCount.summary);
+    assert.ok(result.audit.pageCount.detailed >= 14 && result.audit.pageCount.detailed <= 18, slug + " detailed " + result.audit.pageCount.detailed);
+    assert.deepEqual(CariFive.bannedHits(CariFive.auditPlainText(result.audit)), [], slug);
+  });
+  const ambiguous = CariFive.createAudit({ catalogue: catalogue, url: "https://example-insurance.de" });
+  assert.equal(ambiguous.error, "niche-required");
+  assert.ok(ambiguous.ranked.length > 1);
+});
+
+test("a niche price override is what onboarding records", async function () {
+  const fs = require("fs");
+  const path = require("path");
+  const base = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "pricing.json"), "utf8"));
+  base.byAddon = { dentistry: { introMonthly: 150 } };
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "carifive-price-"));
+  const app = createApp({ dataDir: dataDir, pricing: base });
+  const port = await listen(app);
+  try {
+    const gated = await request(port, "POST", "/api/audits", { noWebsite: true, businessType: "plumbing" });
+    const denied = await request(port, "POST", "/api/audits/" + gated.json.id + "/brief");
+    assert.equal(denied.status, 400);
+    assert.equal(denied.json.error, "checklist-required");
+    const created = await request(port, "POST", "/api/audits", { noWebsite: true, businessType: "dentistry" });
+    assert.equal(created.status, 201);
+    const id = created.json.id;
+    const blocked = created.json.audit.items.filter(function (item) { return item.topic === "retrieval"; })[0];
+    assert.equal(blocked.status, "BLOCKED");
+    await request(port, "POST", "/api/audits/" + id + "/checklist", { answers: { goals: "Clearer first visits.", geography: "Hamburg", businessName: "Harbour Dental" } });
+    const ready = await request(port, "POST", "/api/audits/" + id + "/brief");
+    assert.equal(ready.status, 200);
+    assert.match(ready.json.brief.goals, /Clearer first visits/);
+    const early = await request(port, "POST", "/api/checkout", { auditId: "audit_missing", plan: "monthly", origin: "http://127.0.0.1" });
+    assert.equal(early.status, 400);
+    const onboard = await request(port, "POST", "/api/onboarding", { auditId: id, contact: "Ada Klein", email: "ada@example.de", business: "Harbour Dental", plan: "annual" });
+    assert.equal(onboard.json.onboarding.amount, 1350);
+    assert.equal(onboard.json.onboarding.niche, "Dentistry");
+    const reloaded = await request(port, "GET", "/api/audits/" + id);
+    assert.equal(reloaded.json.onboarding.amount, 1350);
+    assert.equal(reloaded.json.checklist.answers.goals, "Clearer first visits.");
+    const missed = await request(port, "POST", "/api/audits", { url: "https://northline-heizung.invalid", businessType: "hvac" });
+    assert.equal(missed.status, 201);
+    assert.equal(missed.json.audit.niche.slug, "hvac");
+    assert.ok(missed.json.fetchError);
+    assert.ok(missed.json.audit.items.some(function (item) { return item.topic === "services-listed" && item.status === "BLOCKED"; }));
+  } finally {
+    await close(app);
+    fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });
 
