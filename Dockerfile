@@ -15,6 +15,6 @@ COPY consulting-brief ./consulting-brief
 COPY onboarding ./onboarding
 COPY find-your-business ./find-your-business
 COPY start ./start
-ENV NODE_ENV=production PORT=8080
+ENV NODE_ENV=production PORT=8080 HOST=0.0.0.0
 EXPOSE 8080
 CMD ["node", "server/index.js"]

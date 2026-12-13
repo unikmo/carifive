@@ -29,6 +29,14 @@ async function call(port, method, pathname, body, headers) {
   return { status: response.status, type: type, text: buffer.toString("utf8"), json: json, headers: response.headers, buffer: buffer };
 }
 
+function filePaths(text) {
+  const paths = [];
+  const re = /\/api\/librechat\/files\/([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)/g;
+  let match;
+  while ((match = re.exec(text))) paths.push("/api/librechat/files/" + match[1] + "." + match[2]);
+  return paths;
+}
+
 test("the conversation bridge streams, accepts a checklist, and signs downloads", async function () {
   process.env.NODE_ENV = "test";
   delete process.env.LIBRECHAT_BRIDGE_SECRET;
@@ -38,6 +46,29 @@ test("the conversation bridge streams, accepts a checklist, and signs downloads"
   const port = await listen(app);
   const base = "http://127.0.0.1:" + port;
   try {
+    process.env.CARIFIVE_PUBLIC_URL = "https://chat.example";
+    for (let i = 0; i < 10; i++) {
+      const repeated = await call(port, "POST", "/api/librechat/v1/chat/completions", {
+        model: "carifive",
+        messages: [{ role: "user", content: "I have no website. I run Dentistry." }]
+      }, { "x-conversation-id": "repeat-" + i });
+      assert.equal(repeated.status, 200, repeated.text);
+      const paths = filePaths(repeated.json.choices[0].message.content);
+      assert.ok(paths.length >= 4);
+      assert.match(repeated.json.choices[0].message.content, /https:\/\/chat\.example\/api\/librechat\/files\//);
+      for (const filePath of paths) {
+        const file = await call(port, "GET", filePath);
+        assert.equal(file.status, 200, "reading " + i + " " + file.status + " " + file.text.slice(0, 180));
+        assert.match(file.headers.get("content-disposition") || "", /attachment/);
+      }
+    }
+    const aliasCompletion = await call(port, "POST", "/api/audits", { noWebsite: true, businessType: "dentistry" });
+    const engineToken = libre.signFile({ auditId: aliasCompletion.json.audit.id, kind: "summary", format: "html" });
+    const aliased = await call(port, "GET", "/api/librechat/files/" + engineToken);
+    assert.equal(aliased.status, 200, aliased.text.slice(0, 180));
+    assert.notEqual(aliasCompletion.json.audit.id, aliasCompletion.json.id);
+    delete process.env.CARIFIVE_PUBLIC_URL;
+
     const models = await call(port, "GET", "/api/librechat/v1/models");
     assert.equal(models.status, 200);
     assert.equal(models.json.data[0].id, "carifive");
@@ -105,5 +136,6 @@ test("the conversation bridge streams, accepts a checklist, and signs downloads"
     await new Promise(function (resolve) { app.close(resolve); });
     fs.rmSync(dataDir, { recursive: true, force: true });
     delete process.env.LIBRECHAT_BRIDGE_SECRET;
+    delete process.env.CARIFIVE_PUBLIC_URL;
   }
 });

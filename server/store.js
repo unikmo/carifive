@@ -6,7 +6,7 @@ const { DatabaseSync } = require("node:sqlite");
 
 function openStore(dataDir) {
   fs.mkdirSync(dataDir, { recursive: true });
-  const db = new DatabaseSync(path.join(dataDir, "carifive.sqlite"));
+  const db = new DatabaseSync(path.join(dataDir, "carifive.sqlite"), { timeout: 5000 });
   db.exec(`
     CREATE TABLE IF NOT EXISTS records (
       kind TEXT NOT NULL,

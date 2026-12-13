@@ -61,18 +61,18 @@ async function main() {
     const streamed = await stream.text();
     if (stream.headers.get("content-type").indexOf("text/event-stream") === -1 || streamed.indexOf("data: [DONE]") === -1) throw new Error("stream incomplete");
     ok("streaming audit");
-    const link = text.match(/https?:\/\/\S+\/api\/librechat\/files\/[A-Za-z0-9_.-]+/g) || [];
+    const link = filePaths(text);
     if (link.length < 2) throw new Error("missing download links");
     for (const href of link.slice(0, 3)) {
-      const file = await fetch(href);
-      if (!file.ok) throw new Error("download " + file.status);
+      const file = await fetch(base + href);
+      if (!file.ok) throw new Error("download " + file.status + " " + (await file.text()).slice(0, 160));
       const disposition = file.headers.get("content-disposition") || "";
       if (disposition.indexOf("attachment") === -1) throw new Error("missing attachment header");
       await file.arrayBuffer();
     }
     ok("downloads");
-    const checklistUrl = link.find(function (href) { return href.indexOf("checklist") === -1 ? false : true; }) || link[link.length - 1];
-    const checklistResponse = await fetch(checklistUrl.replace(/(\?.*)$/, "") );
+    const checklistUrl = link[link.length - 1];
+    const checklistResponse = await fetch(base + checklistUrl);
     const rawChecklist = await checklistResponse.text();
     let checklist;
     try { checklist = JSON.parse(rawChecklist); }
@@ -112,6 +112,14 @@ async function main() {
   } finally {
     if (server) await new Promise(function (resolve) { server.close(resolve); });
   }
+}
+
+function filePaths(text) {
+  const paths = [];
+  const re = /\/api\/librechat\/files\/([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)/g;
+  let match;
+  while ((match = re.exec(text))) paths.push("/api/librechat/files/" + match[1] + "." + match[2]);
+  return paths;
 }
 
 main().catch(function (error) {

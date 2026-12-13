@@ -412,11 +412,13 @@ function createApp(options) {
         send(res, 200, view);
         return;
       }
-      const libreFile = url.pathname.match(/^\/api\/librechat\/files\/([^/]+)$/);
+      const libreFile = url.pathname.match(/^\/api\/librechat\/files\/([^/]+)\/?$/);
       if (req.method === "GET" && libreFile) {
-        const token = libre.readFileToken(decodeURIComponent(libreFile[1]));
+        let tokenText = libreFile[1];
+        try { tokenText = decodeURIComponent(tokenText); } catch (error) { send(res, 403, { message: "This download link is not valid." }); return; }
+        const token = libre.readFileToken(tokenText.replace(/\.+$/, ""));
         if (!token.ok) { send(res, token.reason === "expired" ? 410 : 403, { message: token.reason === "expired" ? "This download link has expired." : "This download link is not valid." }); return; }
-        const record = store.load("audit", token.payload.auditId);
+        const record = loadReading(store, token.payload.auditId);
         if (!record) { send(res, 404, { message: "We could not find that reading." }); return; }
         const format = url.searchParams.get("format") || token.payload.format || "html";
         const file = libre.renderFile(record, token.payload.kind, format);
@@ -474,10 +476,20 @@ function createApp(options) {
   return server;
 }
 
+function loadReading(store, id) {
+  if (!id) return null;
+  const direct = store.load("audit", id);
+  if (direct) return direct;
+  const alias = store.load("audit-alias", id);
+  if (alias && alias.serverId) return store.load("audit", alias.serverId);
+  return null;
+}
+
 if (require.main === module) {
   const port = Number(process.env.PORT || 8787);
-  createApp().listen(port, function () {
-    console.log("CariFive listening on " + port);
+  const host = process.env.HOST || "127.0.0.1";
+  createApp().listen(port, host, function () {
+    console.log("CariFive listening on " + host + ":" + port);
   });
 }
 

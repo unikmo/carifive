@@ -21,6 +21,7 @@ The site and the API listen on port 8787, or `PORT`. Audits, checklists, uploads
 | Variable | Purpose |
 | --- | --- |
 | `PORT` | HTTP port. Default `8787`. |
+| `HOST` | Bind address. Default `127.0.0.1`, so only the local proxy can reach the port. The container image sets `0.0.0.0`. |
 | `DATA_DIR` | Where the SQLite file is written. Default `./data`. |
 | `STRIPE_SECRET_KEY` | Secret key for Checkout. Omit it to keep demo mode. |
 | `STRIPE_WEBHOOK_SECRET` | Signs `POST /api/stripe/webhook`. |
