@@ -34,7 +34,7 @@ def release_files():
         for i in (3,4,5):
             if "/".join(url.strip("/").split("/")[:i-1])+"/index.html" not in files:
                 raise RuntimeError("Missing catalogue parent or page: "+url)
-    required={"index.html","styles.css","start/index.html","start/start.js","sitemap.xml","find-your-business/index.html","pricing.json","intake/index.html","audit/index.html","checklist/index.html","consulting-brief/index.html","onboarding/index.html","journey/engine.js","journey/document.css","chat/widget.js"}
+    required={"index.html","styles.css","start/index.html","start/start.js","sitemap.xml","find-your-business/index.html","pricing.json","intake/index.html","audit/index.html","checklist/index.html","consulting-brief/index.html","onboarding/index.html","journey/engine.js","journey/document.css","chat/index.html"}
     if not required<=files: raise RuntimeError("Missing required release files")
     parsers={}
     for f in files:

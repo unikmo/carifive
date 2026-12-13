@@ -124,15 +124,8 @@ test("live reading, checklist upload, brief, chat, and demo checkout", async fun
     assert.equal(onboard.json.onboarding.amount, 1611);
     assert.equal(onboard.json.onboarding.tokensIncluded, false);
 
-    const chat = await request(port, "POST", "/api/chat", { message: "What does a year cost?", page: "/industries/local-services/trades/hvac/" });
-    assert.match(chat.json.reply, /€179/);
-    assert.match(chat.json.reply, /€1,611/);
-    const start = await request(port, "POST", "/api/chat", { sessionId: chat.json.sessionId, message: "Please read https://leipzig-heizung.de", page: "/" });
-    assert.equal(start.json.action.type, "start-audit");
-    assert.match(start.json.action.url, /leipzig-heizung\.de/);
-    const transcript = await request(port, "GET", "/api/chat/" + encodeURIComponent(chat.json.sessionId));
-    assert.ok(transcript.json.messages.length >= 4);
-    assert.match(transcript.json.messages.map(function (turn) { return turn.content; }).join("\n"), /€179/);
+    const config = await request(port, "GET", "/api/config");
+    assert.match(config.json.libreChatUrl, /\/chat\//);
     const health = await request(port, "GET", "/api/health");
     assert.equal(health.json.ok, true);
     const garbage = await request(port, "POST", "/api/audits", "{", { "content-type": "application/json" });
@@ -170,7 +163,8 @@ test("every business can be read, priced, and reached from its page", function (
     assert.ok(niches[slug], slug);
     const page = fs.readFileSync(path.join(__dirname, "..", entry.url.replace(/^\//, ""), "index.html"), "utf8");
     assert.match(page, new RegExp("/intake/\\?business=" + slug + "(?:\"|&amp;)"));
-    assert.match(page, /chat\/widget\.js/);
+    assert.match(page, new RegExp("/chat/\\?business=" + slug));
+    assert.equal(page.indexOf("chat/widget.js"), -1);
     const result = CariFive.createAudit({ catalogue: catalogue, noWebsite: true, addonSlug: slug });
     assert.equal(result.error, undefined, slug);
     assert.equal(result.audit.niche.slug, slug);

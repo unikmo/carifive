@@ -6,7 +6,7 @@ CariFive reads a business’s public website, then walks the owner through a che
 npm start
 ```
 
-The site and the API listen on port 8787, or `PORT`. Audits, checklists, uploads, briefs, chat transcripts, and onboarding records are stored in `data/carifive.sqlite`. No external database is required.
+The site and the API listen on port 8787, or `PORT`. Audits, checklists, uploads, briefs, LibreChat conversation state, and onboarding records are stored in `data/carifive.sqlite`. No external database is required.
 
 ## What a visitor does
 
@@ -28,7 +28,10 @@ The site and the API listen on port 8787, or `PORT`. Audits, checklists, uploads
 | `STRIPE_PRICE_ANNUAL` | Stripe Price id for the €1,611 pay-9-use-12 year. |
 | `STRIPE_PRICE_BY_BUSINESS` | Optional JSON map of business slug to `{ "monthly": "price_...", "annual": "price_..." }`. Falls back to the two prices above. Amounts shown on the page still come from `pricing.json`, including `byAddon` overrides. |
 | `CARIFIVE_BYOT_SECRET` | Required in production. Encrypts each client's model key at rest. Without it, a temporary key is used and a warning is printed. |
-| `CARIFIVE_LLM_API_KEY` or `OPENAI_API_KEY` | CariFive's own key. Powers the public chat and, when `CARIFIVE_LLM_ENRICH=1`, a short note on a reading or growth brief. Never used for a client's ongoing paid work. |
+| `CARIFIVE_PUBLIC_URL` | Site origin used in download and onboarding links. Example `https://carifive.de`. |
+| `LIBRECHAT_URL` | Where the site sends a visitor to talk. Default `/chat/`. On Host Europe set `https://carifive.de/chat/` or `https://chat.carifive.de`. |
+| `LIBRECHAT_BRIDGE_SECRET` or `CARIFIVE_BRIDGE_SECRET` | Bearer secret LibreChat sends to the bridge. Required in production. Leave unset only for local development and tests. |
+| `CARIFIVE_LLM_API_KEY` or `OPENAI_API_KEY` | CariFive's own key. Used only when `CARIFIVE_LLM_ENRICH=1` to add a short note on a reading or growth brief. Never used for a client's ongoing paid work, and never as the public conversation. |
 | `CARIFIVE_LLM_URL` | Optional OpenAI-compatible chat endpoint for CariFive's own key. Default `https://api.openai.com/v1/chat/completions`. |
 | `CARIFIVE_LLM_MODEL` | Optional model name for CariFive's own key. Default `gpt-4o-mini`. |
 | `CARIFIVE_LLM_ENRICH` | Set to `1` to add that short note. Leave unset to keep the reading exactly as the evidence builder wrote it. |
@@ -39,15 +42,28 @@ The site and the API listen on port 8787, or `PORT`. Audits, checklists, uploads
 
 Create the Stripe Prices to match `pricing.json`: €179 per month, and €1,611 per year (nine months paid, twelve months of support). Point the webhook at `/api/stripe/webhook` for `checkout.session.completed`.
 
+## Conversation
+
+The public conversation is LibreChat. These pages do not include a chat box. Homepage and business pages link to `/chat/?business=<slug>`, which carries the business (and a website, when one was named). When this Node app serves `/chat/`, that page reads `/api/config` and opens `LIBRECHAT_URL` with the same details. On Host Europe, nginx or Apache sends `https://carifive.de/chat/` to LibreChat on port 3080, and also serves LibreChat at `https://chat.carifive.de`. The rest of `carifive.de` stays on this Node app. `deploy/hosteurope/librechat.yaml` points LibreChat at `http://127.0.0.1:8787/api/librechat/v1`.
+
+Set `LIBRECHAT_BRIDGE_SECRET` (or `CARIFIVE_BRIDGE_SECRET`) to the same value LibreChat sends as `Authorization: Bearer`. When it is unset, local development and tests leave the bridge open. In production, set it.
+
+Check a local or live bridge with:
+
+```bash
+npm run verify:librechat
+npm run verify:librechat -- https://carifive.de
+```
+
 ## Model access
 
-The public chat, and any optional note on a free reading or growth brief, use CariFive's own key (`CARIFIVE_LLM_API_KEY` or `OPENAI_API_KEY`).
+An optional note on a free reading or growth brief uses CariFive's own key (`CARIFIVE_LLM_API_KEY` or `OPENAI_API_KEY`) only when `CARIFIVE_LLM_ENRICH=1`. The conversation itself is LibreChat talking to the bridge.
 
 After onboarding, the client connects their own key for ongoing work: OpenAI, Anthropic, xAI, or another compatible service. That key is encrypted with `CARIFIVE_BYOT_SECRET` and only the last four characters are shown again. Ongoing implementation calls use that key alone. If the client has not connected one, the call stops. It does not borrow CariFive's key.
 
 ## Deploy on Host Europe
 
-Production is a Node process on a Host Europe server, with nginx or Apache in front of it. A container build remains in `Dockerfile` for the same process. The FTPS workflow can still publish the static pages from `main`. The reading, saved checklist, chat, and payment need the Node server.
+Production is a Node process on a Host Europe server, with nginx or Apache in front of it, and LibreChat beside it. A container build remains in `Dockerfile` for the same process. The FTPS workflow can still publish the static pages from `main`. The reading, saved checklist, conversation bridge, and payment need the Node server. LibreChat needs its own process on port 3080, using `deploy/hosteurope/librechat.yaml`.
 
 1. Install Node.js 22 on the server.
 2. Place the app at `/var/www/carifive`.

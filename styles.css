@@ -11,19 +11,3 @@ h1,h2,.section-title,.page-hero h1,.hero h1{font-family:Georgia,"Iowan Old Style
 .steps{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
 .button:hover{background:#2a2a2a}
 a:focus-visible,button:focus-visible{outline:2px solid #141414}
-.cf-chat-open{position:fixed;right:24px;bottom:24px;z-index:20;background:#141414;color:#fff;border:0;padding:14px 18px;font:600 .9rem/1 sans-serif;cursor:pointer}
-.cf-chat-open[aria-expanded=true]{display:none}
-.cf-chat-panel{position:fixed;right:24px;bottom:24px;z-index:20;width:min(380px,calc(100vw - 32px));background:#fff;border:1px solid #e3e3df;display:flex;flex-direction:column;max-height:min(560px,70vh);font:16px/1.5 Georgia,serif}
-.cf-chat-panel[hidden]{display:none !important}
-.cf-chat-panel header{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid #e3e3df;font:600 .78rem/1 sans-serif;letter-spacing:.08em;text-transform:uppercase}
-.cf-chat-panel header p{margin:0}
-.cf-chat-close{background:none;border:0;cursor:pointer;font:inherit}
-.cf-chat-log{overflow:auto;padding:18px;display:flex;flex-direction:column;gap:12px;min-height:180px}
-.cf-chat-log p{margin:0}
-.cf-chat-log .user{align-self:flex-end;max-width:85%}
-.cf-chat-log .assistant{align-self:flex-start;max-width:90%;color:#333}
-.cf-chat-panel form{display:flex;gap:8px;padding:12px;border-top:1px solid #e3e3df}
-.cf-chat-panel input{flex:1;border:1px solid #141414;padding:10px;font:inherit}
-.cf-chat-panel button[type=submit]{background:#141414;color:#fff;border:0;padding:0 14px;cursor:pointer}
-.cf-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-@media(max-width:520px){.cf-chat-open{right:12px;bottom:12px}.cf-chat-panel{right:12px;left:12px;width:auto;bottom:12px}}

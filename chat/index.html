@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Continue the conversation · CariFive</title>
+<link rel="canonical" href="https://carifive.de/chat/">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header"><nav class="container nav" aria-label="Main navigation"><a class="brand" href="/">CARI<span>FIVE</span></a><div class="nav-links"><a href="/intake/">Free reading</a><a href="/#niches">Industries</a></div></nav></header>
+<main id="main">
+<section class="page-hero"><div class="container">
+<span class="eyebrow">Conversation</span>
+<h1>Continue with your reading.</h1>
+<p class="lead" id="chat-lead">Paste your website in the conversation. You will get the short brief, the longer audit, and a checklist. After you send the checklist back, you get a growth brief and the yearly price.</p>
+<div class="actions"><a class="button" id="open-conversation" href="/chat/">Open the conversation <span class="arrow" aria-hidden="true">↗</span></a><a class="text-link" href="/intake/">Or start on the website form</a></div>
+</div></section>
+</main>
+<footer class="footer"><div class="container footer-inner"><span>© CariFive</span><a href="/">Home</a></div></footer>
+<script>
+fetch("/api/config").then(function (response) { return response.json(); }).then(function (config) {
+  var current = new URLSearchParams(location.search);
+  var target = new URL(config.libreChatUrl || "/chat/", location.origin);
+  ["business", "website"].forEach(function (key) { if (current.get(key)) target.searchParams.set(key, current.get(key)); });
+  var link = document.getElementById("open-conversation");
+  if (target.href.replace(/\/$/, "") !== location.href.replace(/\/$/, "")) link.href = target.pathname + target.search + target.hash;
+}).catch(function () {});
+</script>
+</body>
+</html>

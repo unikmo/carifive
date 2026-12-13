@@ -8,9 +8,9 @@ const { openStore } = require("./store");
 const { fetchPublic } = require("./fetch");
 const { readPage, factsFromPages, sameOriginLinks } = require("./read-page");
 const { createCheckoutSession, verifyWebhook } = require("./stripe");
-const { answer } = require("./chat");
 const { maybeEnrich } = require("./carifive-llm");
 const byot = require("./byot");
+const libre = require("./librechat");
 const CariFive = require("../journey/engine.js");
 
 const root = path.join(__dirname, "..");
@@ -102,6 +102,7 @@ async function createAudit(store, body) {
   };
   record.houseSynthesis = await maybeEnrich("audit", CariFive.auditPlainText(result.audit));
   store.save("audit", id, record);
+  store.save("audit-alias", result.audit.id, { serverId: id });
   return { status: 201, body: { id: id, fetchError: fetchError, audit: result.audit, houseSynthesis: record.houseSynthesis } };
 }
 
@@ -191,6 +192,49 @@ function readJson(req, limit) {
       throw Object.assign(new Error("bad-request"), { code: "bad-request" });
     }
   });
+}
+
+function requestPublicBase(req) {
+  if (process.env.CARIFIVE_PUBLIC_URL) return process.env.CARIFIVE_PUBLIC_URL.replace(/\/$/, "");
+  const proto = req.headers["x-forwarded-proto"] || "http";
+  const host = req.headers["x-forwarded-host"] || req.headers.host || "127.0.0.1:" + (process.env.PORT || "8787");
+  return proto + "://" + host;
+}
+
+async function readLibreUpload(req) {
+  const type = req.headers["content-type"] || "";
+  if (type.indexOf("multipart/form-data") === 0) {
+    const parts = parseMultipart(await readBody(req, 250000), type) || [];
+    const file = parts.find(function (part) { return part.filename && part.filename !== "checklist.json" || part.name === "file"; }) || parts[0];
+    if (!file) return { error: "bad-file", message: "Attach the completed checklist." };
+    if (file.bytes.length > 200000) return { error: "too-large", message: "That file is too large." };
+    const raw = file.bytes.toString("utf8");
+    let auditId = "";
+    const field = parts.find(function (part) { return part.name === "auditId"; });
+    if (field) auditId = field.bytes.toString("utf8").trim();
+    try {
+      const parsed = JSON.parse(raw);
+      auditId = auditId || parsed.auditId || "";
+      return { raw: raw, auditId: auditId };
+    } catch (error) {
+      return { error: "bad-file", message: "That file is not a completed checklist." };
+    }
+  }
+  const body = await readJson(req, 200000);
+  const raw = JSON.stringify(body.checklist || body);
+  return { raw: raw, auditId: body.auditId || (body.checklist && body.checklist.auditId) || "" };
+}
+
+function libreReply(record, base, book) {
+  const view = libre.replyText(record, base, book);
+  return {
+    auditId: record.id,
+    brief: record.brief,
+    text: view.text,
+    links: view.links,
+    pricing: view.price,
+    onboardingUrl: base + "/onboarding/?id=" + encodeURIComponent(record.id)
+  };
 }
 
 function createApp(options) {
@@ -315,23 +359,75 @@ function createApp(options) {
         send(res, 200, { onboarding: record.onboarding });
         return;
       }
-      if (req.method === "POST" && url.pathname === "/api/chat") {
-        const body = await readJson(req, 100000);
-        const sessionId = String(body.sessionId || "").slice(0, 80) || newId("chat_");
-        const prior = store.load("chat", sessionId) || { id: sessionId, messages: [] };
-        prior.messages.push({ role: "user", content: String(body.message || "").slice(0, 2000), page: String(body.page || "").slice(0, 300) });
-        const result = await answer({ message: body.message, page: body.page, history: prior.messages });
-        prior.messages.push({ role: "assistant", content: result.reply });
-        prior.messages = prior.messages.slice(-40);
-        store.save("chat", sessionId, prior);
-        send(res, 200, { sessionId: sessionId, reply: result.reply, action: result.action || null });
+      if (req.method === "GET" && url.pathname === "/api/config") {
+        send(res, 200, { libreChatUrl: libre.libreChatUrl(), publicUrl: requestPublicBase(req) });
         return;
       }
-      const chatMatch = url.pathname.match(/^\/api\/chat\/([A-Za-z0-9_-]+)$/);
-      if (req.method === "GET" && chatMatch) {
-        const transcript = store.load("chat", chatMatch[1]);
-        if (!transcript) { send(res, 404, { error: "not-found" }); return; }
-        send(res, 200, { id: transcript.id, messages: transcript.messages || [] });
+      if (req.method === "GET" && (url.pathname === "/api/librechat/v1/models" || url.pathname === "/api/librechat/openapi.json")) {
+        const auth = libre.authorize(req.headers.authorization);
+        if (!auth.ok) { send(res, auth.reason === "not-configured" ? 503 : 401, { error: { message: auth.reason === "not-configured" ? "The conversation bridge is not configured." : "The conversation sign-in was not accepted.", type: "auth" } }); return; }
+        if (url.pathname.indexOf("openapi") !== -1) { send(res, 200, libre.openapi(requestPublicBase(req))); return; }
+        send(res, 200, { object: "list", data: [{ id: "carifive", object: "model", owned_by: "carifive" }] });
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/api/librechat/v1/chat/completions") {
+        const auth = libre.authorize(req.headers.authorization);
+        if (!auth.ok) { send(res, auth.reason === "not-configured" ? 503 : 401, { error: { message: "The conversation sign-in was not accepted.", type: "auth" } }); return; }
+        const body = await readJson(req, 500000);
+        const text = await libre.complete({
+          store: store,
+          catalogue: catalogue,
+          pricing: priceBook,
+          publicBase: requestPublicBase(req),
+          runAudit: function (input) { return createAudit(store, input); }
+        }, body, req.headers);
+        if (body.stream) {
+          const payload = Buffer.from(libre.sseChunks(text));
+          res.writeHead(200, { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store", "content-length": payload.length });
+          res.end(payload);
+          return;
+        }
+        send(res, 200, libre.completionBody(text, "chatcmpl-" + crypto.randomBytes(4).toString("hex")));
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/api/librechat/files/upload") {
+        const auth = libre.authorize(req.headers.authorization);
+        if (!auth.ok) { send(res, 401, { error: { message: "The conversation sign-in was not accepted.", type: "auth" } }); return; }
+        const uploaded = await readLibreUpload(req);
+        if (uploaded.error) { send(res, 400, { error: uploaded.error, message: uploaded.message }); return; }
+        let record = store.load("audit", uploaded.auditId);
+        if (!record) {
+          const alias = store.load("audit-alias", uploaded.auditId);
+          if (alias) record = store.load("audit", alias.serverId);
+        }
+        if (!record) { send(res, 404, { message: "We could not find that reading." }); return; }
+        const parsed = CariFive.parseChecklistUpload(uploaded.raw, record.audit);
+        if (parsed.error) { send(res, 400, { error: parsed.error, message: parsed.error === "goals-required" ? "Add what you want this year." : parsed.error === "wrong-audit" ? "That file belongs to a different reading." : "That file is not a completed checklist." }); return; }
+        record.checklist = parsed.submission;
+        const built = CariFive.briefFromSubmission(record.audit, record.checklist);
+        if (built.error) { send(res, 400, { error: built.error, message: "The checklist needs a goal in your own words." }); return; }
+        record.brief = built.brief;
+        store.save("audit", record.id, record);
+        const view = libreReply(record, requestPublicBase(req), priceBook);
+        send(res, 200, view);
+        return;
+      }
+      const libreFile = url.pathname.match(/^\/api\/librechat\/files\/([^/]+)$/);
+      if (req.method === "GET" && libreFile) {
+        const token = libre.readFileToken(decodeURIComponent(libreFile[1]));
+        if (!token.ok) { send(res, token.reason === "expired" ? 410 : 403, { message: token.reason === "expired" ? "This download link has expired." : "This download link is not valid." }); return; }
+        const record = store.load("audit", token.payload.auditId);
+        if (!record) { send(res, 404, { message: "We could not find that reading." }); return; }
+        const format = url.searchParams.get("format") || token.payload.format || "html";
+        const file = libre.renderFile(record, token.payload.kind, format);
+        if (file.status !== 200) { send(res, file.status, { message: file.error }); return; }
+        res.writeHead(200, {
+          "content-type": file.type,
+          "content-disposition": "attachment; filename=\"" + file.filename + "\"",
+          "content-length": Buffer.isBuffer(file.body) ? file.body.length : Buffer.byteLength(file.body),
+          "cache-control": "no-store"
+        });
+        res.end(file.body);
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/byot") {
