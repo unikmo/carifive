@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Pricing and onboarding · CariFive</title>
+<link rel="canonical" href="https://carifive.de/onboarding/">
+<link rel="stylesheet" href="/journey/document.css">
+<script src="/journey/engine.js" defer></script>
+<script src="/journey/store.js" defer></script>
+<script src="/onboarding/onboarding.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+<a class="brand" href="/">CARIFIVE</a>
+<ol class="stages" aria-label="Customer journey">
+<li><a href="/intake/">1 Audit</a></li>
+<li><a href="/checklist/">2 Checklist</a></li>
+<li><a href="/consulting-brief/">3 Brief</a></li>
+<li><a href="/onboarding/" aria-current="step">4 Pricing</a></li>
+</ol>
+</header>
+<main class="sheet" id="main">
+<div id="pricing-slot"></div>
+<section id="onboarding">
+<h2>Client onboarding</h2>
+<p>Onboarding is the step after the price. It records the niche, the plan, and the fact that you bring your own model access. It does not take a card payment.</p>
+<form id="onboarding-form">
+<label class="field">Your name<input name="contact" required autocomplete="name"></label>
+<label class="field">Email<input name="email" type="email" required autocomplete="email"></label>
+<label class="field">Business name<input name="business" required></label>
+<fieldset>
+<legend>Plan</legend>
+<label class="check"><input type="radio" name="plan" value="monthly" required checked> Introductory monthly price</label>
+<label class="check"><input type="radio" name="plan" value="annual"> Pay for 9 months, use for 12</label>
+</fieldset>
+<label class="check"><input name="modelAccess" type="checkbox" required> I will bring my own model access. Tokens are not included.</label>
+<label class="check"><input name="cancel" type="checkbox" required> I can cancel before the next cycle.</label>
+<p id="onboard-status" class="status" role="status"></p>
+<button class="button" type="submit">Save onboarding record</button>
+</form>
+<section id="confirmation" hidden></section>
+</section>
+</main>
+</body>
+</html>
