@@ -27,9 +27,11 @@ The site and the API listen on port 8787, or `PORT`. Audits, checklists, uploads
 | `STRIPE_PRICE_MONTHLY` | Stripe Price id for the €179 monthly introduction. |
 | `STRIPE_PRICE_ANNUAL` | Stripe Price id for the €1,611 pay-9-use-12 year. |
 | `STRIPE_PRICE_BY_BUSINESS` | Optional JSON map of business slug to `{ "monthly": "price_...", "annual": "price_..." }`. Falls back to the two prices above. Amounts shown on the page still come from `pricing.json`, including `byAddon` overrides. |
-| `CARIFIVE_LLM_API_KEY` or `OPENAI_API_KEY` | Optional. The chat box answers without a key. |
-| `CARIFIVE_LLM_URL` | Optional OpenAI-compatible chat endpoint. Default `https://api.openai.com/v1/chat/completions`. |
-| `CARIFIVE_LLM_MODEL` | Optional model name. Default `gpt-4o-mini`. |
+| `CARIFIVE_BYOT_SECRET` | Required in production. Encrypts each client's model key at rest. Without it, a temporary key is used and a warning is printed. |
+| `CARIFIVE_LLM_API_KEY` or `OPENAI_API_KEY` | CariFive's own key. Powers the public chat and, when `CARIFIVE_LLM_ENRICH=1`, a short note on a reading or growth brief. Never used for a client's ongoing paid work. |
+| `CARIFIVE_LLM_URL` | Optional OpenAI-compatible chat endpoint for CariFive's own key. Default `https://api.openai.com/v1/chat/completions`. |
+| `CARIFIVE_LLM_MODEL` | Optional model name for CariFive's own key. Default `gpt-4o-mini`. |
+| `CARIFIVE_LLM_ENRICH` | Set to `1` to add that short note. Leave unset to keep the reading exactly as the evidence builder wrote it. |
 | `AUDIT_FETCH_TIMEOUT_MS` | Per-request timeout. Default `8000`. |
 | `AUDIT_FETCH_MAX_BYTES` | Largest page kept. Default `800000`. |
 
@@ -37,11 +39,26 @@ The site and the API listen on port 8787, or `PORT`. Audits, checklists, uploads
 
 Create the Stripe Prices to match `pricing.json`: €179 per month, and €1,611 per year (nine months paid, twelve months of support). Point the webhook at `/api/stripe/webhook` for `checkout.session.completed`.
 
-## Deploy
+## Model access
 
-`npm start` is the application. A container build is in `Dockerfile`.
+The public chat, and any optional note on a free reading or growth brief, use CariFive's own key (`CARIFIVE_LLM_API_KEY` or `OPENAI_API_KEY`).
 
-The existing FTPS workflow still publishes the static pages from `main`. The reading, the saved checklist, the chat, and the payment step need this Node server. They do not run on a file-only host.
+After onboarding, the client connects their own key for ongoing work: OpenAI, Anthropic, xAI, or another compatible service. That key is encrypted with `CARIFIVE_BYOT_SECRET` and only the last four characters are shown again. Ongoing implementation calls use that key alone. If the client has not connected one, the call stops. It does not borrow CariFive's key.
+
+## Deploy on Host Europe
+
+Production is a Node process on a Host Europe server, with nginx or Apache in front of it. A container build remains in `Dockerfile` for the same process. The FTPS workflow can still publish the static pages from `main`. The reading, saved checklist, chat, and payment need the Node server.
+
+1. Install Node.js 22 on the server.
+2. Place the app at `/var/www/carifive`.
+3. Copy `deploy/hosteurope/.env.example` to `/var/www/carifive/.env` and fill it in. `CARIFIVE_BYOT_SECRET` must be set. Do not disable TLS certificate checks.
+4. Install a real certificate for `carifive.de` at the paths named in the proxy config, or change those paths to the certificate Host Europe issued.
+5. Run `npm ci --omit=dev`.
+6. Install `deploy/hosteurope/carifive.service` as `/etc/systemd/system/carifive.service`, then `systemctl enable --now carifive`.
+7. Use `deploy/hosteurope/nginx-carifive.conf` or, on a managed server that only offers Apache, `deploy/hosteurope/apache-vhost.conf`. Enable the proxy modules Apache needs (`proxy`, `proxy_http`, `headers`, `ssl`).
+8. Confirm `https://carifive.de/api/health` returns `{"ok":true}`.
+
+GitHub can repeat steps 2, 5, and the restart when these secrets are set: `HOSTEUROPE_SSH_HOST`, `HOSTEUROPE_SSH_USER`, `HOSTEUROPE_SSH_KEY`, `HOSTEUROPE_SSH_KNOWN_HOSTS`, and optionally `HOSTEUROPE_SSH_PORT` and `HOSTEUROPE_APP_DIR`. The workflow is `.github/workflows/deploy-hosteurope-server.yml`. It checks the server host key. It does not turn certificate checks off. Until the secrets exist, the workflow does not run.
 
 ## Tests
 

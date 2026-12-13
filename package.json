@@ -4,7 +4,7 @@
   "description": "CariFive public-evidence reading, checklist, growth brief, and yearly support.",
   "scripts": {
     "start": "node server/index.js",
-    "test": "node --test test/journey.test.js test/server.test.js",
+    "test": "node --test test/journey.test.js test/server.test.js test/byot.test.js",
     "pages": "node content/render-pages.js"
   }
 }

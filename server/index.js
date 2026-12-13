@@ -9,6 +9,8 @@ const { fetchPublic } = require("./fetch");
 const { readPage, factsFromPages, sameOriginLinks } = require("./read-page");
 const { createCheckoutSession, verifyWebhook } = require("./stripe");
 const { answer } = require("./chat");
+const { maybeEnrich } = require("./carifive-llm");
+const byot = require("./byot");
 const CariFive = require("../journey/engine.js");
 
 const root = path.join(__dirname, "..");
@@ -98,8 +100,9 @@ async function createAudit(store, body) {
     brief: null,
     onboarding: null
   };
+  record.houseSynthesis = await maybeEnrich("audit", CariFive.auditPlainText(result.audit));
   store.save("audit", id, record);
-  return { status: 201, body: { id: id, fetchError: fetchError, audit: result.audit } };
+  return { status: 201, body: { id: id, fetchError: fetchError, audit: result.audit, houseSynthesis: record.houseSynthesis } };
 }
 
 function publicRecord(record) {
@@ -109,7 +112,9 @@ function publicRecord(record) {
     audit: record.audit,
     checklist: record.checklist,
     brief: record.brief,
-    onboarding: record.onboarding
+    onboarding: record.onboarding,
+    houseSynthesis: record.houseSynthesis || null,
+    briefSynthesis: record.briefSynthesis || null
   };
 }
 
@@ -161,6 +166,20 @@ function parseMultipart(buffer, header) {
     files.push({ name: name, filename: filename, bytes: Buffer.from(data, "binary") });
   });
   return files;
+}
+
+function byotMessage(code) {
+  return {
+    "bad-provider": "Choose OpenAI, Anthropic, xAI, or another compatible service.",
+    "bad-key": "Enter the key from your model provider.",
+    "model-required": "Name the model you want to use.",
+    "endpoint-required": "Enter the service address.",
+    "blocked-address": "That service address cannot be used.",
+    "blocked-host": "That service address cannot be used.",
+    "bad-port": "That service address cannot be used.",
+    "bad-protocol": "The service address must start with https.",
+    "dns-failed": "We could not reach that service address."
+  }[code] || "We could not save that key.";
 }
 
 function readJson(req, limit) {
@@ -231,6 +250,7 @@ function createApp(options) {
         const built = CariFive.briefFromSubmission(record.audit, record.checklist);
         if (built.error) { send(res, 400, built); return; }
         record.brief = built.brief;
+        record.briefSynthesis = await maybeEnrich("brief", built.brief.goals + "\n" + built.brief.supports.join("\n") + "\n" + built.brief.challenges.join("\n"));
         store.save("audit", record.id, record);
         store.save("brief", record.id, built.brief, record.id);
         send(res, 200, { brief: built.brief });
@@ -312,6 +332,33 @@ function createApp(options) {
         const transcript = store.load("chat", chatMatch[1]);
         if (!transcript) { send(res, 404, { error: "not-found" }); return; }
         send(res, 200, { id: transcript.id, messages: transcript.messages || [] });
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/api/byot") {
+        const body = await readJson(req, 20000);
+        const record = store.load("audit", body.auditId || "");
+        if (!record || !record.onboarding) { send(res, 400, { error: "onboarding-required", message: "Save your details before connecting model access." }); return; }
+        try {
+          send(res, 200, await byot.saveClientKey(store, record.id, body));
+        } catch (error) {
+          send(res, 400, { error: error.code || "bad-request", message: byotMessage(error.code) });
+        }
+        return;
+      }
+      const byotTest = url.pathname.match(/^\/api\/byot\/([A-Za-z0-9_-]+)\/test$/);
+      if (req.method === "POST" && byotTest) {
+        const record = store.load("audit", byotTest[1]);
+        if (!record || !record.onboarding) { send(res, 400, { error: "onboarding-required", message: "Save your details before connecting model access." }); return; }
+        const result = await byot.testClientKey(store, record.id);
+        send(res, result.ok ? 200 : 400, result);
+        return;
+      }
+      const byotOne = url.pathname.match(/^\/api\/byot\/([A-Za-z0-9_-]+)$/);
+      if (byotOne && (req.method === "GET" || req.method === "DELETE")) {
+        const record = store.load("audit", byotOne[1]);
+        if (!record) { send(res, 404, { error: "not-found", message: "We could not find that reading." }); return; }
+        if (req.method === "DELETE") { send(res, 200, byot.revokeClientKey(store, record.id)); return; }
+        send(res, 200, byot.readClientKey(store, record.id));
         return;
       }
       if (req.method === "GET") {

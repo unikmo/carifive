@@ -1,0 +1,41 @@
+name: Deploy server to Host Europe
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  deploy:
+    if: (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main') && secrets.HOSTEUROPE_SSH_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.HOSTEUROPE_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.HOSTEUROPE_SSH_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+      - name: Sync the app and restart
+        env:
+          HOST: ${{ secrets.HOSTEUROPE_SSH_HOST }}
+          USER: ${{ secrets.HOSTEUROPE_SSH_USER }}
+          PORT: ${{ secrets.HOSTEUROPE_SSH_PORT }}
+          DEST: ${{ secrets.HOSTEUROPE_APP_DIR }}
+        run: |
+          set -eu
+          port="${PORT:-22}"
+          dest="${DEST:-/var/www/carifive}"
+          ssh_opts="-p ${port} -o StrictHostKeyChecking=yes"
+          rsync -az --delete \
+            --exclude .git \
+            --exclude data \
+            --exclude .env \
+            --exclude node_modules \
+            -e "ssh ${ssh_opts}" \
+            ./ "${USER}@${HOST}:${dest}/"
+          ssh ${ssh_opts} "${USER}@${HOST}" "cd '${dest}' && npm ci --omit=dev && sudo systemctl restart carifive"
