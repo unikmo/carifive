@@ -69,7 +69,17 @@ async function openSite(url) {
     } catch (error) { /* the first page still stands */ }
   }
   return {
-    pages: pages.map(function (item) { return { url: item.url, title: item.title || "Public page" }; }),
+    pages: pages.map(function (item) {
+      return {
+        url: item.url,
+        title: item.title || "Public page",
+        description: item.description || "",
+        headings: item.headings || [],
+        paragraphs: item.paragraphs || [],
+        links: item.links || [],
+        schema: item.schema || ""
+      };
+    }),
     facts: factsFromPages(pages),
     competitors: []
   };

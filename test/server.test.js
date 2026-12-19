@@ -173,8 +173,41 @@ test("every business can be read, priced, and reached from its page", function (
     assert.deepEqual(CariFive.bannedHits(CariFive.auditPlainText(result.audit)), [], slug);
   });
   const ambiguous = CariFive.createAudit({ catalogue: catalogue, url: "https://example-insurance.de" });
-  assert.equal(ambiguous.error, "niche-required");
-  assert.ok(ambiguous.ranked.length > 1);
+  assert.equal(ambiguous.error, undefined);
+  assert.ok(ambiguous.audit.niche.slug);
+});
+
+test("a website without a niche word still starts, and intake asks one question first", async function () {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "carifive-intake-"));
+  const app = createApp({ dataDir: dataDir });
+  const port = await listen(app);
+  try {
+    const created = await request(port, "POST", "/api/audits", { url: "https://planethike.org" });
+    assert.equal(created.status, 201, created.text);
+    assert.ok(created.json.audit);
+    assert.ok(created.json.audit.summary);
+    assert.ok(created.json.id);
+    const checklist = CariFive.checklistFromAudit(created.json.audit);
+    assert.ok(checklist);
+    const page = await request(port, "GET", "/intake/");
+    assert.match(page.text, /Does your business have a website\?/);
+    assert.match(page.text, /Yes, we have a website/);
+    assert.match(page.text, /No website yet/);
+    assert.match(page.text, /id="site-form" hidden/);
+    assert.match(page.text, /id="offline-form" hidden/);
+    assert.match(page.text, /id="url"/);
+    assert.match(page.text, /id="business"/);
+    assert.doesNotMatch(page.text, /Kind of business, if the address/);
+    const script = await request(port, "GET", "/intake/intake.js");
+    assert.match(script.text, /show\("site"\)/);
+    assert.match(script.text, /show\("offline"\)/);
+    assert.match(script.text, /offerChecklist/);
+    assert.match(script.text, /noWebsite: false/);
+    assert.doesNotMatch(script.text, /businessType: business\.value \}\)[\s\S]*noWebsite: false/);
+  } finally {
+    await close(app);
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
 });
 
 test("a niche price override is what onboarding records", async function () {

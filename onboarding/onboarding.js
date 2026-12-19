@@ -54,7 +54,7 @@
     });
   }
   if (!id) {
-    slot.innerHTML = "<h1>The price follows your growth brief.</h1><p><a class=\"button\" href=\"/intake/\">Start the free reading</a></p>";
+    slot.innerHTML = "<h1>Start with the reading.</h1><p><a class=\"button\" href=\"/intake/\">Start</a></p>";
     document.querySelector("#onboarding").hidden = true;
     return;
   }

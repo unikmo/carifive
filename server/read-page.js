@@ -25,7 +25,8 @@ function readPage(html, pageUrl) {
   const headings = Array.from(source.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/gi)).map(function (match) { return strip(match[1]); }).filter(Boolean).slice(0, 12);
   const paragraphs = Array.from(source.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)).map(function (match) { return strip(match[1]); }).filter(function (line) { return line.length > 40; }).slice(0, 12);
   const links = Array.from(source.matchAll(/<a[^>]+href=["']([^"'#]+)["']/gi)).map(function (match) { return match[1]; }).slice(0, 30);
-  return { url: pageUrl, title: title, description: description, headings: headings, paragraphs: paragraphs, links: links };
+  const schema = Array.from(source.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)).map(function (match) { return strip(match[1]); }).join(" ").slice(0, 2000);
+  return { url: pageUrl, title: title, description: description, headings: headings, paragraphs: paragraphs, links: links, schema: schema };
 }
 
 function factsFromPages(pages) {

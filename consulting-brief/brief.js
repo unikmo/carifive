@@ -6,11 +6,11 @@
   const id = params.get("id") || (stored && stored.id);
   function draw(state) {
     if (!state || !state.audit) {
-      main.innerHTML = "<h1>The brief follows the reading.</h1><p><a class=\"button\" href=\"/intake/\">Start the free reading</a></p>";
+      main.innerHTML = "<h1>Start with the reading.</h1><p><a class=\"button\" href=\"/intake/\">Start</a></p>";
       return;
     }
     if (!state.submission) {
-      main.innerHTML = "<p class=\"kicker\">After your goals</p><h1>The growth brief waits for your checklist.</h1><p>We do not suggest a direction until you have written what you want.</p><p class=\"actions\"><a class=\"button\" href=\"/checklist/?id=" + encodeURIComponent(state.id) + "\">Go to your checklist</a></p>";
+      main.innerHTML = "<h1>Send the checklist first.</h1><p class=\"actions\"><a class=\"button\" href=\"/checklist/?id=" + encodeURIComponent(state.id) + "\">Open the checklist</a></p>";
       return;
     }
     if (!state.brief) {

@@ -206,6 +206,34 @@
     return { entry: entry, slug: slug, score: score, reasons: reasons };
   }
 
+  function pageText(retrieved) {
+    const pages = retrieved && retrieved.pages || [];
+    return pages.map(function (page) {
+      return [page.title, page.description, (page.headings || []).join(" "), (page.paragraphs || []).join(" "), (page.links || []).join(" "), page.schema || ""].join(" ");
+    }).join(" ").toLowerCase();
+  }
+
+  function identifyFromPages(retrieved, catalogue) {
+    const text = pageText(retrieved);
+    if (!text) return null;
+    const ranked = (catalogue.entries || []).map(function (entry) {
+      const slug = slugOf(entry);
+      let score = 0;
+      (EXTRA[slug] || []).concat([String(entry.addon || "").toLowerCase()]).forEach(function (key) {
+        if (!key || key.length < 4) return;
+        const pattern = new RegExp("\\b" + key.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b");
+        if (pattern.test(text)) score += 5;
+      });
+      if (text.indexOf(String(entry.addon || "").toLowerCase()) !== -1) score += 6;
+      return { entry: entry, slug: slug, score: score };
+    }).filter(function (row) { return row.score > 0; }).sort(function (a, b) {
+      return b.score - a.score || a.slug.localeCompare(b.slug);
+    });
+    const best = ranked[0];
+    const second = ranked[1] ? ranked[1].score : 0;
+    return best && best.score >= 5 && best.score - second >= 3 ? best : null;
+  }
+
   function identifyNiche(value, catalogue) {
     const url = parseUrl(value);
     if (!url) return { url: null, match: null, ranked: [], geography: geographyFromUrl(null) };
@@ -694,6 +722,7 @@
     const parsed = noWebsite ? null : parseUrl(input.url);
     if (!noWebsite && input.url && !parsed) return { error: "bad-url" };
     const identified = parsed ? identifyNiche(parsed.toString(), catalogue) : { match: null, ranked: [], geography: geographyFromUrl(null) };
+    const fromPages = parsed && !identified.match ? identifyFromPages(input.retrieved, catalogue) : null;
     const hint = input.addonSlug ? entryBySlug(catalogue, input.addonSlug) : null;
     let niche = null;
     if (identified.match) {
@@ -704,6 +733,33 @@
         url: identified.match.entry.url,
         slug: identified.match.slug,
         method: "The website address matched " + identified.match.entry.addon + " more clearly than any other kind of business."
+      };
+    } else if (fromPages) {
+      niche = {
+        addon: fromPages.entry.addon,
+        industry: fromPages.entry.industry,
+        family: fromPages.entry.family,
+        url: fromPages.entry.url,
+        slug: fromPages.slug,
+        method: "The public pages matched " + fromPages.entry.addon + " more clearly than any other kind of business."
+      };
+    } else if (hint && parsed) {
+      niche = {
+        addon: hint.entry.addon,
+        industry: hint.entry.industry,
+        family: hint.entry.family,
+        url: hint.entry.url,
+        slug: hint.slug,
+        method: "The website did not identify one kind of business. The reading uses " + hint.entry.addon + "."
+      };
+    } else if (parsed) {
+      niche = {
+        addon: "General business",
+        industry: "Business",
+        family: "General",
+        url: "",
+        slug: "general",
+        method: "The public pages did not match one listed kind of business. The reading stays with what those pages say."
       };
     } else if (hint) {
       niche = {

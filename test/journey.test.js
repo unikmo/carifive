@@ -64,7 +64,21 @@ test("a website identifies the add-on, otherwise the checklist does", function (
   assert.equal(offline.url, "");
   assert.equal(offline.geography.status, "BLOCKED");
   const missing = CariFive.createAudit({ catalogue: catalogue, url: "https://example.com" });
-  assert.equal(missing.error, "niche-required");
+  assert.equal(missing.error, undefined);
+  assert.equal(missing.audit.niche.slug, "general");
+  const fromPages = CariFive.createAudit({
+    catalogue: catalogue,
+    url: "https://planethike.org",
+    retrieved: { pages: [{ title: "Planet Hike", description: "Guided walks.", headings: ["Walks"], paragraphs: ["We lead small groups outdoors."], links: [], schema: "" }], facts: [] }
+  });
+  assert.equal(fromPages.error, undefined);
+  assert.equal(fromPages.audit.niche.slug, "general");
+  const boiler = CariFive.createAudit({
+    catalogue: catalogue,
+    url: "https://planethike.org",
+    retrieved: { pages: [{ title: "Boiler service", description: "Gas boiler repair.", headings: ["Boilers"], paragraphs: ["We repair boilers."], links: [], schema: "" }], facts: [] }
+  });
+  assert.equal(boiler.audit.niche.slug, "hvac");
   assert.equal(CariFive.createAudit({ catalogue: catalogue, url: "javascript:alert(1)" }).error, "bad-url");
 });
 
@@ -173,7 +187,7 @@ test("an uploaded checklist submits the journey", function () {
 test("onboarding sits after pricing and the homepage opens the audit", function () {
   const onboarding = fs.readFileSync(path.join(root, "onboarding/index.html"), "utf8");
   assert.ok(onboarding.indexOf('id="pricing-slot"') < onboarding.indexOf('id="onboarding"'));
-  assert.match(onboarding, /Client onboarding/);
+  assert.match(onboarding, /Your details/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/intake\/"/);
   assert.match(fs.readFileSync(path.join(root, "intake/index.html"), "utf8"), /no website/i);
   const product = [
