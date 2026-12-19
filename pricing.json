@@ -1,0 +1,20 @@
+{
+  "currency": "EUR",
+  "product": "Yearly implementation support",
+  "plan": "Monthly agent-implemented marketing plan",
+  "modelAccess": "The customer brings their own model access.",
+  "tokensIncluded": false,
+  "tokensNote": "Tokens are not included.",
+  "paymentCollectedHere": false,
+  "paymentNote": "This page records onboarding. Card payment is not taken on this website.",
+  "default": {
+    "introMonthly": 179,
+    "annual": {
+      "payMonths": 9,
+      "useMonths": 12,
+      "amount": 1611,
+      "cancel": "Cancel before the next cycle."
+    }
+  },
+  "byAddon": {}
+}
