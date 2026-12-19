@@ -25,7 +25,7 @@ fetch("/api/config").then(function (response) { return response.json(); }).then(
   var target = new URL(config.libreChatUrl || "/chat/", location.origin);
   ["business", "website"].forEach(function (key) { if (current.get(key)) target.searchParams.set(key, current.get(key)); });
   var link = document.getElementById("open-conversation");
-  if (target.href.replace(/\/$/, "") !== location.href.replace(/\/$/, "")) link.href = target.pathname + target.search + target.hash;
+  if (target.href.replace(/\/$/, "") !== location.href.replace(/\/$/, "")) link.href = target.href;
 }).catch(function () {});
 </script>
 </body>

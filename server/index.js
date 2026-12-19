@@ -382,9 +382,7 @@ function createApp(options) {
           runAudit: function (input) { return createAudit(store, input); }
         }, body, req.headers);
         if (body.stream) {
-          const payload = Buffer.from(libre.sseChunks(text));
-          res.writeHead(200, { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store", "content-length": payload.length });
-          res.end(payload);
+          await writeLibreSse(res, text);
           return;
         }
         send(res, 200, libre.completionBody(text, "chatcmpl-" + crypto.randomBytes(4).toString("hex")));
@@ -474,6 +472,50 @@ function createApp(options) {
   });
   server.store = store;
   return server;
+}
+
+function sseDelay(name, fallback) {
+  if (process.env[name] == null || process.env[name] === "") return fallback;
+  const value = Number(process.env[name]);
+  return Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+function sleep(ms) {
+  return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+
+async function writeLibreSse(res, text) {
+  const frames = libre.sseChunks(text).split("\n\n").filter(Boolean).map(function (frame) { return frame + "\n\n"; });
+  let closed = false;
+  function onClose() { closed = true; }
+  res.on("close", onClose);
+  res.writeHead(200, {
+    "content-type": "text/event-stream; charset=utf-8",
+    "cache-control": "no-store",
+    connection: "keep-alive"
+  });
+  if (typeof res.flushHeaders === "function") res.flushHeaders();
+  try {
+    const initial = sseDelay("CARIFIVE_SSE_INITIAL_DELAY_MS", 260);
+    if (initial) await sleep(initial);
+    const configuredFrame = process.env.CARIFIVE_SSE_FRAME_DELAY_MS;
+    for (let i = 0; i < frames.length; i++) {
+      if (closed || res.writableEnded || res.destroyed) return;
+      try { res.write(frames[i]); }
+      catch (error) { return; }
+      const frameDelay = configuredFrame == null || configuredFrame === ""
+        ? 4 + (i % 15)
+        : sseDelay("CARIFIVE_SSE_FRAME_DELAY_MS", 0);
+      if (frameDelay) await sleep(frameDelay);
+    }
+    if (!closed && !res.writableEnded && !res.destroyed) res.end();
+  } catch (error) {
+    if (!closed && !res.writableEnded && !res.destroyed) {
+      try { res.end(); } catch (endError) { /* the client already left */ }
+    }
+  } finally {
+    res.removeListener("close", onClose);
+  }
 }
 
 function loadReading(store, id) {

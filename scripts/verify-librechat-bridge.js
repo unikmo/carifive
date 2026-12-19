@@ -18,6 +18,8 @@ async function main() {
   if (!base) {
     process.env.NODE_ENV = process.env.NODE_ENV || "test";
     process.env.CARIFIVE_FETCH_ALLOW_LOOPBACK = "1";
+    if (process.env.CARIFIVE_SSE_INITIAL_DELAY_MS == null) process.env.CARIFIVE_SSE_INITIAL_DELAY_MS = "0";
+    if (process.env.CARIFIVE_SSE_FRAME_DELAY_MS == null) process.env.CARIFIVE_SSE_FRAME_DELAY_MS = "0";
     server = createApp({ dataDir: require("os").tmpdir() + "/carifive-verify-" + Date.now() });
     await new Promise(function (resolve) { server.listen(0, "127.0.0.1", resolve); });
     base = "http://127.0.0.1:" + server.address().port;

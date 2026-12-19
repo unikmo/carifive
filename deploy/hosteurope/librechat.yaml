@@ -1,4 +1,4 @@
-version: 1.3.19
+version: 1.3.13
 cache: true
 interface:
   privacyPolicy:
@@ -22,6 +22,16 @@ fileStrategy: local
 fileConfig:
   endpoints:
     custom:
+      disabled: false
+      fileLimit: 5
+      fileSizeLimit: 2
+      supportedMimeTypes:
+        - application/json
+        - text/plain
+        - text/html
+        - text/markdown
+        - application/pdf
+    CariFive:
       disabled: false
       fileLimit: 5
       fileSizeLimit: 2

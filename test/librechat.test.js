@@ -5,8 +5,13 @@ const assert = require("node:assert/strict");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const vm = require("node:vm");
+const http = require("node:http");
 const { createApp } = require("../server/index.js");
 const libre = require("../server/librechat.js");
+
+process.env.CARIFIVE_SSE_INITIAL_DELAY_MS = "0";
+process.env.CARIFIVE_SSE_FRAME_DELAY_MS = "0";
 
 function listen(server) {
   return new Promise(function (resolve) {
@@ -27,6 +32,53 @@ async function call(port, method, pathname, body, headers) {
     try { json = JSON.parse(buffer.toString("utf8")); } catch (error) { json = null; }
   }
   return { status: response.status, type: type, text: buffer.toString("utf8"), json: json, headers: response.headers, buffer: buffer };
+}
+
+async function runHandoff(port, html, pathname) {
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  let href = "/chat/";
+  const link = {};
+  Object.defineProperty(link, "href", {
+    set: function (value) { href = value; },
+    get: function () { return href; }
+  });
+  const context = {
+    fetch: function (url) { return fetch("http://127.0.0.1:" + port + url); },
+    URL: URL,
+    URLSearchParams: URLSearchParams,
+    location: new URL("http://127.0.0.1:" + port + pathname),
+    document: { getElementById: function () { return link; } }
+  };
+  vm.runInNewContext(script, context);
+  const started = Date.now();
+  while (href === "/chat/" && Date.now() - started < 1000) {
+    await new Promise(function (resolve) { setTimeout(resolve, 10); });
+  }
+  return href;
+}
+
+function abortStream(port) {
+  return new Promise(function (resolve, reject) {
+    const req = http.request({
+      hostname: "127.0.0.1",
+      port: port,
+      path: "/api/librechat/v1/chat/completions",
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer bridge-secret" }
+    }, function (res) {
+      res.on("data", function () {});
+      req.destroy();
+      resolve();
+    });
+    req.on("error", function () { resolve(); });
+    req.end(JSON.stringify({
+      model: "carifive",
+      stream: true,
+      messages: [{ role: "user", content: "I have no website. I run Dentistry." }]
+    }));
+    const timer = setTimeout(function () { reject(new Error("stream headers did not arrive")); }, 2000);
+    req.on("response", function () { clearTimeout(timer); });
+  });
 }
 
 function filePaths(text) {
@@ -68,6 +120,20 @@ test("the conversation bridge streams, accepts a checklist, and signs downloads"
     assert.equal(aliased.status, 200, aliased.text.slice(0, 180));
     assert.notEqual(aliasCompletion.json.audit.id, aliasCompletion.json.id);
     delete process.env.CARIFIVE_PUBLIC_URL;
+
+    const previousLibre = process.env.LIBRECHAT_URL;
+    process.env.LIBRECHAT_URL = "https://chat.carifive.de";
+    const handoffPage = await call(port, "GET", "/chat/?business=dentistry");
+    assert.match(handoffPage.text, /link\.href = target\.href/);
+    assert.doesNotMatch(handoffPage.text, /target\.pathname/);
+    const handoffHref = await runHandoff(port, handoffPage.text, "/chat/?business=dentistry");
+    assert.equal(handoffHref, "https://chat.carifive.de/?business=dentistry");
+    if (previousLibre == null) delete process.env.LIBRECHAT_URL;
+    else process.env.LIBRECHAT_URL = previousLibre;
+
+    const yaml = fs.readFileSync(path.join(__dirname, "..", "deploy", "hosteurope", "librechat.yaml"), "utf8");
+    assert.match(yaml, /^version: 1\.3\.13$/m);
+    assert.match(yaml, /\n    CariFive:\n      disabled: false\n      fileLimit: 5\n      fileSizeLimit: 2/);
 
     const models = await call(port, "GET", "/api/librechat/v1/models");
     assert.equal(models.status, 200);
@@ -132,6 +198,21 @@ test("the conversation bridge streams, accepts a checklist, and signs downloads"
     assert.match(attached.text, /data: \[DONE\]/);
     assert.match(attached.text, /More weekday visits/);
     assert.match(attached.text, /€179/);
+
+    process.env.CARIFIVE_SSE_INITIAL_DELAY_MS = "40";
+    const delayedAt = Date.now();
+    const delayed = await call(port, "POST", "/api/librechat/v1/chat/completions", {
+      model: "carifive",
+      stream: true,
+      messages: [{ role: "user", content: "I have no website. I run Plumbing." }]
+    }, { authorization: "Bearer bridge-secret", "x-conversation-id": "thread-delay" });
+    assert.ok(Date.now() - delayedAt >= 35, "stream finished before the initial delay");
+    assert.match(delayed.text, /data: \[DONE\]/);
+    process.env.CARIFIVE_SSE_INITIAL_DELAY_MS = "80";
+    await abortStream(port);
+    process.env.CARIFIVE_SSE_INITIAL_DELAY_MS = "0";
+    const afterAbort = await call(port, "GET", "/api/health");
+    assert.equal(afterAbort.status, 200);
   } finally {
     await new Promise(function (resolve) { app.close(resolve); });
     fs.rmSync(dataDir, { recursive: true, force: true });
