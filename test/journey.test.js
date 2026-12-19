@@ -88,13 +88,17 @@ test("the audit stays on the public record", function () {
   const audit = auditFor({ url: "https://leipzig-heizung.de" });
   const text = CariFive.auditPlainText(audit);
   assert.deepEqual(CariFive.bannedHits(text), []);
-  assert.match(text, /Competitor analysis/);
-  assert.match(text, /SWOT/);
-  assert.match(text, /Sources/);
   assert.match(text, /Site snapshot/);
+  assert.match(text, /What the public site shows/);
+  assert.match(text, /What is missing or unclear/);
+  assert.match(text, /Next step/);
+  assert.doesNotMatch(text, /\bE-\d{3}\b/);
+  assert.doesNotMatch(text, /\b(?:VERIFIED|SUPPORTED|BLOCKED)\b/);
+  assert.doesNotMatch(text, /\bS-\d+\b/);
   assert.doesNotMatch(text, /How to read this brief/);
   assert.doesNotMatch(text, /Which website address was supplied/);
-  assert.doesNotMatch(text, /E-\d{3} BLOCKED/);
+  assert.doesNotMatch(text, /A substitute answer/);
+  assert.doesNotMatch(CariFive.documentHtml(audit.summary) + CariFive.documentHtml(audit.detailed), /\bE-\d{3}\b|\b(?:VERIFIED|SUPPORTED|BLOCKED)\b|\bS-\d+\b/);
   assert.doesNotMatch(text, /Elbe Heat/);
   assert.doesNotMatch(text, /Example — change this/);
   assert.equal(audit.summary.kicker, "Summary");
@@ -123,8 +127,8 @@ test("a longer public quote lengthens the detailed audit", function () {
   });
   assert.ok(richer.detailed.words > base.detailed.words);
   const text = CariFive.auditPlainText(richer);
-  assert.match(text, /Elbe Heat/);
   assert.match(text, /maintenance/);
+  assert.doesNotMatch(text, /\bE-\d{3}\b|\b(?:VERIFIED|SUPPORTED|BLOCKED)\b|\bS-\d+\b/);
   assert.deepEqual(CariFive.bannedHits(text), []);
 });
 

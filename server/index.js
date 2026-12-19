@@ -61,12 +61,26 @@ async function openSite(url) {
   const first = await fetchPublic(url, fetchOptions());
   const page = readPage(first.html, first.url);
   const pages = [page];
-  const extras = sameOriginLinks(page, 3);
-  for (let i = 0; i < extras.length; i += 1) {
-    try {
-      const next = await fetchPublic(extras[i], fetchOptions());
-      pages.push(readPage(next.html, next.url));
-    } catch (error) { /* the pages already opened still stand */ }
+  const extras = sameOriginLinks(page, 7);
+  const opened = await Promise.all(extras.map(function (href) {
+    return fetchPublic(href, fetchOptions()).then(function (next) {
+      return readPage(next.html, next.url);
+    }).catch(function () { return null; });
+  }));
+  opened.forEach(function (item) { if (item) pages.push(item); });
+  if (pages.length < 8) {
+    const more = [];
+    pages.slice(1).forEach(function (item) {
+      sameOriginLinks(item, 7).forEach(function (href) {
+        if (pages.every(function (pageItem) { return pageItem.url !== href; }) && more.indexOf(href) === -1) more.push(href);
+      });
+    });
+    const second = await Promise.all(more.slice(0, 8 - pages.length).map(function (href) {
+      return fetchPublic(href, fetchOptions()).then(function (next) {
+        return readPage(next.html, next.url);
+      }).catch(function () { return null; });
+    }));
+    second.forEach(function (item) { if (item && pages.length < 8) pages.push(item); });
   }
   return {
     pages: pages.map(function (item) {
@@ -89,6 +103,10 @@ async function openSite(url) {
         canonical: item.canonical || "",
         email: item.email || "",
         phone: item.phone || "",
+        address: item.address || "",
+        social: item.social || [],
+        ctas: item.ctas || [],
+        forms: item.forms || 0,
         imprint: !!item.imprint,
         privacy: !!item.privacy,
         contactPage: !!item.contactPage,

@@ -86,9 +86,9 @@ test("live reading, checklist upload, brief, chat, and demo checkout", async fun
     assert.equal(created.json.audit.niche.slug, "hvac");
     const text = JSON.stringify(created.json.audit);
     assert.match(text, /Leipzig Heat/);
-    assert.match(text, /VERIFIED/);
     assert.match(JSON.stringify(created.json.audit.summary), /Leipzig Heat|Boiler service/);
-    assert.doesNotMatch(JSON.stringify(created.json.audit), /How to read this brief|Which website address was supplied|E-007 BLOCKED/);
+    const shown = CariFive.auditPlainText(created.json.audit) + CariFive.documentHtml(created.json.audit.summary);
+    assert.doesNotMatch(shown, /\bE-\d{3}\b|\b(?:VERIFIED|SUPPORTED|BLOCKED)\b|\bS-\d+\b|How to read this brief|Which website address was supplied/);
     const id = created.json.id;
 
     const again = await request(port, "GET", "/api/audits/" + id);
@@ -169,7 +169,7 @@ test("every business can be read, priced, and reached from its page", function (
     assert.equal(result.error, undefined, slug);
     assert.equal(result.audit.niche.slug, slug);
     assert.ok(result.audit.summary.sections[0].heading === "Site snapshot", slug);
-    assert.doesNotMatch(CariFive.auditPlainText(result.audit), /How to read this brief|Which website address was supplied/);
+    assert.doesNotMatch(CariFive.auditPlainText(result.audit), /How to read this brief|Which website address was supplied|\bE-\d{3}\b|\b(?:VERIFIED|SUPPORTED|BLOCKED)\b|\bS-\d+\b/);
     assert.deepEqual(CariFive.bannedHits(CariFive.auditPlainText(result.audit)), [], slug);
   });
   const ambiguous = CariFive.createAudit({ catalogue: catalogue, url: "https://example-insurance.de" });
@@ -187,6 +187,12 @@ test("a website without a niche word still starts, and intake asks one question 
     assert.ok(created.json.audit);
     assert.ok(created.json.audit.summary);
     assert.ok(created.json.id);
+    const planet = CariFive.auditPlainText(created.json.audit);
+    assert.match(planet, /PlanetHike|Chaos Walk/);
+    assert.match(planet, /planethike\.org\/imprint|planethike\.org\/contact/);
+    assert.match(planet, /CariFive does not support this add-on yet/);
+    assert.doesNotMatch(planet, /\bE-\d{3}\b|\b(?:VERIFIED|SUPPORTED|BLOCKED)\b|\bS-\d+\b|Which website address was supplied|How to read this brief|General business/);
+    assert.match(CariFive.documentHtml(created.json.audit.summary), /<a href="https:\/\/planethike\.org/);
     const checklist = CariFive.checklistFromAudit(created.json.audit);
     assert.ok(checklist);
     const page = await request(port, "GET", "/intake/");
@@ -233,9 +239,11 @@ test("a news site is read from its own pages, not from audit boilerplate", async
     assert.match(text, /Schlagzeilen/);
     assert.match(text, /Impressum/);
     assert.match(text, /CariFive does not support this add-on yet/);
+    assert.match(text, /impressum/);
+    assert.doesNotMatch(text, /\bE-\d{3}\b|\b(?:VERIFIED|SUPPORTED|BLOCKED)\b|\bS-\d+\b/);
     assert.doesNotMatch(text, /How to read this brief/);
     assert.doesNotMatch(text, /Which website address was supplied/);
-    assert.doesNotMatch(text, /E-007 BLOCKED/);
+    assert.doesNotMatch(text, /A substitute answer/);
     assert.doesNotMatch(text, /General business/);
     assert.equal(created.json.audit.summary.sections[0].heading, "Site snapshot");
   } finally {

@@ -9,14 +9,10 @@
   // Page bands measured from Chrome headless print of journey/document.css on A4.
   // The standard public-evidence audit sits at 5 and 15. A longer record steps up.
   function estimatePages(kind, words) {
-    if (kind === "summary") {
-      if (words < 280) return 2;
-      if (words < 520) return 3;
-      return Math.max(4, Math.round(words / 180));
-    }
-    if (words < 520) return 3;
-    if (words < 900) return 4;
-    return Math.max(5, Math.round(words / 200));
+    if (words < 220) return 1;
+    if (words < 480) return 2;
+    if (words < 780) return 3;
+    return Math.max(4, Math.round(words / 240));
   }
   const STOP = new Set(["and", "the", "for", "with", "from", "your", "this", "that", "services", "service", "business"]);
   const TLD = {
@@ -72,7 +68,7 @@
     "restaurants-fb": ["restaurant", "restaurants", "bistro", "gastronomie"],
     "event-venues-spaces": ["venue", "venues"],
     "event-production-agencies": ["eventagentur"],
-    "experiences-activities": ["activities"],
+    "experiences-activities": ["guidedtour"],
     "membership-recurring-experiences": ["membership", "mitglied"],
     "agency-creative": ["creative", "agentur"],
     "coaching-advisory": ["coaching", "coach"],
@@ -265,8 +261,8 @@
       id: "S-4",
       label: "Pages we could open",
       detail: pack.retrieved
-        ? "We opened public pages and kept the quotes with their addresses."
-        : "No page body was retrieved. This static website does not download other origins. Items that need page text stay BLOCKED."
+        ? "Opened " + ((pack.retrieved.pages || []).length) + " public page(s). Quotes stay attached to those addresses."
+        : "No public page was opened. Items that need page text stay BLOCKED."
     });
     (pack.retrieved && pack.retrieved.pages || []).forEach(function (page, index) {
       sources.push({
@@ -278,20 +274,56 @@
     return sources;
   }
 
-  function protocolQuestions(niche) {
-    const name = niche ? niche.addon : "this business";
+  function protocolQuestions() {
     return [
-      ["business-name", "identity", "Is a business name stated on the public website for " + name + "?"],
-      ["services-listed", "offer", "Which " + name + " services are listed on the public website?"],
-      ["audience", "offer", "Who does the public website say the " + name + " work is for?"],
-      ["service-area", "geography", "Which places does the public website name for " + name + "?"],
-      ["commercial-terms", "offer", "Are prices, packages, or booking terms for " + name + " stated publicly?"],
-      ["contact", "presence", "Is a public contact route for " + name + " stated?"],
-      ["hours", "presence", "Are hours or availability for " + name + " stated on the public website?"],
-      ["premises", "presence", "Are premises, people, or coverage for " + name + " described publicly?"],
-      ["neighbouring", "offer", "Does the public website distinguish " + name + " from neighbouring services?"],
-      ["third-party", "presence", "Do the supplied sources include a third-party public mention of this " + name + " business?"]
+      ["business-name", "identity", "What name does the public site state for itself?"],
+      ["services-listed", "offer", "Which core sections, services, or products are listed on the opened pages?"],
+      ["audience", "offer", "Who do the opened pages say the site is for?"],
+      ["navigation", "offer", "Which navigation paths are published on the opened pages?"],
+      ["conversion", "offer", "Which calls to action or forms are on the opened pages?"],
+      ["commercial-terms", "offer", "Are prices, packages, or booking terms stated on the opened pages?"],
+      ["service-area", "geography", "Which place, address, or service area is named on the opened pages?"],
+      ["contact", "presence", "Which contact route is published on the opened pages?"],
+      ["hours", "presence", "Are hours or availability stated on the opened pages?"],
+      ["premises", "presence", "Who or what stands behind the site on the opened pages?"],
+      ["trust", "presence", "Which legal or trust pages are linked, such as Impressum or Datenschutz?"],
+      ["proof", "presence", "Which social profiles or external proof are linked from the opened pages?"],
+      ["technical", "presence", "Which technical and structured-data signals are on the opened pages?"],
+      ["content-depth", "offer", "What headings and page text show the depth of the opened pages?"]
     ];
+  }
+
+  function checkedPages(pack) {
+    const pages = pack.retrieved && pack.retrieved.pages || [];
+    if (!pages.length) return pack.url ? "The public website could not be opened, so no page text was checked." : "No website was supplied, so no public page was opened.";
+    return "Checked " + pages.length + " opened page(s): " + pages.map(function (page) { return page.url; }).join(", ") + ".";
+  }
+
+  function deriveFacts(pack) {
+    const facts = (pack.retrieved && pack.retrieved.facts || []).slice();
+    const have = {};
+    facts.forEach(function (fact) { if (fact && fact.questionId && fact.quote) have[fact.questionId] = true; });
+    const pages = pack.retrieved && pack.retrieved.pages || [];
+    function add(questionId, quote, sourceUrl) {
+      if (have[questionId] || !quote) return;
+      have[questionId] = true;
+      facts.push({ questionId: questionId, quote: quote, sourceUrl: sourceUrl });
+    }
+    pages.forEach(function (page) {
+      if (page.ogTitle || page.title) add("business-name", page.ogTitle || page.title, page.url);
+      const offering = (page.headings || []).slice(0, 8).concat(page.description ? [page.description] : []).join(". ");
+      if (offering) add("services-listed", offering, page.url);
+      if (page.nav) add("navigation", page.nav, page.url);
+      if ((page.ctas || []).length) add("conversion", page.ctas.join(", "), page.url);
+      if (page.email || page.phone || page.address) add("contact", [page.email, page.phone, page.address].filter(Boolean).join(". "), page.url);
+      if (page.address) add("service-area", page.address, page.url);
+      if (page.imprint || page.privacy) add("trust", [page.imprint ? "Impressum" : "", page.privacy ? "Datenschutz" : ""].filter(Boolean).join(". "), page.url);
+      if ((page.social || []).length) add("proof", page.social.join(" "), page.url);
+      const technical = [page.https ? "HTTPS" : "", page.viewport ? "viewport" : "", page.canonical ? "canonical " + page.canonical : "", page.lang ? "lang " + page.lang : "", page.schema ? "structured data" : ""].filter(Boolean);
+      if (technical.length) add("technical", technical.join(". "), page.url);
+      if ((page.headings || []).length || (page.paragraphs || []).length) add("content-depth", (page.headings || []).slice(0, 6).join("; "), page.url);
+    });
+    return facts;
   }
 
   function factFor(retrieved, questionId) {
@@ -315,6 +347,7 @@
     const items = [];
     const niche = pack.niche;
     const retrieved = !!pack.retrieved;
+    const facts = { facts: deriveFacts(pack) };
     if (!retrieved && pack.url) {
       pushItem(items, {
         topic: "retrieval",
@@ -330,14 +363,14 @@
     pushItem(items, {
       topic: "niche",
       group: "identity",
-      question: "Which business type is this audit filed under?",
-      status: niche ? "SUPPORTED" : "BLOCKED",
-      sourceId: niche ? "S-3" : "S-1",
+      question: "What kind of site or business do the public pages and the address show?",
+      status: niche && niche.slug !== "general" ? "SUPPORTED" : (niche ? "SUPPORTED" : "BLOCKED"),
+      sourceId: niche && niche.slug === "general" && retrieved && (pack.retrieved.pages || []).length ? "S-10" : (niche ? "S-3" : "S-1"),
       observation: niche
-        ? "The business type is " + niche.addon + " in " + niche.industry + " / " + niche.family + ". " + niche.method
-        : "No business type was identified from the address or selected from the checklist.",
-      establishes: niche ? "The audit is filed under " + niche.addon + "." : "The audit has no business type filing.",
-      doesNotEstablish: "That the business uses this label on its own pages."
+        ? niche.addon + ". " + niche.method
+        : "The address and the opened pages did not identify one kind of site.",
+      establishes: niche ? "The reading is filed as " + niche.addon + "." : "No site type is filed.",
+      doesNotEstablish: "A service list, a market position, or a claim the pages do not make."
     });
     pushItem(items, {
       topic: "geography",
@@ -363,8 +396,8 @@
         doesNotEstablish: "Which label the business would choose."
       });
     }
-    protocolQuestions(niche).forEach(function (row) {
-      const fact = factFor(pack.retrieved, row[0]);
+    protocolQuestions().forEach(function (row) {
+      const fact = factFor(facts, row[0]);
       if (fact) {
         pushItem(items, {
           topic: row[0],
@@ -372,8 +405,8 @@
           question: row[2],
           status: "VERIFIED",
           sourceId: sourceIdForQuote(sources, fact),
-          observation: "Quoted public wording: “" + fact.quote.trim() + "”",
-          establishes: "Those words appear in the supplied public source.",
+          observation: "“" + fact.quote.trim() + "”" + (fact.sourceUrl ? " " + fact.sourceUrl : ""),
+          establishes: "Those words appear on " + (fact.sourceUrl || "an opened public page") + ".",
           doesNotEstablish: "Any plan, target, or claim beyond that wording.",
           swot: fact.swot || null
         });
@@ -383,12 +416,10 @@
           group: row[1],
           question: row[2],
           status: "BLOCKED",
-          sourceId: "S-4",
-          observation: pack.retrieved
-            ? "The pages we opened do not state this."
-            : "No public page was opened, so this is not on the record.",
-          establishes: "This point is not stated on the pages we opened.",
-          doesNotEstablish: "Anything the pages do not say."
+          sourceId: retrieved ? "S-10" : "S-4",
+          observation: checkedPages(pack) + " This point was not stated on those pages.",
+          establishes: "The opened pages do not state this point.",
+          doesNotEstablish: "Any wording from outside the opened pages."
         });
       }
     });
@@ -509,117 +540,124 @@
     return text.length > 280 ? text.slice(0, 277) + "…" : text;
   }
 
+  function pagesOf(pack) {
+    return pack.retrieved && pack.retrieved.pages || [];
+  }
+
+  function factOf(pack, topic) {
+    const item = (pack.items || []).find(function (row) { return row.topic === topic && row.status === "VERIFIED"; });
+    return item ? item.observation : "";
+  }
+
   function snapshotLines(pack) {
-    const pages = pack.retrieved && pack.retrieved.pages || [];
+    const pages = pagesOf(pack);
     const page = pages[0] || {};
-    const name = page.ogTitle || page.title || (pack.niche && pack.niche.addon) || "This website";
+    const name = page.ogTitle || page.title || "";
     const stated = page.description || page.ogDescription || page.title || "";
     const lang = page.lang || (pack.geography && pack.geography.label) || "";
     const lines = [];
     lines.push((pack.niche ? pack.niche.addon : "Public website") + ". " + (pack.url || "No website was supplied."));
     if (name) lines.push("The site names itself “" + quote(name) + "”.");
     if (stated) lines.push("The public description says: “" + quote(stated) + "”");
-    if (lang) lines.push("Language or region signal: " + lang + ".");
+    if (lang) lines.push("Language or region: " + lang + ".");
     if (pack.niche && pack.niche.slug === "general") {
       lines.push("CariFive does not support this add-on yet. The public-evidence audit of this website is still completed below.");
     }
-    if (pages.length) lines.push("Pages opened: " + pages.length + ". " + pages.map(function (item) { return item.url; }).join(" "));
+    if (pages.length) lines.push("Pages reviewed: " + pages.map(function (item) { return item.url; }).join(" "));
     else if (pack.url) lines.push("The public pages could not be opened, so this reading has no page quotes.");
     else lines.push("No website was supplied. The reading uses the kind of business that was chosen.");
     return lines;
   }
 
-  function verifiedLines(pack) {
-    const lines = pack.items.filter(function (item) { return item.status === "VERIFIED"; }).map(function (item) {
-      return item.observation.replace(/^Quoted public wording: /, "") + " (" + item.sourceId + ")";
-    });
-    const pages = pack.retrieved && pack.retrieved.pages || [];
-    pages.forEach(function (page) {
-      if (page.headings && page.headings.length) lines.push("Headings on " + page.url + ": " + page.headings.slice(0, 8).join("; ") + ".");
-      if (page.nav) lines.push("Navigation on " + page.url + ": " + quote(page.nav) + ".");
-      const signals = [];
-      if (page.https) signals.push("HTTPS");
-      if (page.viewport) signals.push("mobile viewport");
-      if (page.canonical) signals.push("canonical URL");
-      if (page.schema) signals.push("structured data");
-      if (page.imprint) signals.push("Impressum");
-      if (page.privacy) signals.push("privacy page");
-      if (page.contactPage) signals.push("contact page");
-      if (page.aboutPage) signals.push("about page");
-      if (page.email) signals.push("email " + page.email);
-      if (page.phone) signals.push("phone " + page.phone);
-      if (signals.length) lines.push("Signals on " + page.url + ": " + signals.join(", ") + ".");
-    });
-    if (!lines.length) lines.push("No page quote is on this reading.");
+  function showLines(pack, detailed) {
+    const pages = pagesOf(pack);
+    const lines = [];
+    const offering = factOf(pack, "services-listed") || factOf(pack, "business-name");
+    if (offering) lines.push("Positioning and offering. " + offering);
+    else if (pages.length) lines.push("Positioning and offering. The reviewed pages do not state a clear offering in the title, description, or headings.");
+    const nav = factOf(pack, "navigation");
+    if (nav) lines.push("Navigation and core sections. " + nav);
+    const cta = factOf(pack, "conversion");
+    if (cta) lines.push("Calls to action. " + cta);
+    const contact = [factOf(pack, "contact"), factOf(pack, "service-area"), factOf(pack, "hours")].filter(Boolean);
+    if (contact.length) lines.push("Contact and location. " + contact.join(" "));
+    const trust = [factOf(pack, "trust"), factOf(pack, "premises")].filter(Boolean);
+    if (trust.length) lines.push("Trust and legal signals. " + trust.join(" "));
+    const technical = factOf(pack, "technical");
+    if (technical) lines.push("Technical and SEO signals. " + technical);
+    const depth = factOf(pack, "content-depth");
+    if (depth) lines.push("What the pages publish. " + depth);
+    if (detailed) {
+      pages.forEach(function (page) {
+        lines.push("Reviewed page: " + (page.title || "Public page") + " " + page.url);
+        (page.headings || []).slice(0, 8).forEach(function (heading) {
+          lines.push("Heading on " + page.url + ": “" + quote(heading) + "”");
+        });
+        (page.paragraphs || []).slice(0, 4).forEach(function (paragraph) {
+          lines.push("“" + quote(paragraph) + "” " + page.url);
+        });
+      });
+    }
+    if (!lines.length) lines.push(pack.url ? "No public page text was available to quote." : "No website was supplied, so there is no public page text to quote.");
     return lines;
   }
 
   function gapLines(pack) {
     const lines = [];
-    const pages = pack.retrieved && pack.retrieved.pages || [];
+    const pages = pagesOf(pack);
     const page = pages[0] || {};
-    if (pack.url && !pages.length) lines.push("The website could not be opened, so the page text is not on this reading.");
-    if (pages.length && !(page.description || page.ogDescription)) lines.push("The opened page has no meta description.");
-    if (pages.length && !page.schema) lines.push("The opened page has no structured data.");
-    if (pages.length && !page.viewport) lines.push("The opened page has no mobile viewport tag.");
-    if (pages.length && !page.imprint && !page.contactPage && !page.email && !page.phone) lines.push("The opened pages do not show an Impressum, a contact page, an email address, or a phone number.");
-    const plain = {
-      audience: "The opened pages do not say who the work is for.",
-      "service-area": "The opened pages do not name the places served.",
-      "commercial-terms": "The opened pages do not state prices or booking terms.",
-      contact: "The opened pages do not show a contact route.",
-      hours: "The opened pages do not state hours.",
-      premises: "The opened pages do not describe premises or the people behind the site.",
-      neighbouring: "The opened pages do not separate this work from neighbouring services.",
-      "third-party": "The opened pages do not include a third-party mention.",
-      "business-name": "The opened pages do not state a name.",
-      "services-listed": "The opened pages do not list what the site offers."
-    };
-    pack.items.filter(function (item) { return item.status === "BLOCKED" && item.topic !== "retrieval"; }).forEach(function (item) {
-      lines.push(plain[item.topic] || item.observation);
-    });
-    if (!lines.length) lines.push("The opened pages cover the points this reading checks. Nothing further is marked missing.");
+    if (pack.url && !pages.length) lines.push("The website could not be opened, so the page text is not in this reading.");
+    if (!pack.url) lines.push("No website was supplied, so contact details, legal pages, and page text were not read.");
+    if (pages.length && !(page.description || page.ogDescription)) lines.push("The homepage has no meta description.");
+    if (pages.length && !page.schema) lines.push("The homepage has no structured data.");
+    if (pages.length && !page.viewport) lines.push("The homepage has no mobile viewport tag.");
+    const gaps = [
+      ["services-listed", "The reviewed pages do not list a clear offering in the title, headings, or description."],
+      ["audience", "The reviewed pages do not say who the site is for."],
+      ["navigation", "The reviewed pages do not publish a navigation list."],
+      ["commercial-terms", "The reviewed pages do not state prices, packages, or booking terms."],
+      ["contact", "The reviewed pages do not show an email address, phone number, or contact form."],
+      ["service-area", "The reviewed pages do not name a street address or service area."],
+      ["hours", "The reviewed pages do not state hours."],
+      ["trust", "The reviewed pages do not link an Impressum, imprint, privacy notice, or Datenschutz page."],
+      ["proof", "The reviewed pages do not link a social profile."],
+      ["premises", "The reviewed pages do not say who stands behind the site."]
+    ];
+    if (pages.length) {
+      gaps.forEach(function (row) {
+        const item = pack.items.find(function (entry) { return entry.topic === row[0]; });
+        if (item && item.status !== "VERIFIED") lines.push(row[1] + " Reviewed: " + pages.map(function (entry) { return entry.url; }).join(" "));
+      });
+    }
+    if (!lines.length) lines.push("The reviewed pages cover the points this reading checks.");
     return lines;
   }
 
   function buildDocuments(pack) {
+    const next = ["The next step is the checklist. It is filled from this reading. Download it, correct anything the pages got wrong, and upload it. A growth brief is written only after that upload."];
+    const meta = (pack.niche ? pack.niche.addon : "Public website") + ". " + (pack.url || "No website supplied") + ".";
     const summary = {
       kind: "summary",
       kicker: "Summary",
       title: "What the public site shows",
-      meta: (pack.niche ? pack.niche.addon : "Public website") + ". " + (pack.url || "No website supplied") + ".",
+      meta: meta,
       sections: [
         { id: "snapshot", heading: "Site snapshot", paragraphs: snapshotLines(pack) },
-        { id: "verified", heading: "What we verified on the public site", paragraphs: verifiedLines(pack) },
-        { id: "gaps", heading: "What is missing or unclear", paragraphs: gapLines(pack) }
+        { id: "shows", heading: "What the public site shows", paragraphs: showLines(pack, false) },
+        { id: "gaps", heading: "What is missing or unclear", paragraphs: gapLines(pack) },
+        { id: "next", heading: "Next step", paragraphs: next }
       ]
     };
-    const detail = snapshotLines(pack).concat(verifiedLines(pack));
-    const pages = pack.retrieved && pack.retrieved.pages || [];
-    pages.forEach(function (page) {
-      (page.paragraphs || []).slice(0, 6).forEach(function (paragraph) {
-        detail.push("Quoted from " + page.url + ": “" + quote(paragraph) + "”");
-      });
-      if (page.schema) detail.push("Structured data on " + page.url + ": " + quote(page.schema));
-    });
-    const competitors = pack.items.filter(function (item) { return item.group === "competitor"; }).map(function (item) {
-      return item.observation;
-    });
-    const swot = pack.items.filter(function (item) { return item.group === "swot"; }).map(function (item) {
-      return item.question + " " + item.observation;
-    });
     const detailed = {
       kind: "detailed",
       kicker: "Detailed audit",
-      title: "Public evidence from the opened pages",
-      meta: summary.meta,
+      title: "Public-evidence audit",
+      meta: meta,
       sections: [
         { id: "snapshot", heading: "Site snapshot", paragraphs: snapshotLines(pack) },
-        { id: "verified", heading: "What we verified on the public site", paragraphs: detail },
+        { id: "shows", heading: "What the public site shows", paragraphs: showLines(pack, true) },
         { id: "gaps", heading: "What is missing or unclear", paragraphs: gapLines(pack) },
-        { id: "competitor-analysis", heading: "Competitor analysis", paragraphs: competitors.length ? competitors : ["The opened pages do not name another organisation."] },
-        { id: "swot", heading: "SWOT", paragraphs: swot.length ? swot : ["No opened-page quote is marked as a strength, weakness, opportunity, or threat."] },
-        { id: "sources", heading: "Sources", paragraphs: pack.sources.map(function (source) { return source.id + ". " + source.label + ". " + source.detail; }) }
+        { id: "next", heading: "Next step", paragraphs: next }
       ]
     };
     [summary, detailed].forEach(function (doc) {
@@ -637,6 +675,7 @@
     const language = /^de/i.test(lang) || (url && /\.de$/i.test(url.hostname)) ? "German" : /^en/i.test(lang) ? "English" : "";
     let kind = "Public website";
     if (/NewsMediaOrganization|NewsArticle/i.test(page.schema || "") || /\b(nachrichten|schlagzeilen|news)\b/i.test(blob)) kind = "News portal / media publisher";
+    else if (/hike|hiking|wanderung|wanderweg|\bwalk(?:ing)?\b/i.test(blob)) kind = "Walking event site";
     else if (page.ogType === "article") kind = "Published article";
     const stated = (page.ogTitle || page.title || (url && url.hostname) || "This website").split(/[|–—]/)[0].trim();
     const label = kind === "Public website" ? stated : kind + (language ? " (" + language + ")" : "");
@@ -783,7 +822,7 @@
       corrections: audit.items.map(function (item) {
         return {
           id: item.id,
-          label: item.id + " · " + item.status + " · " + item.question,
+          label: item.question,
           value: item.observation,
           example: ""
         };
@@ -922,7 +961,11 @@
   function documentHtml(doc) {
     const sections = doc.sections.map(function (section) {
       const body = section.paragraphs.map(function (paragraph) {
-        return "<p>" + escapeHtml(paragraph) + "</p>";
+        const safe = escapeHtml(paragraph).replace(/https?:\/\/[^\s<]+/g, function (url) {
+          const clean = url.replace(/[.,;:)]+$/, "");
+          return "<a href=\"" + clean + "\">" + clean + "</a>" + url.slice(clean.length);
+        });
+        return "<p>" + safe + "</p>";
       }).join("");
       return "<section id=\"" + escapeHtml(section.id) + "\"><h2>" + escapeHtml(section.heading) + "</h2>" + body + "</section>";
     }).join("");
