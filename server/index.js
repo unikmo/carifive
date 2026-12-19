@@ -61,12 +61,12 @@ async function openSite(url) {
   const first = await fetchPublic(url, fetchOptions());
   const page = readPage(first.html, first.url);
   const pages = [page];
-  const extra = sameOriginLinks(page, 1)[0];
-  if (extra) {
+  const extras = sameOriginLinks(page, 3);
+  for (let i = 0; i < extras.length; i += 1) {
     try {
-      const second = await fetchPublic(extra, fetchOptions());
-      pages.push(readPage(second.html, second.url));
-    } catch (error) { /* the first page still stands */ }
+      const next = await fetchPublic(extras[i], fetchOptions());
+      pages.push(readPage(next.html, next.url));
+    } catch (error) { /* the pages already opened still stand */ }
   }
   return {
     pages: pages.map(function (item) {
@@ -74,10 +74,25 @@ async function openSite(url) {
         url: item.url,
         title: item.title || "Public page",
         description: item.description || "",
+        ogTitle: item.ogTitle || "",
+        ogDescription: item.ogDescription || "",
+        ogType: item.ogType || "",
+        lang: item.lang || "",
         headings: item.headings || [],
         paragraphs: item.paragraphs || [],
         links: item.links || [],
-        schema: item.schema || ""
+        linkText: item.linkText || [],
+        nav: item.nav || "",
+        schema: item.schema || "",
+        https: !!item.https,
+        viewport: !!item.viewport,
+        canonical: item.canonical || "",
+        email: item.email || "",
+        phone: item.phone || "",
+        imprint: !!item.imprint,
+        privacy: !!item.privacy,
+        contactPage: !!item.contactPage,
+        aboutPage: !!item.aboutPage
       };
     }),
     facts: factsFromPages(pages),

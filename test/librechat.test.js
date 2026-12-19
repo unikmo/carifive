@@ -163,7 +163,7 @@ test("the conversation bridge streams, accepts a checklist, and signs downloads"
     const summary = await call(port, "GET", links[0].replace(base, ""));
     assert.equal(summary.status, 200);
     assert.match(summary.headers.get("content-disposition"), /attachment/);
-    assert.match(summary.text, /Decision brief|What the public record shows/);
+    assert.match(summary.text, /What the public site shows/);
 
     const expired = libre.signFile({ auditId: "missing", kind: "summary", format: "html", exp: Date.now() - 1000 });
     const expiredResponse = await call(port, "GET", "/api/librechat/files/" + expired);

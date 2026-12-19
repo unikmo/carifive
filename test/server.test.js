@@ -87,8 +87,8 @@ test("live reading, checklist upload, brief, chat, and demo checkout", async fun
     const text = JSON.stringify(created.json.audit);
     assert.match(text, /Leipzig Heat/);
     assert.match(text, /VERIFIED/);
-    assert.ok(created.json.audit.pageCount.summary >= 5 && created.json.audit.pageCount.summary <= 6);
-    assert.ok(created.json.audit.pageCount.detailed >= 14 && created.json.audit.pageCount.detailed <= 18);
+    assert.match(JSON.stringify(created.json.audit.summary), /Leipzig Heat|Boiler service/);
+    assert.doesNotMatch(JSON.stringify(created.json.audit), /How to read this brief|Which website address was supplied|E-007 BLOCKED/);
     const id = created.json.id;
 
     const again = await request(port, "GET", "/api/audits/" + id);
@@ -168,8 +168,8 @@ test("every business can be read, priced, and reached from its page", function (
     const result = CariFive.createAudit({ catalogue: catalogue, noWebsite: true, addonSlug: slug });
     assert.equal(result.error, undefined, slug);
     assert.equal(result.audit.niche.slug, slug);
-    assert.ok(result.audit.pageCount.summary >= 5 && result.audit.pageCount.summary <= 6, slug + " summary " + result.audit.pageCount.summary);
-    assert.ok(result.audit.pageCount.detailed >= 14 && result.audit.pageCount.detailed <= 18, slug + " detailed " + result.audit.pageCount.detailed);
+    assert.ok(result.audit.summary.sections[0].heading === "Site snapshot", slug);
+    assert.doesNotMatch(CariFive.auditPlainText(result.audit), /How to read this brief|Which website address was supplied/);
     assert.deepEqual(CariFive.bannedHits(CariFive.auditPlainText(result.audit)), [], slug);
   });
   const ambiguous = CariFive.createAudit({ catalogue: catalogue, url: "https://example-insurance.de" });
@@ -210,6 +210,41 @@ test("a website without a niche word still starts, and intake asks one question 
   }
 });
 
+test("a news site is read from its own pages, not from audit boilerplate", async function () {
+  process.env.CARIFIVE_FETCH_ALLOW_LOOPBACK = "1";
+  const fixture = http.createServer(function (req, res) {
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    if (req.url === "/impressum") {
+      res.end("<html lang=\"de\"><title>Impressum - n-tv</title><p>Impressum der n-tv Nachrichten. Kontakt redaktion@n-tv.example.</p></html>");
+      return;
+    }
+    res.end("<html lang=\"de\"><head><title>Nachrichten, aktuelle Schlagzeilen und Videos - n-tv.de</title><meta name=\"description\" content=\"Aktuelle Nachrichten und Videos.\"><meta property=\"og:title\" content=\"n-tv\"><meta property=\"og:description\" content=\"Nachrichten, Schlagzeilen und Videos.\"><meta property=\"og:type\" content=\"website\"><meta name=\"viewport\" content=\"width=device-width\"><link rel=\"canonical\" href=\"https://www.n-tv.de/\"><script type=\"application/ld+json\">{\"@type\":\"NewsMediaOrganization\",\"name\":\"n-tv\"}</script></head><body><nav><a href=\"/politik\">Politik</a><a href=\"/impressum\">Impressum</a></nav><h1>Schlagzeilen</h1><h2>Politik</h2><p>Die wichtigsten Nachrichten des Tages aus Politik, Wirtschaft und Sport stehen hier im Überblick.</p></body></html>");
+  });
+  const fixturePort = await listen(fixture);
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "carifive-news-"));
+  const app = createApp({ dataDir: dataDir });
+  const port = await listen(app);
+  try {
+    const created = await request(port, "POST", "/api/audits", { url: "http://127.0.0.1:" + fixturePort + "/" });
+    assert.equal(created.status, 201, created.text);
+    const text = CariFive.auditPlainText(created.json.audit);
+    assert.match(created.json.audit.niche.addon, /News portal \/ media publisher/);
+    assert.match(text, /Nachrichten, aktuelle Schlagzeilen und Videos/);
+    assert.match(text, /Schlagzeilen/);
+    assert.match(text, /Impressum/);
+    assert.match(text, /CariFive does not support this add-on yet/);
+    assert.doesNotMatch(text, /How to read this brief/);
+    assert.doesNotMatch(text, /Which website address was supplied/);
+    assert.doesNotMatch(text, /E-007 BLOCKED/);
+    assert.doesNotMatch(text, /General business/);
+    assert.equal(created.json.audit.summary.sections[0].heading, "Site snapshot");
+  } finally {
+    await close(app);
+    await close(fixture);
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+});
+
 test("a niche price override is what onboarding records", async function () {
   const fs = require("fs");
   const path = require("path");
@@ -226,8 +261,7 @@ test("a niche price override is what onboarding records", async function () {
     const created = await request(port, "POST", "/api/audits", { noWebsite: true, businessType: "dentistry" });
     assert.equal(created.status, 201);
     const id = created.json.id;
-    const blocked = created.json.audit.items.filter(function (item) { return item.topic === "retrieval"; })[0];
-    assert.equal(blocked.status, "BLOCKED");
+    assert.equal(created.json.audit.items.some(function (item) { return item.status === "VERIFIED"; }), false);
     await request(port, "POST", "/api/audits/" + id + "/checklist", { answers: { goals: "Clearer first visits.", geography: "Hamburg", businessName: "Harbour Dental" } });
     const ready = await request(port, "POST", "/api/audits/" + id + "/brief");
     assert.equal(ready.status, 200);

@@ -4,6 +4,15 @@
   const params = new URLSearchParams(location.search);
   const stored = CariFiveStore.load();
   const id = params.get("id") || (stored && stored.id);
+
+  function download(name, type, body) {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([body], { type: type }));
+    link.download = name;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
   function draw(state) {
     if (!state || !state.audit) {
       main.innerHTML = "<h1>Start with the reading.</h1><p class=\"actions\"><a class=\"button\" href=\"/intake/\">Start</a></p>";
@@ -11,17 +20,27 @@
     }
     const audit = state.audit;
     const note = state.fetchError
-      ? "<p class=\"hint\">We could not open that website. Anything that had to be read on the page stays open. You can still correct this reading and add your goals.</p>"
-      : (!audit.url ? "<p class=\"hint\">There is no website on this reading. It uses the kind of business you chose, and anything that would have been read on a page stays open.</p>" : "");
-    main.innerHTML = note + "<p class=\"noprint hint\">Summary, " + audit.summary.pages + " pages. Full audit, " + audit.detailed.pages + " pages.</p>" + CariFive.documentHtml(audit.summary) + CariFive.documentHtml(audit.detailed) + "<div class=\"actions noprint\"><button class=\"button quiet\" type=\"button\" id=\"print-summary\">Print the summary</button><button class=\"button quiet\" type=\"button\" id=\"print-detailed\">Print the full audit</button><a class=\"button\" href=\"/checklist/?id=" + encodeURIComponent(state.id || "") + "\">Continue to the checklist</a></div>";
-  function printPart(kind) {
-    document.body.classList.remove("print-summary", "print-detailed");
-    document.body.classList.add(kind === "summary" ? "print-summary" : "print-detailed");
-    window.print();
+      ? "<p class=\"hint\">We could not open that website. The reading says what could not be read.</p>"
+      : (!audit.url ? "<p class=\"hint\">There is no website on this reading. It uses the kind of business you chose.</p>" : "");
+    main.innerHTML = note + CariFive.documentHtml(audit.summary)
+      + "<div class=\"actions noprint\">"
+      + "<button class=\"button quiet\" type=\"button\" id=\"download-summary\">Download summary</button>"
+      + "<button class=\"button quiet\" type=\"button\" id=\"download-detailed\">Download detailed audit</button>"
+      + "<button class=\"button quiet\" type=\"button\" id=\"download-checklist\">Download checklist</button>"
+      + "<a class=\"button\" href=\"/checklist/?id=" + encodeURIComponent(state.id || "") + "\">Step 2: Checklist</a>"
+      + "</div>"
+      + "<details class=\"noprint\"><summary>Detailed audit</summary>" + CariFive.documentHtml(audit.detailed) + "</details>";
+    document.querySelector("#download-summary").addEventListener("click", function () {
+      download("summary.html", "text/html", "<!doctype html><meta charset=\"utf-8\"><title>Summary</title>" + CariFive.documentHtml(audit.summary));
+    });
+    document.querySelector("#download-detailed").addEventListener("click", function () {
+      download("detailed-audit.html", "text/html", "<!doctype html><meta charset=\"utf-8\"><title>Detailed audit</title>" + CariFive.documentHtml(audit.detailed));
+    });
+    document.querySelector("#download-checklist").addEventListener("click", function () {
+      download("checklist.json", "application/json", CariFive.checklistFile(audit, { goals: "", geography: "", corrections: {} }));
+    });
   }
-    document.querySelector("#print-summary").addEventListener("click", function () { printPart("summary"); });
-    document.querySelector("#print-detailed").addEventListener("click", function () { printPart("detailed"); });
-  }
+
   if (!id) { draw(null); return; }
   fetch("/api/audits/" + encodeURIComponent(id)).then(function (response) {
     if (!response.ok) throw new Error("missing");
