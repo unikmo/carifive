@@ -565,7 +565,7 @@
     if (pack.niche && pack.niche.slug === "general") {
       lines.push("CariFive does not support this add-on yet. The public-evidence audit of this website is still completed below.");
     }
-    if (pages.length) lines.push("Pages reviewed: " + pages.map(function (item) { return item.url; }).join(" "));
+    if (pages.length) lines.push("Pages reviewed: " + pages.map(function (item) { return plain(item.title || "Public page"); }).join("; ") + ".");
     else if (pack.url) lines.push("The public pages could not be opened, so this reading has no page quotes.");
     else lines.push("No website was supplied. The reading uses the kind of business that was chosen.");
     return lines;
@@ -617,7 +617,7 @@
     const names = types.map(function (row) { return row.replace(/"@type"\s*:\s*"/, "").replace(/"$/, ""); }).filter(function (value, index, list) { return list.indexOf(value) === index; });
     if (names.length) bits.push("structured data names " + names.slice(0, 6).join(", "));
     if (page.schema && /cruise/i.test(page.schema)) bits.push("that structured data says the product is for cruise lines");
-    if (bits.length) lines.push(bits.join(". ").replace(/^./, function (ch) { return ch.toUpperCase(); }) + ".");
+    if (bits.length) lines.push(bits.map(function (bit) { return bit.charAt(0).toUpperCase() + bit.slice(1); }).join(". ") + ".");
     return lines;
   }
 
