@@ -190,6 +190,7 @@ test("a website without a niche word still starts, and intake asks one question 
     const planet = CariFive.auditPlainText(created.json.audit);
     assert.match(planet, /PlanetHike|Chaos Walk/);
     assert.match(planet, /planethike\.org\/imprint|planethike\.org\/contact/);
+    assert.match(created.json.audit.niche.addon, /Walking event site/);
     assert.match(planet, /CariFive does not support this add-on yet/);
     assert.doesNotMatch(planet, /\bE-\d{3}\b|\b(?:VERIFIED|SUPPORTED|BLOCKED)\b|\bS-\d+\b|Which website address was supplied|How to read this brief|General business/);
     assert.match(CariFive.documentHtml(created.json.audit.summary), /<a href="https:\/\/planethike\.org/);
@@ -249,6 +250,37 @@ test("a news site is read from its own pages, not from audit boilerplate", async
   } finally {
     await close(app);
     await close(fixture);
+    fs.rmSync(dataDir, { recursive: true, force: true });
+  }
+});
+
+test("tisonik is read as cruise software from its sitemap pages", async function () {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "carifive-tisonik-"));
+  const app = createApp({ dataDir: dataDir });
+  const port = await listen(app);
+  try {
+    const created = await request(port, "POST", "/api/audits", { url: "https://www.tisonik.com/" });
+    assert.equal(created.status, 201, created.text);
+    const audit = created.json.audit;
+    const text = CariFive.auditPlainText(audit);
+    assert.match(audit.niche.addon, /cruise/i);
+    assert.doesNotMatch(audit.niche.addon, /Hotels & Accommodation/);
+    assert.match(text, /does not support this add-on yet/);
+    assert.match(text, /passenger-experience/);
+    assert.match(text, /face-and-name-badge/);
+    assert.match(text, /PlanetHike OÜ|PlanetHike/);
+    assert.doesNotMatch(text, /@context|@graph|&amp;|do not state hours|pages at the length/);
+    assert.doesNotMatch(text, /\bE-\d{3}\b|\b(?:VERIFIED|SUPPORTED|BLOCKED)\b|\bS-\d+\b/);
+    assert.equal(audit.summary.title, "Public-evidence summary");
+    assert.notEqual(audit.summary.title, audit.summary.sections[1].heading);
+    const answers = CariFive.checklistAnswers(audit);
+    assert.match(answers.businessName, /Tisonik/);
+    assert.equal(JSON.stringify(answers).includes("E-001"), false);
+    assert.match(CariFive.documentFile(audit.summary, "body{color:#161616}"), /<style>/);
+    const page = await request(port, "GET", "/audit/");
+    assert.match(page.text, /href="\/audit\/"/);
+  } finally {
+    await close(app);
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });

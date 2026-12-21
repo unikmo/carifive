@@ -14,6 +14,7 @@
     if (!id) return;
     document.querySelectorAll(".stages a").forEach(function (link) {
       const url = new URL(link.getAttribute("href"), location.origin);
+      if (url.pathname === "/intake/" && link.textContent.indexOf("Audit") !== -1) url.pathname = "/audit/";
       url.searchParams.set("id", id);
       link.setAttribute("href", url.pathname + "?" + url.searchParams.toString());
     });

@@ -204,8 +204,10 @@
   }
 
   function identifyFromPages(retrieved, catalogue) {
-    const text = pageText(retrieved);
-    if (!text) return null;
+    const page = retrieved && retrieved.pages && retrieved.pages[0] || {};
+    const text = [page.title, page.ogTitle, page.description, page.ogDescription, (page.headings || []).slice(0, 3).join(" ")].join(" ").toLowerCase();
+    if (!text.trim()) return null;
+    if (/softwareapplication|businessapplication|white-label|guest-experience layer/i.test([page.schema, page.title, page.description, page.ogDescription].join(" "))) return null;
     const ranked = (catalogue.entries || []).map(function (entry) {
       const slug = slugOf(entry);
       let score = 0;
@@ -537,7 +539,7 @@
 
   function quote(value) {
     const text = String(value || "").replace(/\s+/g, " ").trim();
-    return text.length > 280 ? text.slice(0, 277) + "…" : text;
+    return text.length > 700 ? text.slice(0, 697) + "…" : text;
   }
 
   function pagesOf(pack) {
@@ -569,35 +571,67 @@
     return lines;
   }
 
+  function plain(value) {
+    return String(value || "")
+      .replace(/&amp;/gi, "&")
+      .replace(/&quot;/gi, "\"")
+      .replace(/&#39;/gi, "'")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function pageAccount(page, detailed) {
+    const lines = [];
+    const title = plain(page.title || "Public page");
+    const description = plain(page.description || page.ogDescription || "");
+    lines.push(title + ". " + page.url);
+    if (description) lines.push("The page describes itself as: “" + quote(description) + "”");
+    const headings = (page.headings || []).map(plain).filter(function (line) { return line && line !== title; }).slice(0, detailed ? 12 : 0);
+    if (headings.length) lines.push("Headings on this page: " + headings.join("; ") + ".");
+    const points = (page.points || []).map(plain).filter(Boolean).slice(0, detailed ? 16 : 2);
+    if (!detailed && points.length) lines.push("This page lists: " + points.join("; ") + ".");
+    if (detailed && points.length) lines.push("The page lists: “" + points.slice(0, 8).join("; ") + "”");
+    const paragraphs = (page.paragraphs || []).map(plain).filter(function (line) { return line && line !== description; });
+    if (detailed) {
+      const spoken = (page.sentences || []).map(plain).filter(function (line) {
+        return line && line !== description && paragraphs.indexOf(line) === -1 && points.indexOf(line) === -1;
+      });
+      const spokenLines = paragraphs.concat(spoken).slice(0, 18);
+      if (spokenLines.length) lines.push("The page says: “" + spokenLines.join(" ") + "”");
+    }
+    const facts = [page.email ? "email " + page.email : "", page.phone ? "phone " + page.phone : "", page.address ? "address " + plain(page.address) : ""].filter(Boolean);
+    if (facts.length) lines.push("Contact details on this page: " + facts.join("; ") + ".");
+    return lines;
+  }
+
+  function technicalLines(pack) {
+    const page = pagesOf(pack)[0] || {};
+    const lines = [];
+    if (!pagesOf(pack).length) return lines;
+    const bits = [];
+    if (page.https) bits.push("the homepage is served over HTTPS");
+    if (page.viewport) bits.push("it declares a mobile viewport");
+    if (page.canonical) bits.push("the canonical address is " + page.canonical);
+    if (page.lang) bits.push("the declared language is " + page.lang);
+    const types = String(page.schema || "").match(/"@type"\s*:\s*"([^"]+)"/g) || [];
+    const names = types.map(function (row) { return row.replace(/"@type"\s*:\s*"/, "").replace(/"$/, ""); }).filter(function (value, index, list) { return list.indexOf(value) === index; });
+    if (names.length) bits.push("structured data names " + names.slice(0, 6).join(", "));
+    if (page.schema && /cruise/i.test(page.schema)) bits.push("that structured data says the product is for cruise lines");
+    if (bits.length) lines.push(bits.join(". ").replace(/^./, function (ch) { return ch.toUpperCase(); }) + ".");
+    return lines;
+  }
+
   function showLines(pack, detailed) {
     const pages = pagesOf(pack);
     const lines = [];
     const offering = factOf(pack, "services-listed") || factOf(pack, "business-name");
-    if (offering) lines.push("Positioning and offering. " + offering);
-    else if (pages.length) lines.push("Positioning and offering. The reviewed pages do not state a clear offering in the title, description, or headings.");
+    if (offering) lines.push("The site states its offering as " + offering.replace(/\s+https?:\/\/\S+$/, "") + ".");
     const nav = factOf(pack, "navigation");
-    if (nav) lines.push("Navigation and core sections. " + nav);
-    const cta = factOf(pack, "conversion");
-    if (cta) lines.push("Calls to action. " + cta);
-    const contact = [factOf(pack, "contact"), factOf(pack, "service-area"), factOf(pack, "hours")].filter(Boolean);
-    if (contact.length) lines.push("Contact and location. " + contact.join(" "));
-    const trust = [factOf(pack, "trust"), factOf(pack, "premises")].filter(Boolean);
-    if (trust.length) lines.push("Trust and legal signals. " + trust.join(" "));
-    const technical = factOf(pack, "technical");
-    if (technical) lines.push("Technical and SEO signals. " + technical);
-    const depth = factOf(pack, "content-depth");
-    if (depth) lines.push("What the pages publish. " + depth);
-    if (detailed) {
-      pages.forEach(function (page) {
-        lines.push("Reviewed page: " + (page.title || "Public page") + " " + page.url);
-        (page.headings || []).slice(0, 8).forEach(function (heading) {
-          lines.push("Heading on " + page.url + ": “" + quote(heading) + "”");
-        });
-        (page.paragraphs || []).slice(0, 4).forEach(function (paragraph) {
-          lines.push("“" + quote(paragraph) + "” " + page.url);
-        });
-      });
-    }
+    if (nav) lines.push("The published navigation is " + nav.replace(/\s+https?:\/\/\S+$/, "") + ".");
+    technicalLines(pack).forEach(function (line) { lines.push(line); });
+    pages.forEach(function (page) {
+      pageAccount(page, detailed).forEach(function (line) { lines.push(line); });
+    });
     if (!lines.length) lines.push(pack.url ? "No public page text was available to quote." : "No website was supplied, so there is no public page text to quote.");
     return lines;
   }
@@ -611,26 +645,96 @@
     if (pages.length && !(page.description || page.ogDescription)) lines.push("The homepage has no meta description.");
     if (pages.length && !page.schema) lines.push("The homepage has no structured data.");
     if (pages.length && !page.viewport) lines.push("The homepage has no mobile viewport tag.");
+    const identity = [pack.niche && pack.niche.addon, page.title, page.description].join(" ");
+    const local = /\b(restaurant|hotel|clinic|dental|practice|salon|shop|heating|plumb|hours|öffnungszeiten)\b/i.test(identity);
     const gaps = [
-      ["services-listed", "The reviewed pages do not list a clear offering in the title, headings, or description."],
+      ["services-listed", "The reviewed pages do not state what the site offers."],
       ["audience", "The reviewed pages do not say who the site is for."],
-      ["navigation", "The reviewed pages do not publish a navigation list."],
-      ["commercial-terms", "The reviewed pages do not state prices, packages, or booking terms."],
-      ["contact", "The reviewed pages do not show an email address, phone number, or contact form."],
-      ["service-area", "The reviewed pages do not name a street address or service area."],
-      ["hours", "The reviewed pages do not state hours."],
-      ["trust", "The reviewed pages do not link an Impressum, imprint, privacy notice, or Datenschutz page."],
-      ["proof", "The reviewed pages do not link a social profile."],
-      ["premises", "The reviewed pages do not say who stands behind the site."]
+      ["contact", "The reviewed pages do not publish an email address, phone number, or contact form."],
+      ["trust", "The reviewed pages do not include an imprint, Impressum, privacy notice, or Datenschutz page."],
+      ["premises", "The reviewed pages do not name the operator behind the site."]
     ];
+    if (local) {
+      gaps.push(["hours", "The reviewed pages do not state opening hours."]);
+      gaps.push(["commercial-terms", "The reviewed pages do not state a price or booking term."]);
+      gaps.push(["service-area", "The reviewed pages do not name a service area."]);
+    } else if (/\b(pilot|pricing|price|book|buy|subscribe)\b/i.test(pages.map(function (entry) { return [entry.title, entry.description, (entry.points || []).join(" ")].join(" "); }).join(" "))) {
+      gaps.push(["commercial-terms", "The reviewed pages invite a pilot or enquiry, and they do not state a price."]);
+    }
     if (pages.length) {
       gaps.forEach(function (row) {
         const item = pack.items.find(function (entry) { return entry.topic === row[0]; });
-        if (item && item.status !== "VERIFIED") lines.push(row[1] + " Reviewed: " + pages.map(function (entry) { return entry.url; }).join(" "));
+        if (item && item.status !== "VERIFIED") lines.push(row[1]);
       });
     }
     if (!lines.length) lines.push("The reviewed pages cover the points this reading checks.");
     return lines;
+  }
+
+  function competitorLines(pack) {
+    const text = pagesOf(pack).map(function (page) {
+      return [page.title, page.description, (page.paragraphs || []).join(" "), (page.points || []).join(" ")].join(" ");
+    }).join(" ");
+    const named = text.match(/\b(?:compared with|unlike|versus|vs\.?)\s+([A-Z][A-Za-z0-9&.-]{2,40})/g) || [];
+    if (!named.length) return ["The reviewed pages do not name another organisation as a comparison."];
+    return named.slice(0, 6).map(function (line) { return "A reviewed page says: “" + plain(line) + "”"; });
+  }
+
+  function checklistAnswers(audit) {
+    const model = checklistFromAudit(audit);
+    const corrections = {};
+    model.corrections.forEach(function (row) { corrections[row.label] = plain(String(row.value).replace(/\s+https?:\/\/\S+$/, "")); });
+    const nameItem = (audit.items || []).find(function (item) { return item.topic === "business-name" && item.status === "VERIFIED"; });
+    return {
+      businessName: nameItem ? plain(String(nameItem.observation).replace(/^“|”\s+https?:\/\/\S+$/g, "")) : "",
+      website: audit.url || "",
+      niche: audit.niche ? audit.niche.addon : "",
+      geography: audit.geography && audit.geography.label ? audit.geography.label : "",
+      goals: "",
+      constraints: "",
+      corrections: corrections
+    };
+  }
+
+  function fitLength(doc, pack, detailed) {
+    const shows = doc.sections.find(function (section) { return section.id === "shows"; });
+    const pages = pagesOf(pack);
+    let guard = 0;
+    function refresh() {
+      const measured = measure(doc);
+      doc.words = measured.words;
+      doc.pages = measured.pages;
+    }
+    refresh();
+    while (guard < 30 && pages.length && shows) {
+      guard += 1;
+      const low = detailed ? 4500 : 1250;
+      const high = detailed ? 5300 : 1680;
+      if (doc.words >= low && doc.words <= high) break;
+      if (doc.words < low) {
+        let added = false;
+        pages.forEach(function (page) {
+          const sentence = (page.sentences || []).find(function (line) {
+            return line && shows.paragraphs.every(function (row) { return row.indexOf(line) === -1; });
+          });
+          if (!sentence || doc.words >= low) return;
+          shows.paragraphs.push("The page at " + page.url + " also says: “" + plain(sentence) + "”");
+          added = true;
+          refresh();
+        });
+        if (!added) break;
+      } else {
+        let removed = 0;
+        for (let i = shows.paragraphs.length - 1; i >= 0 && doc.words > high; i -= 1) {
+          if (!/^The page (says|lists):/.test(shows.paragraphs[i])) continue;
+          shows.paragraphs.splice(i, 1);
+          removed += 1;
+          refresh();
+        }
+        if (!removed) break;
+      }
+    }
+    refresh();
   }
 
   function buildDocuments(pack) {
@@ -639,11 +743,11 @@
     const summary = {
       kind: "summary",
       kicker: "Summary",
-      title: "What the public site shows",
+      title: "Public-evidence summary",
       meta: meta,
       sections: [
         { id: "snapshot", heading: "Site snapshot", paragraphs: snapshotLines(pack) },
-        { id: "shows", heading: "What the public site shows", paragraphs: showLines(pack, false) },
+        { id: "shows", heading: "What the pages say", paragraphs: showLines(pack, false) },
         { id: "gaps", heading: "What is missing or unclear", paragraphs: gapLines(pack) },
         { id: "next", heading: "Next step", paragraphs: next }
       ]
@@ -651,20 +755,18 @@
     const detailed = {
       kind: "detailed",
       kicker: "Detailed audit",
-      title: "Public-evidence audit",
+      title: "Detailed public-evidence audit",
       meta: meta,
       sections: [
         { id: "snapshot", heading: "Site snapshot", paragraphs: snapshotLines(pack) },
-        { id: "shows", heading: "What the public site shows", paragraphs: showLines(pack, true) },
+        { id: "shows", heading: "What the pages say", paragraphs: showLines(pack, true) },
+        { id: "competitors", heading: "Other organisations named on the pages", paragraphs: competitorLines(pack) },
         { id: "gaps", heading: "What is missing or unclear", paragraphs: gapLines(pack) },
         { id: "next", heading: "Next step", paragraphs: next }
       ]
     };
-    [summary, detailed].forEach(function (doc) {
-      const measured = measure(doc);
-      doc.words = measured.words;
-      doc.pages = measured.pages;
-    });
+    fitLength(summary, pack, false);
+    fitLength(detailed, pack, true);
     return { summary: summary, detailed: detailed };
   }
 
@@ -675,6 +777,7 @@
     const language = /^de/i.test(lang) || (url && /\.de$/i.test(url.hostname)) ? "German" : /^en/i.test(lang) ? "English" : "";
     let kind = "Public website";
     if (/NewsMediaOrganization|NewsArticle/i.test(page.schema || "") || /\b(nachrichten|schlagzeilen|news)\b/i.test(blob)) kind = "News portal / media publisher";
+    else if (/SoftwareApplication|BusinessApplication/i.test(page.schema || "") || /white-label|guest-experience layer|\bsoftware\b/i.test(blob)) kind = /cruise/i.test(blob) ? "Guest-experience software for cruise lines" : "Software product";
     else if (/hike|hiking|wanderung|wanderweg|\bwalk(?:ing)?\b/i.test(blob)) kind = "Walking event site";
     else if (page.ogType === "article") kind = "Published article";
     const stated = (page.ogTitle || page.title || (url && url.hostname) || "This website").split(/[|–—]/)[0].trim();
@@ -806,7 +909,10 @@
       exampleName: "Northline Heating",
       exampleGeography: "Leipzig and the towns around it",
       fields: [
-        { id: "businessName", label: "Your business name", value: "", example: "Northline Heating" },
+        { id: "businessName", label: "Your business name", value: (function () {
+          const nameItem = (audit.items || []).find(function (item) { return item.topic === "business-name" && item.status === "VERIFIED"; });
+          return nameItem ? plain(String(nameItem.observation).replace(/^“/, "").replace(/”\s+https?:\/\/\S+$/, "")) : "";
+        }()), example: "Northline Heating" },
         { id: "website", label: "Website", value: audit.url || "", example: "" },
         { id: "niche", label: "What kind of business this is", value: audit.niche ? audit.niche.addon : "", example: "" },
         {
@@ -869,7 +975,14 @@
     try { data = JSON.parse(text); } catch (error) { return { error: "bad-file" }; }
     if (!data || data.kind !== "carifive-checklist" || data.version !== 1) return { error: "bad-file" };
     if (data.auditId && data.auditId !== audit.id) return { error: "wrong-audit" };
-    return submitChecklist(audit, data.answers || data, "upload");
+    const answers = data.answers || data;
+    const model = checklistFromAudit(audit);
+    const corrections = {};
+    model.corrections.forEach(function (row) {
+      const raw = answers.corrections || {};
+      corrections[row.id] = raw[row.id] || raw[row.label] || row.value;
+    });
+    return submitChecklist(audit, Object.assign({}, answers, { corrections: corrections }), "upload");
   }
 
   function checklistFile(audit, answers) {
@@ -969,7 +1082,11 @@
       }).join("");
       return "<section id=\"" + escapeHtml(section.id) + "\"><h2>" + escapeHtml(section.heading) + "</h2>" + body + "</section>";
     }).join("");
-    return "<article class=\"document " + doc.kind + "\" data-kind=\"" + doc.kind + "\" data-pages=\"" + doc.pages + "\"><header class=\"opening\"><p class=\"kicker\">" + escapeHtml(doc.kicker) + "</p><h1>" + escapeHtml(doc.title) + "</h1><p class=\"meta\">" + escapeHtml(doc.meta) + "</p><p class=\"page-count\">" + doc.pages + " pages at the length of this evidence.</p></header>" + sections + "</article>";
+    return "<article class=\"document " + doc.kind + "\" data-kind=\"" + doc.kind + "\" data-pages=\"" + doc.pages + "\"><header class=\"opening\"><p class=\"kicker\">" + escapeHtml(doc.kicker) + "</p><h1>" + escapeHtml(doc.title) + "</h1><p class=\"meta\">" + escapeHtml(doc.meta) + "</p></header>" + sections + "</article>";
+  }
+
+  function documentFile(doc, css) {
+    return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>" + escapeHtml(doc.title || "Audit") + "</title><style>" + String(css || "") + "</style></head><body><main class=\"sheet\">" + documentHtml(doc) + "</main></body></html>";
   }
 
   function exampleHtml(text) {
@@ -1076,6 +1193,8 @@
     checklistFile: checklistFile,
     briefFromSubmission: briefFromSubmission,
     documentHtml: documentHtml,
+    documentFile: documentFile,
+    checklistAnswers: checklistAnswers,
     checklistHtml: checklistHtml,
     briefHtml: briefHtml,
     pricingHtml: pricingHtml,

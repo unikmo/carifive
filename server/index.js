@@ -6,7 +6,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { openStore } = require("./store");
 const { fetchPublic } = require("./fetch");
-const { readPage, factsFromPages, sameOriginLinks } = require("./read-page");
+const { readPage, factsFromPages, sameOriginLinks, sitemapUrls } = require("./read-page");
 const { createCheckoutSession, verifyWebhook } = require("./stripe");
 const { maybeEnrich } = require("./carifive-llm");
 const byot = require("./byot");
@@ -61,26 +61,54 @@ async function openSite(url) {
   const first = await fetchPublic(url, fetchOptions());
   const page = readPage(first.html, first.url);
   const pages = [page];
-  const extras = sameOriginLinks(page, 7);
-  const opened = await Promise.all(extras.map(function (href) {
-    return fetchPublic(href, fetchOptions()).then(function (next) {
-      return readPage(next.html, next.url);
-    }).catch(function () { return null; });
-  }));
-  opened.forEach(function (item) { if (item) pages.push(item); });
-  if (pages.length < 8) {
-    const more = [];
-    pages.slice(1).forEach(function (item) {
-      sameOriginLinks(item, 7).forEach(function (href) {
-        if (pages.every(function (pageItem) { return pageItem.url !== href; }) && more.indexOf(href) === -1) more.push(href);
-      });
+  const wanted = [];
+  function want(href) {
+    if (!href || wanted.indexOf(href) !== -1) return;
+    if (pages.some(function (item) { return item.url === href; })) return;
+    wanted.push(href);
+  }
+  sameOriginLinks(page, 8).forEach(want);
+  try {
+    const sitemap = await fetchPublic(new URL("/sitemap.xml", first.url).toString(), fetchOptions());
+    const indexLocs = [];
+    String(sitemap.html || "").replace(/<sitemap>\s*<loc>\s*([^<]+)\s*<\/loc>/gi, function (_, loc) {
+      indexLocs.push(loc.trim());
+      return "";
     });
-    const second = await Promise.all(more.slice(0, 8 - pages.length).map(function (href) {
+    if (indexLocs.length) {
+      for (let i = 0; i < indexLocs.length && wanted.length < 23; i += 1) {
+        if (!/\.xml$/i.test(indexLocs[i])) continue;
+        try {
+          const child = await fetchPublic(indexLocs[i], fetchOptions());
+          sitemapUrls(child.html, first.url, 24).forEach(want);
+        } catch (error) { /* the homepage links still stand */ }
+      }
+    } else {
+      sitemapUrls(sitemap.html, first.url, 24).forEach(want);
+    }
+  } catch (error) { /* a site without a sitemap is still read from its links */ }
+  (page.links || []).forEach(function (href) {
+    let next;
+    try { next = new URL(href, first.url); } catch (error) { return; }
+    const host = new URL(first.url).hostname.replace(/^www\./, "");
+    if (next.hostname.replace(/^www\./, "") !== host) return;
+    if (next.pathname === "/" || next.pathname === new URL(first.url).pathname) return;
+    if (/\.(pdf|jpg|jpeg|png|gif|svg|webp|zip|css|js)(\?|$)/i.test(next.pathname)) return;
+    next.hash = "";
+    next.search = "";
+    want(next.toString());
+  });
+  const extras = wanted.slice(0, 23);
+  for (let i = 0; i < extras.length; i += 6) {
+    const batch = extras.slice(i, i + 6);
+    const opened = await Promise.all(batch.map(function (href) {
       return fetchPublic(href, fetchOptions()).then(function (next) {
         return readPage(next.html, next.url);
       }).catch(function () { return null; });
     }));
-    second.forEach(function (item) { if (item && pages.length < 8) pages.push(item); });
+    opened.forEach(function (item) {
+      if (item && pages.length < 24 && pages.every(function (pageItem) { return pageItem.url !== item.url; })) pages.push(item);
+    });
   }
   return {
     pages: pages.map(function (item) {
@@ -94,6 +122,8 @@ async function openSite(url) {
         lang: item.lang || "",
         headings: item.headings || [],
         paragraphs: item.paragraphs || [],
+        points: item.points || [],
+        sentences: item.sentences || [],
         links: item.links || [],
         linkText: item.linkText || [],
         nav: item.nav || "",

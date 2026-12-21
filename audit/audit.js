@@ -30,14 +30,19 @@
       + "<a class=\"button\" href=\"/checklist/?id=" + encodeURIComponent(state.id || "") + "\">Step 2: Checklist</a>"
       + "</div>"
       + "<details class=\"noprint\"><summary>Detailed audit</summary>" + CariFive.documentHtml(audit.detailed) + "</details>";
+    function downloadDocument(name, doc) {
+      fetch("/journey/document.css").then(function (response) { return response.text(); }).then(function (css) {
+        download(name, "text/html", CariFive.documentFile(doc, css));
+      });
+    }
     document.querySelector("#download-summary").addEventListener("click", function () {
-      download("summary.html", "text/html", "<!doctype html><meta charset=\"utf-8\"><title>Summary</title>" + CariFive.documentHtml(audit.summary));
+      downloadDocument("summary.html", audit.summary);
     });
     document.querySelector("#download-detailed").addEventListener("click", function () {
-      download("detailed-audit.html", "text/html", "<!doctype html><meta charset=\"utf-8\"><title>Detailed audit</title>" + CariFive.documentHtml(audit.detailed));
+      downloadDocument("detailed-audit.html", audit.detailed);
     });
     document.querySelector("#download-checklist").addEventListener("click", function () {
-      download("checklist.json", "application/json", CariFive.checklistFile(audit, { goals: "", geography: "", corrections: {} }));
+      download("checklist.json", "application/json", CariFive.checklistFile(audit, CariFive.checklistAnswers(audit)));
     });
   }
 

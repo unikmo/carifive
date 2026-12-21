@@ -204,7 +204,7 @@ function renderFile(record, kind, format) {
   if (kind === "brief" && !record.brief) return { status: 404, error: "The growth brief is not ready yet." };
   if (format === "json") {
     const body = kind === "checklist"
-      ? CariFive.checklistFile(record.audit, { goals: "", geography: record.audit.geography && record.audit.geography.label || "", corrections: {} })
+      ? CariFive.checklistFile(record.audit, CariFive.checklistAnswers(record.audit))
       : JSON.stringify(kind === "summary" ? record.audit.summary : kind === "detailed" ? record.audit.detailed : record.brief, null, 2);
     return { status: 200, type: "application/json; charset=utf-8", filename: kind + ".json", body: body };
   }
@@ -213,9 +213,12 @@ function renderFile(record, kind, format) {
     const text = kind === "summary" ? record.audit.summary.sections.map(function (section) { return "# " + section.heading + "\n\n" + section.paragraphs.join("\n\n"); }).join("\n\n") : kind === "detailed" ? record.audit.detailed.sections.map(function (section) { return "# " + section.heading + "\n\n" + section.paragraphs.join("\n\n"); }).join("\n\n") : "# Growth brief\n\n" + source;
     return { status: 200, type: "text/markdown; charset=utf-8", filename: kind + ".md", body: text };
   }
+  const css = fs.readFileSync(path.join(__dirname, "..", "journey", "document.css"), "utf8");
   const html = kind === "checklist"
-    ? "<!doctype html><html><head><meta charset=\"utf-8\"><link rel=\"stylesheet\" href=\"/journey/document.css\"></head><body><main class=\"sheet\">" + CariFive.checklistHtml(CariFive.checklistFromAudit(record.audit)) + "</main></body></html>"
-    : "<!doctype html><html><head><meta charset=\"utf-8\"><link rel=\"stylesheet\" href=\"/journey/document.css\"></head><body><main class=\"sheet\">" + (kind === "brief" ? CariFive.briefHtml(record.brief) : CariFive.documentHtml(kind === "summary" ? record.audit.summary : record.audit.detailed)) + "</main></body></html>";
+    ? "<!doctype html><html><head><meta charset=\"utf-8\"><style>" + css + "</style></head><body><main class=\"sheet\">" + CariFive.checklistHtml(CariFive.checklistFromAudit(record.audit)) + "</main></body></html>"
+    : kind === "brief"
+      ? "<!doctype html><html><head><meta charset=\"utf-8\"><style>" + css + "</style></head><body><main class=\"sheet\">" + CariFive.briefHtml(record.brief) + "</main></body></html>"
+      : CariFive.documentFile(kind === "summary" ? record.audit.summary : record.audit.detailed, css);
   if (format === "pdf") {
     const pdf = htmlToPdf(html);
     if (!pdf) return { status: 503, error: "A PDF is not available on this server. Use the page link instead." };

@@ -1,15 +1,28 @@
 "use strict";
 
+function decodeEntities(value) {
+  let text = String(value || "");
+  for (let i = 0; i < 3; i += 1) {
+    const next = text
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&amp;/gi, "&")
+      .replace(/&quot;/gi, "\"")
+      .replace(/&#39;|&apos;/gi, "'")
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/&#(\d+);/g, function (_, code) { return String.fromCharCode(Number(code)); })
+      .replace(/&#x([0-9a-f]+);/gi, function (_, code) { return String.fromCharCode(parseInt(code, 16)); });
+    if (next === text) break;
+    text = next;
+  }
+  return text;
+}
+
 function strip(value) {
-  return String(value || "")
+  return decodeEntities(String(value || "")
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&quot;/g, "\"")
-    .replace(/&#39;/g, "'")
-    .replace(/&#(\d+);/g, function (_, code) { return String.fromCharCode(Number(code)); })
+    .replace(/<[^>]+>/g, " "))
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -36,7 +49,10 @@ function readPage(html, pageUrl) {
   const title = strip((source.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "");
   const description = metaContent(source, "description");
   const headings = Array.from(source.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/gi)).map(function (match) { return strip(match[1]); }).filter(Boolean).slice(0, 24);
-  const paragraphs = Array.from(source.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)).map(function (match) { return strip(match[1]); }).filter(function (line) { return line.length > 40; }).slice(0, 24);
+  const paragraphs = Array.from(source.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)).map(function (match) { return strip(match[1]); }).filter(function (line) { return line.length > 40; }).slice(0, 40);
+  const points = Array.from(source.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)).map(function (match) { return strip(match[1]); }).filter(function (line) { return line.length > 24 && line.length < 400; }).slice(0, 40);
+  const body = strip(source.replace(/<nav\b[\s\S]*?<\/nav>/gi, " ").replace(/<footer\b[\s\S]*?<\/footer>/gi, " "));
+  const sentences = body.split(/(?<=[.!?])\s+/).map(function (line) { return line.trim(); }).filter(function (line) { return line.length > 35; }).slice(0, 30);
   const anchors = Array.from(source.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)).map(function (match) {
     return { href: attr(match[1], "href"), text: strip(match[2]) };
   }).filter(function (link) { return link.href; });
@@ -81,6 +97,8 @@ function readPage(html, pageUrl) {
     lang: lang,
     headings: headings,
     paragraphs: paragraphs,
+    points: points,
+    sentences: sentences,
     links: links,
     linkText: linkText,
     nav: nav,
@@ -160,11 +178,12 @@ function factsFromPages(pages) {
     if (trust.length) add("trust", trust.join(". "), page.url);
     if ((page.social || []).length) add("proof", page.social.slice(0, 4).join(" "), page.url);
     const technical = [];
-    if (page.https) technical.push("HTTPS");
-    if (page.viewport) technical.push("viewport");
-    if (page.canonical) technical.push("canonical " + page.canonical);
-    if (page.lang) technical.push("lang " + page.lang);
-    if (page.schema) technical.push("structured data " + clip(page.schema, 160));
+    if (page.https) technical.push("The page is served over HTTPS");
+    if (page.viewport) technical.push("a mobile viewport is declared");
+    if (page.canonical) technical.push("the canonical address is " + page.canonical);
+    if (page.lang) technical.push("the page language is " + page.lang);
+    const types = String(page.schema || "").match(/"@type"\s*:\s*"([^"]+)"/g) || [];
+    if (types.length) technical.push("structured data names " + types.map(function (row) { return row.replace(/"@type"\s*:\s*"/, "").replace(/"$/, ""); }).filter(function (value, index, list) { return list.indexOf(value) === index; }).slice(0, 6).join(", "));
     if (technical.length) add("technical", technical.join(". "), page.url);
     if ((page.headings || []).length || (page.paragraphs || []).length) {
       add("content-depth", (page.headings || []).slice(0, 6).join("; ") + ". " + (page.paragraphs || []).slice(0, 2).join(" "), page.url);
@@ -209,4 +228,27 @@ function sameOriginLinks(page, limit) {
   return scored.slice(0, limit).map(function (row) { return row.url; });
 }
 
-module.exports = { readPage, factsFromPages, sameOriginLinks, strip };
+function sitemapUrls(xml, baseUrl, limit) {
+  let base;
+  try { base = new URL(baseUrl); } catch (error) { return []; }
+  const found = [];
+  String(xml || "").replace(/<loc>\s*([^<]+)\s*<\/loc>/gi, function (_, loc) {
+    let next;
+    try { next = new URL(decodeEntities(loc.trim()), base); } catch (error) { return ""; }
+    if (next.hostname.replace(/^www\./, "") !== base.hostname.replace(/^www\./, "")) return "";
+    if (/\.(pdf|jpg|jpeg|png|gif|svg|webp|zip|css|js|xml|gz)(\?|$)/i.test(next.pathname)) return "";
+    if (/\/sitemap/i.test(next.pathname)) return "";
+    next.hash = "";
+    const href = next.toString();
+    if (found.indexOf(href) === -1) found.push(href);
+    return "";
+  });
+  found.sort(function (a, b) {
+    return keyScore(new URL(a).pathname) === keyScore(new URL(b).pathname)
+      ? a.length - b.length
+      : keyScore(new URL(b).pathname) - keyScore(new URL(a).pathname);
+  });
+  return found.slice(0, limit || 24);
+}
+
+module.exports = { readPage, factsFromPages, sameOriginLinks, sitemapUrls, strip };

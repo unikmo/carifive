@@ -89,7 +89,7 @@ test("the audit stays on the public record", function () {
   const text = CariFive.auditPlainText(audit);
   assert.deepEqual(CariFive.bannedHits(text), []);
   assert.match(text, /Site snapshot/);
-  assert.match(text, /What the public site shows/);
+  assert.match(text, /What the pages say/);
   assert.match(text, /What is missing or unclear/);
   assert.match(text, /Next step/);
   assert.doesNotMatch(text, /\bE-\d{3}\b/);

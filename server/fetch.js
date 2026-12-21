@@ -76,7 +76,8 @@ async function fetchPublic(value, options) {
     }
     if (!response.ok) throw Object.assign(new Error("http-" + response.status), { code: "http-status", status: response.status });
     const type = (response.headers.get("content-type") || "").toLowerCase();
-    if (type && !/text\/html|text\/plain|application\/xhtml/.test(type)) {
+    const sitemap = /sitemap[^/]*\.xml$/i.test(new URL(url).pathname);
+    if (type && !/text\/html|text\/plain|application\/xhtml/.test(type) && !(sitemap && /xml|text\/plain/.test(type))) {
       throw Object.assign(new Error("unsupported-type"), { code: "unsupported-type" });
     }
     const reader = response.body && response.body.getReader ? response.body.getReader() : null;

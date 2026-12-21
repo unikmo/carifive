@@ -163,7 +163,8 @@ test("the conversation bridge streams, accepts a checklist, and signs downloads"
     const summary = await call(port, "GET", links[0].replace(base, ""));
     assert.equal(summary.status, 200);
     assert.match(summary.headers.get("content-disposition"), /attachment/);
-    assert.match(summary.text, /What the public site shows/);
+    assert.match(summary.text, /Public-evidence summary/);
+    assert.match(summary.text, /<style>/);
     assert.doesNotMatch(summary.text, /\bE-\d{3}\b|\b(?:VERIFIED|SUPPORTED|BLOCKED)\b|\bS-\d+\b|How to read this brief/);
 
     const expired = libre.signFile({ auditId: "missing", kind: "summary", format: "html", exp: Date.now() - 1000 });
