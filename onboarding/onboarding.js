@@ -48,6 +48,9 @@
         confirmation.innerHTML = "<h2>You are on the list</h2><p>" + CariFive.escapeHtml(recordText.business) + " · " + CariFive.escapeHtml(recordText.niche) + "</p><p>" + (plan === "annual" ? "Yearly support, pay 9 months and use 12, " : "Monthly support, ") + CariFive.formatEUR(recordText.amount) + ".</p><p>" + CariFive.escapeHtml(recordText.modelAccess) + " Tokens are not included.</p><p>" + CariFive.escapeHtml(recordText.cancel) + " Card payment is not taken until Stripe is connected. This record is saved here.</p>";
         status.textContent = "Saved. Payment is in demo mode until Stripe keys are set.";
         showModelAccess(record.id);
+        const kitLink = document.createElement("p");
+        kitLink.innerHTML = "<a class=\"button\" href=\"/kit/?id=" + encodeURIComponent(record.id) + "\">Open the monthly marketing kit</a>";
+        confirmation.appendChild(kitLink);
       }).catch(function () {
         status.textContent = "We could not save that. Try again in a moment.";
       });
@@ -64,7 +67,7 @@
   ]).then(function (pair) {
     const record = pair[0];
     if (!record.brief) {
-      slot.innerHTML = "<h1>Read your growth brief first.</h1><p><a class=\"button\" href=\"/consulting-brief/?id=" + encodeURIComponent(id) + "\">Open the brief</a></p>";
+      slot.innerHTML = "<h1>Read your marketing plan first.</h1><p><a class=\"button\" href=\"/consulting-brief/?id=" + encodeURIComponent(id) + "\">Open the plan</a></p>";
       document.querySelector("#onboarding").hidden = true;
       return;
     }
