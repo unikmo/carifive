@@ -7,7 +7,7 @@
       main.innerHTML = "<h1>Start with the reading.</h1><p><a class=\"button\" href=\"/intake/\">Start</a></p>";
       return;
     }
-    const model = CariFive.checklistFromAudit(state.audit);
+    const model = (state.audit && state.audit.checklist) || CariFive.checklistFromAudit(state.audit);
     main.innerHTML = "<h1>Correct the reading. Write what you want.</h1>" + CariFive.checklistHtml(model) + "<p id=\"check-status\" class=\"status\" role=\"status\"></p><div class=\"actions\"><button class=\"button\" type=\"button\" id=\"submit-checklist\">Send checklist</button><button class=\"button quiet\" type=\"button\" id=\"download-checklist\">Download a copy</button><label class=\"button quiet\">Upload a completed copy<input id=\"upload-checklist\" type=\"file\" accept=\"application/json,.json\" hidden></label></div>";
     const status = document.querySelector("#check-status");
     const saved = state.submission && state.submission.answers;

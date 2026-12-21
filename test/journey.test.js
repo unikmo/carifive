@@ -73,14 +73,14 @@ test("a website identifies the add-on, otherwise the checklist does", function (
   });
   assert.equal(fromPages.error, undefined);
   assert.equal(fromPages.audit.niche.slug, "general");
-  assert.match(CariFive.auditPlainText(fromPages.audit), /CariFive does not support this add-on yet/);
+  assert.match(CariFive.auditPlainText(fromPages.audit), /does not yet cover this kind of business/);
   const boiler = CariFive.createAudit({
     catalogue: catalogue,
     url: "https://planethike.org",
     retrieved: { pages: [{ title: "Boiler service", description: "Gas boiler repair.", headings: ["Boilers"], paragraphs: ["We repair boilers."], links: [], schema: "" }], facts: [] }
   });
   assert.equal(boiler.audit.niche.slug, "hvac");
-  assert.doesNotMatch(CariFive.auditPlainText(boiler.audit), /does not support this add-on/);
+  assert.doesNotMatch(CariFive.auditPlainText(boiler.audit), /does not yet cover this kind of business/);
   assert.equal(CariFive.createAudit({ catalogue: catalogue, url: "javascript:alert(1)" }).error, "bad-url");
 });
 
@@ -89,7 +89,7 @@ test("the audit stays on the public record", function () {
   const text = CariFive.auditPlainText(audit);
   assert.deepEqual(CariFive.bannedHits(text), []);
   assert.match(text, /Site snapshot/);
-  assert.match(text, /What the pages say/);
+  assert.match(text, /What a visitor can read/);
   assert.match(text, /What is missing or unclear/);
   assert.match(text, /Next step/);
   assert.doesNotMatch(text, /\bE-\d{3}\b/);
@@ -162,8 +162,10 @@ test("the consulting brief comes after goals and can support or challenge them",
   assert.ok(challenged.supports.length > 0);
   assert.ok(challenged.challenges.some(function (line) { return /Spain/.test(line) && /Germany/.test(line); }));
   const html = CariFive.briefHtml(challenged);
-  assert.match(html, /Where the public record supports the goal/);
-  assert.match(html, /Where the public record challenges the goal/);
+  assert.match(html, /Where the plan supports your goal/);
+  assert.match(html, /Where the plan challenges your goal/);
+  assert.match(html, /How to win those customers/);
+  assert.match(challenged.unusual, /letting agents|autumn|boiler/i);
   assert.equal(CariFive.bannedHits(html).some(function (rule) { return /HOLD|REFACTOR|NOT READY/.test(rule); }), false);
   const germany = CariFive.submitChecklist(audit, {
     goals: "We want more maintenance visits in the towns we already cover.",
@@ -188,11 +190,40 @@ test("an uploaded checklist submits the journey", function () {
   assert.equal(CariFive.parseChecklistUpload("{", audit).error, "bad-file");
 });
 
+test("the marketing kit drafts every core job and keeps actions unapproved", function () {
+  const audit = auditFor({ noWebsite: true, addonSlug: "physician-practices" });
+  const submitted = CariFive.submitChecklist(audit, {
+    goals: "We want 20 new patients and more revenue this quarter.",
+    geography: "Leipzig",
+    businessName: "Mitte Practice"
+  }, "form");
+  const plan = CariFive.briefFromSubmission(audit, submitted.submission).brief;
+  assert.match(plan.how.join(" "), /first message/);
+  assert.match(plan.how.join(" "), /review/);
+  assert.match(plan.unusual, /employers/);
+  const kit = CariFive.kitFrom(audit, submitted.submission, plan, {});
+  ["social", "outreach", "followup", "community", "email", "reviews", "pages", "stories", "month", "voice"].forEach(function (kind) {
+    assert.ok(kit.drafts.some(function (item) { return item.kind === kind; }), kind);
+  });
+  assert.equal(kit.paidAllowed, false);
+  assert.equal(kit.drafts.every(function (item) { return item.status === "draft"; }), true);
+  assert.equal(CariFive.approveDraft(kit, "paid-1", "approve").error, "missing-draft");
+  const allowed = CariFive.kitFrom(audit, submitted.submission, plan, { paidAllowed: true });
+  const approved = CariFive.approveDraft(allowed, "paid-1", "approve");
+  assert.equal(approved.kit.drafts.find(function (item) { return item.id === "paid-1"; }).status, "approved");
+  const html = CariFive.kitHtml(kit);
+  assert.match(html, /Draft/);
+  assert.doesNotMatch(html, /\b(?:Scout|Maya|Leo|Sage|Pete|Finn|Ada|Nova)\b/);
+  assert.doesNotMatch(html, /\bE-\d{3}\b|\b(?:VERIFIED|SUPPORTED|BLOCKED)\b/);
+});
+
 test("onboarding sits after pricing and the homepage opens the audit", function () {
   const onboarding = fs.readFileSync(path.join(root, "onboarding/index.html"), "utf8");
   assert.ok(onboarding.indexOf('id="pricing-slot"') < onboarding.indexOf('id="onboarding"'));
   assert.match(onboarding, /Your details/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/intake\/"/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Win the next customer/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, "index.html"), "utf8"), /empty hygiene hour|quiet Tuesday|stay already sold|public pages already say/);
   assert.match(fs.readFileSync(path.join(root, "intake/index.html"), "utf8"), /no website/i);
   const product = [
     "journey/engine.js",
@@ -202,6 +233,7 @@ test("onboarding sits after pricing and the homepage opens the audit", function 
     "checklist/index.html",
     "consulting-brief/index.html",
     "onboarding/index.html",
+    "kit/index.html",
     "find-your-business/index.html"
   ];
   product.forEach(function (file) {

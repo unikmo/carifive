@@ -8,10 +8,11 @@ const { openStore } = require("./store");
 const { fetchPublic } = require("./fetch");
 const { readPage, factsFromPages, sameOriginLinks, sitemapUrls } = require("./read-page");
 const { createCheckoutSession, verifyWebhook } = require("./stripe");
-const { maybeEnrich } = require("./carifive-llm");
+const { maybeEnrich, writeAuditDocuments } = require("./carifive-llm");
 const byot = require("./byot");
 const libre = require("./librechat");
 const CariFive = require("../journey/engine.js");
+const Marketing = require("../journey/marketing.js");
 
 const root = path.join(__dirname, "..");
 const catalogue = JSON.parse(fs.readFileSync(path.join(root, "catalogue.json"), "utf8"));
@@ -173,23 +174,40 @@ async function createAudit(store, body) {
     brief: null,
     onboarding: null
   };
-  record.houseSynthesis = await maybeEnrich("audit", CariFive.auditPlainText(result.audit));
+  const written = await writeAuditDocuments(result.audit);
+  if (written) {
+    result.audit.summary = Object.assign({}, result.audit.summary, written.summary, { kind: "summary" });
+    result.audit.detailed = Object.assign({}, result.audit.detailed, written.detailed, { kind: "detailed" });
+    const summaryMeasure = CariFive.measure(result.audit.summary);
+    const detailedMeasure = CariFive.measure(result.audit.detailed);
+    result.audit.summary.words = summaryMeasure.words;
+    result.audit.summary.pages = summaryMeasure.pages;
+    result.audit.detailed.words = detailedMeasure.words;
+    result.audit.detailed.pages = detailedMeasure.pages;
+    result.audit.pageCount = { summary: summaryMeasure.pages, detailed: detailedMeasure.pages };
+  }
+  record.houseSynthesis = written ? "written" : await maybeEnrich("audit", CariFive.auditPlainText(result.audit));
   store.save("audit", id, record);
   store.save("audit-alias", result.audit.id, { serverId: id });
-  return { status: 201, body: { id: id, fetchError: fetchError, audit: result.audit, houseSynthesis: record.houseSynthesis } };
+  return { status: 201, body: { id: id, fetchError: fetchError, audit: CariFive.clientAudit(result.audit), houseSynthesis: record.houseSynthesis } };
 }
 
 function publicRecord(record) {
   return {
     id: record.id,
     fetchError: record.fetchError || "",
-    audit: record.audit,
+    audit: CariFive.clientAudit(record.audit),
     checklist: record.checklist,
     brief: record.brief,
     onboarding: record.onboarding,
+    kit: record.kit || null,
     houseSynthesis: record.houseSynthesis || null,
     briefSynthesis: record.briefSynthesis || null
   };
+}
+
+function kitReady(record) {
+  return !!(record && record.onboarding);
 }
 
 function contentType(file) {
@@ -367,7 +385,7 @@ function createApp(options) {
         const built = CariFive.briefFromSubmission(record.audit, record.checklist);
         if (built.error) { send(res, 400, built); return; }
         record.brief = built.brief;
-        record.briefSynthesis = await maybeEnrich("brief", built.brief.goals + "\n" + built.brief.supports.join("\n") + "\n" + built.brief.challenges.join("\n"));
+        record.briefSynthesis = await maybeEnrich("brief", built.brief.goals + "\n" + (built.brief.how || []).join("\n") + "\n" + built.brief.supports.join("\n") + "\n" + built.brief.challenges.join("\n"));
         store.save("audit", record.id, record);
         store.save("brief", record.id, built.brief, record.id);
         send(res, 200, { brief: built.brief });
@@ -501,6 +519,81 @@ function createApp(options) {
           "cache-control": "no-store"
         });
         res.end(file.body);
+        return;
+      }
+      const kitMatch = url.pathname.match(/^\/api\/audits\/([A-Za-z0-9_-]+)\/kit$/);
+      if (kitMatch && (req.method === "GET" || req.method === "POST")) {
+        const record = store.load("audit", kitMatch[1]);
+        if (!record) { send(res, 404, { error: "not-found" }); return; }
+        if (!kitReady(record)) { send(res, 400, { error: "onboarding-required", message: "Save your details and start the monthly kit first." }); return; }
+        if (req.method === "POST" || !record.kit) {
+          const body = req.method === "POST" ? await readJson(req, 20000) : {};
+          if (!record.kit) {
+            record.kit = Marketing.kitFrom(record.audit, record.checklist, record.brief, {
+              paidAllowed: !!body.paidAllowed,
+              voice: body.voice || "",
+              metrics: body.metrics
+            });
+          }
+          if (body.voice) {
+            record.kit.voice = String(body.voice).slice(0, 800);
+            record.kit.drafts = record.kit.drafts.map(function (item) {
+              if (item.id === "voice-1") item.body = record.kit.voice;
+              return item;
+            });
+          }
+          store.save("audit", record.id, record);
+        }
+        send(res, 200, { kit: record.kit });
+        return;
+      }
+      const kitPaid = url.pathname.match(/^\/api\/audits\/([A-Za-z0-9_-]+)\/kit\/paid$/);
+      if (req.method === "POST" && kitPaid) {
+        const record = store.load("audit", kitPaid[1]);
+        if (!record || !kitReady(record)) { send(res, 400, { error: "onboarding-required" }); return; }
+        const body = await readJson(req, 10000);
+        record.kit = Marketing.kitFrom(record.audit, record.checklist, record.brief, {
+          paidAllowed: !!body.allowed,
+          voice: record.kit && record.kit.voice,
+          metrics: record.kit && record.kit.metrics
+        });
+        store.save("audit", record.id, record);
+        send(res, 200, { kit: record.kit });
+        return;
+      }
+      const kitDraft = url.pathname.match(/^\/api\/audits\/([A-Za-z0-9_-]+)\/kit\/drafts\/([A-Za-z0-9_-]+)$/);
+      if (req.method === "POST" && kitDraft) {
+        const record = store.load("audit", kitDraft[1]);
+        if (!record || !record.kit) { send(res, 400, { error: "kit-required" }); return; }
+        const body = await readJson(req, 10000);
+        const decided = Marketing.approveDraft(record.kit, kitDraft[2], body.decision === "hold" ? "hold" : "approve");
+        if (decided.error) { send(res, 400, decided); return; }
+        record.kit = decided.kit;
+        store.save("audit", record.id, record);
+        send(res, 200, { kit: record.kit, published: false, sent: false, spendChanged: false });
+        return;
+      }
+      const kitMetrics = url.pathname.match(/^\/api\/audits\/([A-Za-z0-9_-]+)\/kit\/metrics$/);
+      if (req.method === "POST" && kitMetrics) {
+        const record = store.load("audit", kitMetrics[1]);
+        if (!record || !kitReady(record)) { send(res, 400, { error: "onboarding-required" }); return; }
+        const body = await readJson(req, 10000);
+        if (!record.kit) record.kit = Marketing.kitFrom(record.audit, record.checklist, record.brief, {});
+        record.kit.metrics = {
+          newCustomers: String(body.newCustomers || "").slice(0, 40),
+          revenue: String(body.revenue || "").slice(0, 40),
+          adSpend: String(body.adSpend || "").slice(0, 40),
+          adResults: String(body.adResults || "").slice(0, 400)
+        };
+        const customers = record.kit.metrics.newCustomers || "not entered yet";
+        const revenue = record.kit.metrics.revenue || "not entered yet";
+        record.kit.drafts = record.kit.drafts.map(function (item) {
+          if (item.id === "month-1") item.body = "This month: " + customers + " new customers, revenue " + revenue + ". Ad spend " + (record.kit.metrics.adSpend || "not entered") + ". " + (record.kit.metrics.adResults || "Add ad results when you have them.") + " Upgrade advice follows these figures. Any spend change stays a draft until you approve it.";
+          if (item.id === "ads-1" && record.kit.paidAllowed) item.body = "Current ad figures: spend " + (record.kit.metrics.adSpend || "not entered") + ". Results: " + (record.kit.metrics.adResults || "not entered") + ". If the figures are thin, the next draft can narrow the audience or the offer. Spend stays unchanged until you approve a change.";
+          return item;
+        });
+        store.save("audit", record.id, record);
+        send(res, 200, { kit: record.kit });
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/byot") {

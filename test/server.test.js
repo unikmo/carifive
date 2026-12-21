@@ -85,14 +85,16 @@ test("live reading, checklist upload, brief, chat, and demo checkout", async fun
     assert.equal(created.json.fetchError, "");
     assert.equal(created.json.audit.niche.slug, "hvac");
     const text = JSON.stringify(created.json.audit);
-    assert.match(text, /Leipzig Heat/);
     assert.match(JSON.stringify(created.json.audit.summary), /Leipzig Heat|Boiler service/);
     const shown = CariFive.auditPlainText(created.json.audit) + CariFive.documentHtml(created.json.audit.summary);
     assert.doesNotMatch(shown, /\bE-\d{3}\b|\b(?:VERIFIED|SUPPORTED|BLOCKED)\b|\bS-\d+\b|How to read this brief|Which website address was supplied/);
+    assert.equal(created.json.audit.items, undefined);
     const id = created.json.id;
 
     const again = await request(port, "GET", "/api/audits/" + id);
     assert.equal(again.json.audit.niche.addon, "HVAC");
+    assert.equal(again.json.audit.items, undefined);
+    assert.doesNotMatch(JSON.stringify(again.json.audit), /\bE-\d{3}\b|\b(?:VERIFIED|SUPPORTED|BLOCKED)\b/);
 
     const checklist = await request(port, "POST", "/api/audits/" + id + "/checklist", {
       answers: { goals: "More service visits in Leipzig.", geography: "Leipzig, Germany", businessName: "Leipzig Heat", corrections: {} }
@@ -100,8 +102,7 @@ test("live reading, checklist upload, brief, chat, and demo checkout", async fun
     assert.equal(checklist.status, 200, JSON.stringify(checklist.json));
     assert.equal(checklist.json.checklist.answers.goals, "More service visits in Leipzig.");
 
-    const verified = created.json.audit.items.find(function (item) { return item.status === "VERIFIED"; });
-    const file = JSON.stringify({ kind: "carifive-checklist", version: 1, auditId: created.json.audit.id, answers: { goals: "Fewer wasted call-outs.", geography: "Leipzig, Germany", corrections: { [verified.id]: "The page does not say this." } } });
+    const file = JSON.stringify({ kind: "carifive-checklist", version: 1, auditId: created.json.audit.id, answers: { goals: "Fewer wasted call-outs.", geography: "Leipzig, Germany", corrections: { "business-name": "The page does not say this." } } });
     const boundary = "----carifive";
     const multipart = Buffer.from("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"checklist.json\"\r\n\r\n" + file + "\r\n--" + boundary + "--\r\n");
     const uploaded = await request(port, "POST", "/api/audits/" + id + "/checklist", multipart, { "content-type": "multipart/form-data; boundary=" + boundary });
@@ -112,7 +113,9 @@ test("live reading, checklist upload, brief, chat, and demo checkout", async fun
     assert.equal(brief.status, 200);
     assert.match(brief.json.brief.goals, /wasted call-outs/);
     assert.ok(brief.json.brief.supports.length > 0);
-    assert.ok(brief.json.brief.challenges.some(function (line) { return line.indexOf(verified.id) !== -1; }));
+    assert.ok(brief.json.brief.how.length > 0);
+    assert.match(brief.json.brief.title, /Marketing plan/);
+    assert.ok(brief.json.brief.challenges.some(function (line) { return /does not say this/.test(line); }));
 
     const early = await request(port, "POST", "/api/checkout", { auditId: "missing", plan: "monthly", origin: "http://127.0.0.1:" + port });
     assert.equal(early.status, 400);
@@ -123,6 +126,24 @@ test("live reading, checklist upload, brief, chat, and demo checkout", async fun
     const onboard = await request(port, "POST", "/api/onboarding", { auditId: id, contact: "Ada Klein", email: "ada@example.de", business: "Leipzig Heat", plan: "annual" });
     assert.equal(onboard.json.onboarding.amount, 1611);
     assert.equal(onboard.json.onboarding.tokensIncluded, false);
+    const kit = await request(port, "POST", "/api/audits/" + id + "/kit", {});
+    assert.equal(kit.status, 200, JSON.stringify(kit.json));
+    assert.ok(kit.json.kit.drafts.some(function (item) { return item.kind === "social" && item.status === "draft"; }));
+    assert.ok(kit.json.kit.drafts.some(function (item) { return item.kind === "outreach"; }));
+    assert.ok(kit.json.kit.drafts.some(function (item) { return item.kind === "email"; }));
+    assert.ok(kit.json.kit.drafts.some(function (item) { return item.kind === "reviews"; }));
+    assert.ok(kit.json.kit.drafts.some(function (item) { return item.kind === "pages"; }));
+    assert.ok(kit.json.kit.drafts.some(function (item) { return item.kind === "stories"; }));
+    assert.ok(kit.json.kit.drafts.some(function (item) { return item.kind === "month"; }));
+    assert.equal(kit.json.kit.paidAllowed, false);
+    assert.equal(kit.json.kit.drafts.some(function (item) { return item.kind === "paid"; }), false);
+    const blockedSpend = await request(port, "POST", "/api/audits/" + id + "/kit/drafts/paid-1", { decision: "approve" });
+    assert.equal(blockedSpend.status, 400);
+    const allowed = await request(port, "POST", "/api/audits/" + id + "/kit/paid", { allowed: true });
+    assert.equal(allowed.json.kit.paidAllowed, true);
+    const approved = await request(port, "POST", "/api/audits/" + id + "/kit/drafts/social-2", { decision: "approve" });
+    assert.equal(approved.json.published, false);
+    assert.equal(approved.json.kit.drafts.find(function (item) { return item.id === "social-2"; }).status, "approved");
 
     const config = await request(port, "GET", "/api/config");
     assert.match(config.json.libreChatUrl, /\/chat\//);
@@ -191,7 +212,7 @@ test("a website without a niche word still starts, and intake asks one question 
     assert.match(planet, /PlanetHike|Chaos Walk/);
     assert.match(planet, /planethike\.org\/imprint|planethike\.org\/contact/);
     assert.match(created.json.audit.niche.addon, /Walking event site/);
-    assert.match(planet, /CariFive does not support this add-on yet/);
+    assert.match(planet, /does not yet cover this kind of business/);
     assert.doesNotMatch(planet, /\bE-\d{3}\b|\b(?:VERIFIED|SUPPORTED|BLOCKED)\b|\bS-\d+\b|Which website address was supplied|How to read this brief|General business/);
     assert.match(CariFive.documentHtml(created.json.audit.summary), /<a href="https:\/\/planethike\.org/);
     const checklist = CariFive.checklistFromAudit(created.json.audit);
@@ -239,7 +260,7 @@ test("a news site is read from its own pages, not from audit boilerplate", async
     assert.match(text, /Nachrichten, aktuelle Schlagzeilen und Videos/);
     assert.match(text, /Schlagzeilen/);
     assert.match(text, /Impressum/);
-    assert.match(text, /CariFive does not support this add-on yet/);
+    assert.match(text, /does not yet cover this kind of business/);
     assert.match(text, /impressum/);
     assert.doesNotMatch(text, /\bE-\d{3}\b|\b(?:VERIFIED|SUPPORTED|BLOCKED)\b|\bS-\d+\b/);
     assert.doesNotMatch(text, /How to read this brief/);
@@ -265,11 +286,11 @@ test("tisonik is read as cruise software from its sitemap pages", async function
     const text = CariFive.auditPlainText(audit);
     assert.match(audit.niche.addon, /cruise/i);
     assert.doesNotMatch(audit.niche.addon, /Hotels & Accommodation/);
-    assert.match(text, /does not support this add-on yet/);
+    assert.match(text, /does not yet cover this kind of business/);
     assert.match(text, /passenger-experience/);
     assert.match(text, /face-and-name-badge/);
     assert.match(text, /PlanetHike OÜ|PlanetHike/);
-    assert.doesNotMatch(text, /@context|@graph|&amp;|do not state hours|pages at the length/);
+    assert.doesNotMatch(text, /@context|@graph|&amp;|do not state hours|pages at the length|do not state a price/);
     assert.doesNotMatch(text, /\bE-\d{3}\b|\b(?:VERIFIED|SUPPORTED|BLOCKED)\b|\bS-\d+\b/);
     assert.equal(audit.summary.title, "Public-evidence summary");
     assert.notEqual(audit.summary.title, audit.summary.sections[1].heading);
@@ -301,7 +322,7 @@ test("a niche price override is what onboarding records", async function () {
     const created = await request(port, "POST", "/api/audits", { noWebsite: true, businessType: "dentistry" });
     assert.equal(created.status, 201);
     const id = created.json.id;
-    assert.equal(created.json.audit.items.some(function (item) { return item.status === "VERIFIED"; }), false);
+    assert.equal(created.json.audit.pagesOpened, false);
     await request(port, "POST", "/api/audits/" + id + "/checklist", { answers: { goals: "Clearer first visits.", geography: "Hamburg", businessName: "Harbour Dental" } });
     const ready = await request(port, "POST", "/api/audits/" + id + "/brief");
     assert.equal(ready.status, 200);
@@ -318,7 +339,7 @@ test("a niche price override is what onboarding records", async function () {
     assert.equal(missed.status, 201);
     assert.equal(missed.json.audit.niche.slug, "hvac");
     assert.ok(missed.json.fetchError);
-    assert.ok(missed.json.audit.items.some(function (item) { return item.topic === "services-listed" && item.status === "BLOCKED"; }));
+    assert.equal(missed.json.audit.pagesOpened, false);
   } finally {
     await close(app);
     fs.rmSync(dataDir, { recursive: true, force: true });

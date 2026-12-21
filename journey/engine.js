@@ -5,6 +5,11 @@
   if (typeof module === "object" && module.exports) module.exports = api;
   if (root) root.CariFive = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  const Marketing = (function () {
+    try { return require("./marketing.js"); } catch (error) {
+      return (typeof globalThis !== "undefined" && globalThis.CariFiveMarketing) || null;
+    }
+  })();
   const STATUSES = ["VERIFIED", "SUPPORTED", "BLOCKED"];
   // Page bands measured from Chrome headless print of journey/document.css on A4.
   // The standard public-evidence audit sits at 5 and 15. A longer record steps up.
@@ -563,7 +568,7 @@
     if (stated) lines.push("The public description says: “" + quote(stated) + "”");
     if (lang) lines.push("Language or region: " + lang + ".");
     if (pack.niche && pack.niche.slug === "general") {
-      lines.push("CariFive does not support this add-on yet. The public-evidence audit of this website is still completed below.");
+      lines.push("CariFive does not yet cover this kind of business as a named specialism. The public reading of this website is still completed below.");
     }
     if (pages.length) lines.push("Pages reviewed: " + pages.map(function (item) { return plain(item.title || "Public page"); }).join("; ") + ".");
     else if (pack.url) lines.push("The public pages could not be opened, so this reading has no page quotes.");
@@ -621,18 +626,45 @@
     return lines;
   }
 
+  function pageBlob(pack) {
+    return pagesOf(pack).map(function (page) {
+      return [page.title, page.description, page.ogDescription, (page.headings || []).join(" "), (page.paragraphs || []).join(" "), (page.points || []).join(" "), (page.sentences || []).join(" ")].join(" ");
+    }).join(" ");
+  }
+
+  function statedPrice(pack) {
+    return /(?:€|eur|\$|£)\s?\d|\d+\s?(?:€|eur|euro)|(?:from|ab|price|preis|pricing)\s+(?:€|eur|\$|£)?\s?\d/i.test(pageBlob(pack));
+  }
+
   function showLines(pack, detailed) {
     const pages = pagesOf(pack);
     const lines = [];
+    const page = pages[0] || {};
+    const name = plain(page.ogTitle || page.title || "");
+    if (name) lines.push("A visitor first meets “" + quote(name) + "” on " + (page.url || pack.url || "the public site") + ".");
     const offering = factOf(pack, "services-listed") || factOf(pack, "business-name");
-    if (offering) lines.push("The site states its offering as " + offering.replace(/\s+https?:\/\/\S+$/, "") + ".");
+    if (offering) lines.push("The opened pages describe the offer as " + offering.replace(/\s+https?:\/\/\S+$/, "") + ".");
+    const audience = factOf(pack, "audience");
+    if (audience) lines.push("The pages say who the site is for: " + audience.replace(/\s+https?:\/\/\S+$/, "") + ".");
     const nav = factOf(pack, "navigation");
-    if (nav) lines.push("The published navigation is " + nav.replace(/\s+https?:\/\/\S+$/, "") + ".");
+    if (nav) lines.push("The published path through the site is " + nav.replace(/\s+https?:\/\/\S+$/, "") + ".");
+    const cta = factOf(pack, "conversion");
+    if (cta) lines.push("A visitor is invited to act through: " + cta.replace(/\s+https?:\/\/\S+$/, "") + ".");
+    if (statedPrice(pack)) lines.push("A price or priced offer appears in the opened page text.");
     technicalLines(pack).forEach(function (line) { lines.push(line); });
-    pages.forEach(function (page) {
-      pageAccount(page, detailed).forEach(function (line) { lines.push(line); });
+    pages.slice(0, detailed ? pages.length : Math.min(pages.length, 6)).forEach(function (item) {
+      const title = plain(item.title || "Public page");
+      const description = plain(item.description || item.ogDescription || "");
+      lines.push(title + " is published at " + item.url + ".");
+      if (description) lines.push("That page describes itself as: “" + quote(description) + "”");
+      if (detailed) {
+        const headings = (item.headings || []).map(plain).filter(function (line) { return line && line !== title; }).slice(0, 8);
+        if (headings.length) lines.push("Headings a reader sees on that page: " + headings.join("; ") + ".");
+        const spoken = (item.paragraphs || []).map(plain).filter(Boolean).slice(0, 4);
+        if (spoken.length) lines.push("The page tells a visitor: “" + spoken.join(" ") + "”");
+      }
     });
-    if (!lines.length) lines.push(pack.url ? "No public page text was available to quote." : "No website was supplied, so there is no public page text to quote.");
+    if (!lines.length) lines.push(pack.url ? "No public page text was available to read." : "No website was supplied, so there is no public page text to read.");
     return lines;
   }
 
@@ -658,11 +690,12 @@
       gaps.push(["hours", "The reviewed pages do not state opening hours."]);
       gaps.push(["commercial-terms", "The reviewed pages do not state a price or booking term."]);
       gaps.push(["service-area", "The reviewed pages do not name a service area."]);
-    } else if (/\b(pilot|pricing|price|book|buy|subscribe)\b/i.test(pages.map(function (entry) { return [entry.title, entry.description, (entry.points || []).join(" ")].join(" "); }).join(" "))) {
-      gaps.push(["commercial-terms", "The reviewed pages invite a pilot or enquiry, and they do not state a price."]);
+    } else if (!statedPrice(pack) && /\b(pilot|pricing|price|book|buy|subscribe|demo)\b/i.test(pageBlob(pack))) {
+      gaps.push(["commercial-terms", "The reviewed pages invite an enquiry, and the opened text does not state a price."]);
     }
     if (pages.length) {
       gaps.forEach(function (row) {
+        if (row[0] === "commercial-terms" && statedPrice(pack)) return;
         const item = pack.items.find(function (entry) { return entry.topic === row[0]; });
         if (item && item.status !== "VERIFIED") lines.push(row[1]);
       });
@@ -686,7 +719,7 @@
     model.corrections.forEach(function (row) { corrections[row.label] = plain(String(row.value).replace(/\s+https?:\/\/\S+$/, "")); });
     const nameItem = (audit.items || []).find(function (item) { return item.topic === "business-name" && item.status === "VERIFIED"; });
     return {
-      businessName: nameItem ? plain(String(nameItem.observation).replace(/^“|”\s+https?:\/\/\S+$/g, "")) : "",
+      businessName: audit.prefillName || (nameItem ? plain(String(nameItem.observation).replace(/^“|”\s+https?:\/\/\S+$/g, "")) : ""),
       website: audit.url || "",
       niche: audit.niche ? audit.niche.addon : "",
       geography: audit.geography && audit.geography.label ? audit.geography.label : "",
@@ -714,11 +747,11 @@
       if (doc.words < low) {
         let added = false;
         pages.forEach(function (page) {
-          const sentence = (page.sentences || []).find(function (line) {
+          const sentence = (page.sentences || []).concat(page.paragraphs || []).find(function (line) {
             return line && shows.paragraphs.every(function (row) { return row.indexOf(line) === -1; });
           });
           if (!sentence || doc.words >= low) return;
-          shows.paragraphs.push("The page at " + page.url + " also says: “" + plain(sentence) + "”");
+          shows.paragraphs.push("On " + page.url + ", a visitor can read: “" + plain(sentence) + "”");
           added = true;
           refresh();
         });
@@ -738,7 +771,7 @@
   }
 
   function buildDocuments(pack) {
-    const next = ["The next step is the checklist. It is filled from this reading. Download it, correct anything the pages got wrong, and upload it. A growth brief is written only after that upload."];
+    const next = ["The next step is the checklist. It is filled from this reading. Download it, correct anything the pages got wrong, and write the customers and revenue you want. A marketing plan is written only after that upload. This reading stays with what is public."];
     const meta = (pack.niche ? pack.niche.addon : "Public website") + ". " + (pack.url || "No website supplied") + ".";
     const summary = {
       kind: "summary",
@@ -747,7 +780,7 @@
       meta: meta,
       sections: [
         { id: "snapshot", heading: "Site snapshot", paragraphs: snapshotLines(pack) },
-        { id: "shows", heading: "What the pages say", paragraphs: showLines(pack, false) },
+        { id: "shows", heading: "What a visitor can read", paragraphs: showLines(pack, false) },
         { id: "gaps", heading: "What is missing or unclear", paragraphs: gapLines(pack) },
         { id: "next", heading: "Next step", paragraphs: next }
       ]
@@ -759,7 +792,7 @@
       meta: meta,
       sections: [
         { id: "snapshot", heading: "Site snapshot", paragraphs: snapshotLines(pack) },
-        { id: "shows", heading: "What the pages say", paragraphs: showLines(pack, true) },
+        { id: "shows", heading: "What a visitor can read", paragraphs: showLines(pack, true) },
         { id: "competitors", heading: "Other organisations named on the pages", paragraphs: competitorLines(pack) },
         { id: "gaps", heading: "What is missing or unclear", paragraphs: gapLines(pack) },
         { id: "next", heading: "Next step", paragraphs: next }
@@ -875,8 +908,12 @@
       sources: pack.sources,
       summary: documents.summary,
       detailed: documents.detailed,
-      pageCount: { summary: documents.summary.pages, detailed: documents.detailed.pages }
+      pageCount: { summary: documents.summary.pages, detailed: documents.detailed.pages },
+      pagesOpened: !!(pack.retrieved && (pack.retrieved.pages || []).length)
     };
+    const model = checklistFromAudit(audit);
+    audit.corrections = model.corrections;
+    audit.prefillName = (model.fields.find(function (field) { return field.id === "businessName"; }) || {}).value || "";
     return { audit: audit };
   }
 
@@ -891,11 +928,11 @@
 
   function exampleGoal(niche) {
     const industry = niche && niche.industry || "";
-    if (industry.indexOf("Hospitality") === 0) return "We want more direct bookings in the months that are quiet for us.";
-    if (industry.indexOf("Professional") === 0) return "We want enquiries from buyers who already need the work we are set up to do.";
-    if (industry.indexOf("Finance") === 0) return "We want a clearer public explanation of who we can help, without promising an outcome.";
-    if (industry.indexOf("Local") === 0) return "We want a fuller diary for the work we already do, in the places we already serve.";
-    return "We want more of the work we are already set up to deliver.";
+    if (industry.indexOf("Hospitality") === 0) return "We want more direct bookings and more revenue from guests who have not stayed with us yet.";
+    if (industry.indexOf("Professional") === 0) return "We want more new clients and more revenue from buyers who already need this work.";
+    if (industry.indexOf("Finance") === 0) return "We want more suitable new clients, without promising an outcome.";
+    if (industry.indexOf("Local") === 0) return "We want more new customers and more revenue in the places we already serve.";
+    return "We want more new customers and more revenue from the work we already do.";
   }
 
   function checklistFromAudit(audit) {
@@ -910,6 +947,7 @@
       exampleGeography: "Leipzig and the towns around it",
       fields: [
         { id: "businessName", label: "Your business name", value: (function () {
+          if (audit.prefillName) return audit.prefillName;
           const nameItem = (audit.items || []).find(function (item) { return item.topic === "business-name" && item.status === "VERIFIED"; });
           return nameItem ? plain(String(nameItem.observation).replace(/^“/, "").replace(/”\s+https?:\/\/\S+$/, "")) : "";
         }()), example: "Northline Heating" },
@@ -922,18 +960,22 @@
           hint: audit.geography && audit.geography.status === "SUPPORTED" ? "Pre-filled from the domain signal only." : "",
           example: "Leipzig and the towns around it"
         },
-        { id: "goals", label: "What you want this year", value: "", example: goal, required: true },
+        { id: "goals", label: "The customers and revenue you want", value: "", example: goal, required: true },
         { id: "constraints", label: "Limits you want kept in view", value: "", example: "We can take four extra jobs a week, and we do not travel past 30 kilometres." }
       ],
-      corrections: audit.items.map(function (item) {
+      corrections: (audit.corrections || (audit.items || []).map(function (item) {
         return {
-          id: item.id,
+          id: item.topic,
           label: item.question,
-          value: item.observation,
+          value: String(item.observation || "").replace(/\bE-\d{3}\b/g, "").replace(/\bS-\d+\b/g, "").replace(/\b(?:VERIFIED|SUPPORTED|BLOCKED)\b/g, "").replace(/\s+/g, " ").trim(),
           example: ""
         };
-      })
+      }))
     };
+  }
+
+  function auditItemsId(model, row) {
+    return row && row.legacyId;
   }
 
   function normaliseAnswers(raw, model) {
@@ -941,7 +983,9 @@
     const corrections = {};
     (model.corrections || []).forEach(function (row) {
       const value = answers.corrections && answers.corrections[row.id];
-      corrections[row.id] = typeof value === "string" ? value.trim() : row.value;
+      const legacy = (auditItemsId(model, row) && answers.corrections) ? answers.corrections[auditItemsId(model, row)] : undefined;
+      const chosen = typeof value === "string" ? value : legacy;
+      corrections[row.id] = typeof chosen === "string" ? chosen.trim() : row.value;
     });
     return {
       businessName: String(answers.businessName || "").trim(),
@@ -1004,65 +1048,17 @@
     if (!submission || !submission.submitted) return { error: "checklist-required" };
     const answers = submission.answers;
     if (!answers || !answers.goals) return { error: "goals-required" };
-    const niche = audit.niche;
-    const supports = [];
-    const challenges = [];
-    supports.push("The goal is filed against " + niche.addon + " (" + niche.industry + ", " + niche.family + "). The audit ID for that filing is " + audit.items.find(function (item) { return item.topic === "niche"; }).id + ".");
-    const geoItem = audit.items.find(function (item) { return item.topic === "geography"; });
-    if (audit.geography.status === "SUPPORTED" && answers.geography) {
-      if (agrees(answers.geography, audit.geography.label)) {
-        supports.push("You place the work in “" + answers.geography + "”. That agrees with the country-code signal for " + audit.geography.label + " on " + geoItem.id + ". Agreement here is support for the place you named, not proof of demand there.");
-      } else {
-        challenges.push("You place the work in “" + answers.geography + "”. The public domain signal on " + geoItem.id + " points to " + audit.geography.label + ". Those two do not match. The brief keeps your sentence, and it does not treat the domain as your service area.");
-      }
-    } else if (!answers.geography) {
-      challenges.push("The goal does not say where the work happens. " + geoItem.id + " is " + geoItem.status + ". A place cannot be lined up with the public record until you name one.");
-    } else {
-      supports.push("You place the work in “" + answers.geography + "”. " + geoItem.id + " is BLOCKED, so the public domain neither supports nor contradicts that place. Your sentence is the geography the brief will use.");
-    }
-    const retrieval = audit.items.find(function (item) { return item.topic === "retrieval"; });
-    if (!retrieval || retrieval.status === "BLOCKED") {
-      challenges.push("Your goal is “" + answers.goals + "”. The public pages were not read. The brief can line the goal up with the niche and the place you stated. It cannot claim the website already shows this goal.");
-    } else {
-      supports.push("Public pages were opened for this reading" + (retrieval ? " (" + retrieval.id + ")" : "") + ". The goal is read against those quotes, not against a guessed page.");
-    }
-    const offer = audit.items.filter(function (item) { return item.group === "offer" && item.status === "VERIFIED"; });
-    if (offer.length) {
-      supports.push("Verified public offer wording the goal has to live with: " + offer.map(function (item) {
-        return item.id + " (“" + item.observation.replace(/^Quoted public wording: “|”$/g, "") + "”)";
-      }).join(" ") + ".");
-    } else {
-      const blockedOffer = audit.items.find(function (item) { return item.topic === "services-listed"; });
-      challenges.push("The public offer is not verified. " + blockedOffer.id + " is " + blockedOffer.status + ". The brief does not pretend the website already lists the work in the goal.");
-    }
+    if (!Marketing) return { error: "plan-unavailable" };
+    const brief = Marketing.planFrom(audit, submission);
     Object.keys(answers.corrections || {}).forEach(function (id) {
-      const item = audit.items.find(function (row) { return row.id === id; });
+      const item = (audit.items || []).find(function (row) { return row.topic === id || row.id === id; });
       if (!item) return;
-      if (answers.corrections[id] && answers.corrections[id] !== item.observation) {
-        if (item.status === "VERIFIED") {
-          challenges.push("You corrected " + id + ", which quotes a public source. The brief keeps the quote and records your correction beside it: “" + answers.corrections[id] + "”.");
-        } else {
-          supports.push("You corrected " + id + ". The brief uses your account (“" + answers.corrections[id] + "”) as what you say is true, and leaves the public status at " + item.status + ".");
-        }
+      const correction = answers.corrections[id];
+      if (correction && correction !== item.observation) {
+        brief.challenges.push("You corrected the reading of “" + item.question + "”. The plan keeps your words: “" + correction + "”.");
       }
     });
-    const goalWords = answers.goals.toLowerCase();
-    if (/\b(more|grow|growth|fuller|increase)\b/.test(goalWords) && (!retrieval || retrieval.status === "BLOCKED")) {
-      challenges.push("The goal asks for more. Nothing retrieved from the public pages shows current volume, so the brief cannot say the goal is already visible on the site. The direction stands as your direction.");
-    }
-    return {
-      brief: {
-        title: "Consulting brief for growth",
-        niche: niche,
-        geography: answers.geography,
-        goals: answers.goals,
-        constraints: answers.constraints,
-        businessName: answers.businessName,
-        supports: supports,
-        challenges: challenges,
-        pagesNote: "This brief starts only after the checklist. It uses the goals, the niche, and the geography you submitted, and it cites the public audit."
-      }
-    };
+    return { brief: brief };
   }
 
   function escapeHtml(value) {
@@ -1108,10 +1104,29 @@
   }
 
   function briefHtml(brief) {
+    if (Marketing && Marketing.planHtml) return Marketing.planHtml(brief);
     function list(title, rows) {
-      return "<section><h2>" + title + "</h2>" + rows.map(function (row) { return "<p>" + escapeHtml(row) + "</p>"; }).join("") + "</section>";
+      return "<section><h2>" + title + "</h2>" + (rows || []).map(function (row) { return "<p>" + escapeHtml(row) + "</p>"; }).join("") + "</section>";
     }
-    return "<article class=\"document brief\"><header class=\"opening\"><p class=\"kicker\">After the checklist</p><h1>" + escapeHtml(brief.title) + "</h1><p class=\"meta\">" + escapeHtml(brief.niche.addon) + " · " + escapeHtml(brief.geography || "Geography not stated") + "</p><p>" + escapeHtml(brief.pagesNote) + "</p></header><section><h2>Your goal</h2><p>" + escapeHtml(brief.goals) + "</p>" + (brief.constraints ? "<p>Limits you named: " + escapeHtml(brief.constraints) + "</p>" : "") + "</section>" + list("Where the public record supports the goal", brief.supports) + list("Where the public record challenges the goal", brief.challenges) + "</article>";
+    return "<article class=\"document brief\"><header class=\"opening\"><p class=\"kicker\">After the checklist</p><h1>" + escapeHtml(brief.title) + "</h1><p class=\"meta\">" + escapeHtml(brief.niche.addon) + " · " + escapeHtml(brief.geography || "Place not stated") + "</p><p>" + escapeHtml(brief.pagesNote) + "</p></header><section><h2>Your goal</h2><p>" + escapeHtml(brief.goals) + "</p>" + (brief.constraints ? "<p>Limits you named: " + escapeHtml(brief.constraints) + "</p>" : "") + "</section>" + list("Where the plan supports your goal", brief.supports) + list("Where the plan challenges your goal", brief.challenges) + "</article>";
+  }
+
+  function clientAudit(audit) {
+    if (!audit) return null;
+    return {
+      id: audit.id,
+      url: audit.url,
+      noWebsite: audit.noWebsite,
+      niche: audit.niche,
+      geography: audit.geography ? { label: audit.geography.label || "", tld: audit.geography.tld || "", note: audit.geography.note || "" } : null,
+      summary: audit.summary,
+      detailed: audit.detailed,
+      pageCount: audit.pageCount,
+      pagesOpened: !!audit.pagesOpened,
+      prefillName: audit.prefillName || "",
+      corrections: audit.corrections || checklistFromAudit(audit).corrections,
+      checklist: checklistFromAudit(audit)
+    };
   }
 
   function priceFor(pricing, slug) {
@@ -1197,6 +1212,10 @@
     checklistAnswers: checklistAnswers,
     checklistHtml: checklistHtml,
     briefHtml: briefHtml,
+    clientAudit: clientAudit,
+    kitFrom: Marketing && Marketing.kitFrom,
+    approveDraft: Marketing && Marketing.approveDraft,
+    kitHtml: Marketing && Marketing.kitHtml,
     pricingHtml: pricingHtml,
     priceFor: priceFor,
     validatePricing: validatePricing,

@@ -41,7 +41,7 @@
   function offerChecklist(payload) {
     const state = { version: 2, id: payload.id, audit: payload.audit, submission: null, brief: null, fetchError: payload.fetchError || "" };
     CariFiveStore.save(state);
-    const model = CariFive.checklistFromAudit(payload.audit);
+    const model = payload.audit.checklist || CariFive.checklistFromAudit(payload.audit);
     const html = "<!doctype html><html><head><meta charset=\"utf-8\"><title>Checklist</title></head><body>" + CariFive.checklistHtml(model) + "</body></html>";
     const htmlLink = document.querySelector("#download-html");
     const jsonLink = document.querySelector("#download-json");

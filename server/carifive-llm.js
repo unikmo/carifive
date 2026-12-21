@@ -42,4 +42,38 @@ async function maybeEnrich(kind, sourceText) {
   }
 }
 
-module.exports = { houseKey: houseKey, houseComplete: houseComplete, maybeEnrich: maybeEnrich };
+function parseDocuments(text) {
+  if (!text) return null;
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  if (start === -1 || end === -1) return null;
+  try {
+    const parsed = JSON.parse(text.slice(start, end + 1));
+    if (!parsed || !parsed.summary || !parsed.detailed) return null;
+    if (!Array.isArray(parsed.summary.sections) || !Array.isArray(parsed.detailed.sections)) return null;
+    return parsed;
+  } catch (error) {
+    return null;
+  }
+}
+
+async function writeAuditDocuments(audit) {
+  if (!houseKey()) return null;
+  const source = [
+    audit.url || "No website",
+    audit.niche && audit.niche.addon,
+    audit.summary.sections.map(function (section) { return section.heading + "\n" + section.paragraphs.join("\n"); }).join("\n\n"),
+    audit.detailed.sections.map(function (section) { return section.heading + "\n" + section.paragraphs.join("\n"); }).join("\n\n")
+  ].join("\n\n");
+  try {
+    const text = await houseComplete([
+      { role: "system", content: "Write a public-evidence reading as JSON with summary and detailed documents. Each document has title, kicker, meta, and sections with heading and paragraphs. Use only the supplied reading. Do not invent facts, prices, or advice. Do not use evidence IDs, source codes, or the words VERIFIED, SUPPORTED, or BLOCKED. Aim for a summary of about 1400 words and a detailed audit of about 4800 words. If the source is thin, stay honest and shorter rather than inventing." },
+      { role: "user", content: source.slice(0, 20000) }
+    ]);
+    return parseDocuments(text);
+  } catch (error) {
+    return null;
+  }
+}
+
+module.exports = { houseKey: houseKey, houseComplete: houseComplete, maybeEnrich: maybeEnrich, writeAuditDocuments: writeAuditDocuments };
