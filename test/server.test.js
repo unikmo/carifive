@@ -218,7 +218,7 @@ test("a website without a niche word still starts, and intake asks one question 
     const checklist = CariFive.checklistFromAudit(created.json.audit);
     assert.ok(checklist);
     const page = await request(port, "GET", "/intake/");
-    assert.match(page.text, /Does your business have a website\?/);
+    assert.match(page.text, /Start your free growth diagnostic/);
     assert.match(page.text, /Yes, we have a website/);
     assert.match(page.text, /No website yet/);
     assert.match(page.text, /id="site-form" hidden/);

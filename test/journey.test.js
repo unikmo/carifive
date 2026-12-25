@@ -222,8 +222,10 @@ test("onboarding sits after pricing and the homepage opens the audit", function 
   assert.ok(onboarding.indexOf('id="pricing-slot"') < onboarding.indexOf('id="onboarding"'));
   assert.match(onboarding, /Your details/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/intake\/"/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Win the next customer/);
-  assert.doesNotMatch(fs.readFileSync(path.join(root, "index.html"), "utf8"), /empty hygiene hour|quiet Tuesday|stay already sold|public pages already say/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Your next customer is out there/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /empty hygiene hour/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /quiet Tuesday/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /stay already sold/);
   assert.match(fs.readFileSync(path.join(root, "intake/index.html"), "utf8"), /no website/i);
   const product = [
     "journey/engine.js",
@@ -280,4 +282,19 @@ test("printed summary is 5–6 pages and the detailed audit is 14–18", { timeo
   assert.ok(detailedPages >= summaryPages, "detailed pdf pages " + detailedPages);
   assert.equal(summaryPages, audit.pageCount.summary);
   assert.equal(detailedPages, audit.pageCount.detailed);
+});
+
+test("no website route preserves owner city and follow-up without inventing competitor evidence", function () {
+  const audit = auditFor({ noWebsite: true, addonSlug: "hvac", city: "Cologne, Germany" });
+  const publicAudit = CariFive.clientAudit(audit);
+  assert.equal(publicAudit.ownerCity, "Cologne, Germany");
+  assert.equal(publicAudit.checklist.fields.find(f => f.id === "geography").value, "Cologne, Germany");
+  const html = require("../journey/marketing.js").sampleHtml(publicAudit);
+  assert.match(html, /Cologne, Germany/);
+  assert.match(html, /Independent competitor research is not included/);
+  assert.equal((html.match(/class="draft"/g)||[]).length, 3);
+  const result = CariFive.submitChecklist(audit, {goals:"Win more customers", geography:"Cologne, Germany", followUp:"Email after quotes"}, "form");
+  assert.equal(result.submission.answers.followUp, "Email after quotes");
+  const plan = CariFive.briefFromSubmission(audit,result.submission).brief;
+  assert.ok(plan.how.some(item => item.includes("Email after quotes")));
 });

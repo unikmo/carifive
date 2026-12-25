@@ -89,6 +89,20 @@
     };
   }
 
+  function sampleHtml(audit) {
+    const niche = audit.niche || {};
+    if (!PLAYBOOKS[niche.slug]) return '<section><h2>Confirm your business first</h2><p>We need your trade before providing relevant campaign examples.</p></section>';
+    const book = playbook(niche.slug);
+    const place = audit.ownerCity ? " in " + audit.ownerCity : "";
+    const service = (audit.corrections || []).find(function (row) { return row.id === "services-listed" && audit.pagesOpened; });
+    const rows = [
+      ["Win new customers", "Campaign idea: " + book.unusual],
+      ["Turn interest into enquiries", "Social or landing-page direction: reach " + book.customers + place + ". Confirm the offer before publishing: " + book.offer + "."],
+      ["Follow up and retain", "Prepare a follow-up using your existing contact channel for people who asked about " + book.offer + ". Confirm consent, availability and booking details first."]
+    ];
+    return '<section class="campaign-examples"><h2>Three campaign directions for ' + escapeHtml(niche.addon) + '</h2><p class="hint">Examples for your niche, not live ads or confirmed demand. ' + (audit.ownerCity ? 'Service area supplied by you: ' + escapeHtml(audit.ownerCity) + '. ' : '') + 'Confirm the offer and capacity before using them. Independent competitor research is not included in this preview.</p>' + (service && service.value ? '<p>Public website context: ' + escapeHtml(service.value.slice(0, 350)) + '</p>' : '') + rows.map(function (row) {return '<article class="draft"><h3>' + escapeHtml(row[0]) + '</h3><p>' + escapeHtml(row[1]) + '</p></article>';}).join("") + '</section>';
+  }
+
   function placeOf(answers, audit) {
     return (answers && answers.geography) || (audit.geography && audit.geography.label) || "the place you serve";
   }
@@ -146,6 +160,7 @@
       "Track ads only if you allow paid marketing, and recommend upgrades from the numbers you share.",
       "Show new customers and revenue each month, so you can see whether the work is paying."
     ];
+    if (answers.followUp) how.push("Use the follow-up workflow you described: " + answers.followUp + ". Confirm permission before sending.");
     return {
       title: "Marketing plan",
       niche: audit.niche,
@@ -179,7 +194,7 @@
       draft("social-2", "social", "Draft post", name + " helps " + book.customers + " in " + place + ". " + book.offer + ". Message us to book a first conversation.", "publish"),
       draft("outreach-1", "outreach", "Who is worth a first message", "Look for " + book.customers + " in " + place + " who have not yet spoken with " + name + ". First contact is a new conversation, not a follow-up.", "none"),
       draft("outreach-2", "outreach", "Draft first message", "Hello — I am writing from " + name + " in " + place + ". We help " + book.customers + ". If that is useful, I can send the first step. Nothing is sent until you approve this draft.", "send"),
-      draft("followup-1", "followup", "Draft follow-up", "Hello again — I wrote last week about " + book.offer + ". If the timing is better now, reply and we will take the next step.", "send"),
+      draft("followup-1", "followup", "Draft follow-up", (answers.followUp ? "Workflow to confirm: " + answers.followUp + ". Suggested message: " : "") + "Hello again — I wrote last week about " + book.offer + ". If the timing is better now, reply and we will take the next step.", "send"),
       draft("community-1", "community", "Draft community reply", "Thank you for writing. " + name + " can help with " + book.offer + ". Send us a message and we will reply with the next step.", "send"),
       draft("email-1", "email", "Draft email sequence", "Email 1: introduce " + book.offer + ". Email 2: answer the usual first question. Email 3: invite a booking. Each email stays a draft until you approve sending.", "send"),
       draft("email-2", "email", "Draft offer", "This month, " + name + " is offering " + book.offer + " for customers in " + place + ". Reply to take the first step.", "send"),
@@ -246,6 +261,7 @@
     PLAYBOOKS: PLAYBOOKS,
     KIT_JOBS: KIT_JOBS,
     playbook: playbook,
+    sampleHtml: sampleHtml,
     planFrom: planFrom,
     kitFrom: kitFrom,
     approveDraft: approveDraft,

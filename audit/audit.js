@@ -22,7 +22,7 @@
     const note = state.fetchError
       ? "<p class=\"hint\">We could not open that website. The reading says what could not be read.</p>"
       : (!audit.url ? "<p class=\"hint\">There is no website on this reading. It uses the kind of business you chose.</p>" : "");
-    main.innerHTML = note + CariFive.documentHtml(audit.summary)
+    main.innerHTML = note + CariFiveMarketing.sampleHtml(audit) + CariFive.documentHtml(audit.summary)
       + "<div class=\"actions noprint\">"
       + "<button class=\"button quiet\" type=\"button\" id=\"download-summary\">Download summary</button>"
       + "<button class=\"button quiet\" type=\"button\" id=\"download-detailed\">Download detailed audit</button>"

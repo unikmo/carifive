@@ -58,7 +58,7 @@ function parseDocuments(text) {
 }
 
 async function writeAuditDocuments(audit) {
-  if (!houseKey()) return null;
+  if (process.env.CARIFIVE_LLM_ENRICH !== "1" || !houseKey()) return null;
   const source = [
     audit.url || "No website",
     audit.niche && audit.niche.addon,

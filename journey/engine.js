@@ -722,9 +722,10 @@
       businessName: audit.prefillName || (nameItem ? plain(String(nameItem.observation).replace(/^“|”\s+https?:\/\/\S+$/g, "")) : ""),
       website: audit.url || "",
       niche: audit.niche ? audit.niche.addon : "",
-      geography: audit.geography && audit.geography.label ? audit.geography.label : "",
+      geography: audit.ownerCity || (audit.geography && audit.geography.label ? audit.geography.label : ""),
       goals: "",
       constraints: "",
+      followUp: "",
       corrections: corrections
     };
   }
@@ -909,7 +910,8 @@
       summary: documents.summary,
       detailed: documents.detailed,
       pageCount: { summary: documents.summary.pages, detailed: documents.detailed.pages },
-      pagesOpened: !!(pack.retrieved && (pack.retrieved.pages || []).length)
+      pagesOpened: !!(pack.retrieved && (pack.retrieved.pages || []).length),
+      ownerCity: pack.noWebsite ? String(input.city || "").trim().slice(0, 120) : ""
     };
     const model = checklistFromAudit(audit);
     audit.corrections = model.corrections;
@@ -956,12 +958,13 @@
         {
           id: "geography",
           label: "Where you work",
-          value: audit.geography && audit.geography.status === "SUPPORTED" ? audit.geography.label : "",
-          hint: audit.geography && audit.geography.status === "SUPPORTED" ? "Pre-filled from the domain signal only." : "",
+          value: audit.ownerCity || (audit.geography && audit.geography.status === "SUPPORTED" ? audit.geography.label : ""),
+          hint: audit.ownerCity ? "Pre-filled from the area you provided." : (audit.geography && audit.geography.status === "SUPPORTED" ? "Pre-filled from the domain signal only." : ""),
           example: "Leipzig and the towns around it"
         },
         { id: "goals", label: "The customers and revenue you want", value: "", example: goal, required: true },
-        { id: "constraints", label: "Limits you want kept in view", value: "", example: "We can take four extra jobs a week, and we do not travel past 30 kilometres." }
+        { id: "constraints", label: "Limits you want kept in view", value: "", example: "We can take four extra jobs a week, and we do not travel past 30 kilometres." },
+        { id: "followUp", label: "How do you currently follow up with customers?", value: "", example: "We send an email after a quote; customers sometimes reply on WhatsApp. We do not use SMS." }
       ],
       corrections: (audit.corrections || (audit.items || []).map(function (item) {
         return {
@@ -994,6 +997,7 @@
       geography: String(answers.geography || "").trim(),
       goals: String(answers.goals || "").trim(),
       constraints: String(answers.constraints || "").trim(),
+      followUp: String(answers.followUp || "").trim(),
       corrections: corrections
     };
   }
@@ -1123,6 +1127,7 @@
       detailed: audit.detailed,
       pageCount: audit.pageCount,
       pagesOpened: !!audit.pagesOpened,
+      ownerCity: audit.ownerCity || "",
       prefillName: audit.prefillName || "",
       corrections: audit.corrections || checklistFromAudit(audit).corrections,
       checklist: checklistFromAudit(audit)
