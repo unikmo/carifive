@@ -10,6 +10,8 @@ const { readPage, factsFromPages, sameOriginLinks, sitemapUrls } = require("./re
 const { createCheckoutSession, verifyWebhook, stripeReady } = require("./stripe");
 const { maybeEnrich, writeAuditDocuments } = require("./carifive-llm");
 const byot = require("./byot");
+const Managed = require("./managed-audit");
+const net = require("node:net");
 const libre = require("./librechat");
 const CariFive = require("../journey/engine.js");
 const Marketing = require("../journey/marketing.js");
@@ -55,7 +57,7 @@ function readBody(req, limit) {
 }
 
 function newId(prefix) {
-  return prefix + crypto.randomBytes(8).toString("hex");
+  return prefix + crypto.randomBytes(16).toString("hex");
 }
 
 async function openSite(url) {
@@ -149,7 +151,8 @@ async function openSite(url) {
   };
 }
 
-async function createAudit(store, body) {
+async function createAudit(store, body, options={}) {
+  if (Managed.enabled() && !options.checklistOnly) return createManagedAudit(store,body,options);
   const noWebsite = !!body.noWebsite;
   let retrieved = null;
   let fetchError = "";
@@ -175,7 +178,7 @@ async function createAudit(store, body) {
     brief: null,
     onboarding: null
   };
-  const written = await writeAuditDocuments(result.audit);
+  const written = options.checklistOnly ? null : await writeAuditDocuments(result.audit);
   if (written) {
     result.audit.summary = Object.assign({}, result.audit.summary, written.summary, { kind: "summary" });
     result.audit.detailed = Object.assign({}, result.audit.detailed, written.detailed, { kind: "detailed" });
@@ -187,12 +190,70 @@ async function createAudit(store, body) {
     result.audit.detailed.pages = detailedMeasure.pages;
     result.audit.pageCount = { summary: summaryMeasure.pages, detailed: detailedMeasure.pages };
   }
-  record.houseSynthesis = written ? "written" : await maybeEnrich("audit", CariFive.auditPlainText(result.audit));
+  record.houseSynthesis = options.checklistOnly?"checklist-only":written?"written":await maybeEnrich("audit", CariFive.auditPlainText(result.audit));
   store.save("audit", id, record);
   store.save("audit-alias", result.audit.id, { serverId: id });
   return { status: 201, body: { id: id, fetchError: fetchError, audit: CariFive.clientAudit(result.audit), houseSynthesis: record.houseSynthesis } };
 }
 
+async function createManagedAudit(store, body, options) {
+  const noWebsite=!!body.noWebsite;
+  if(noWebsite&&(!body.city||!body.businessType&&!body.addonSlug))return {status:400,body:{error:"niche-and-city-required"}};
+  let key;
+  try{key=Managed.cacheKey(body);}catch(_){return {status:400,body:{error:"bad-url"}};}
+  const prior=Managed.cached(store,key);
+  if(prior) return saveManagedRecord(store,structuredClone(prior.audit),true);
+  try {
+    const target=noWebsite?"":Managed.normalizeUrl(body.url);
+    const retrieved=noWebsite?null:await (options.openSite||openSite)(target);
+    const input={catalogue,url:target,noWebsite,addonSlug:body.businessType||body.addonSlug||"",city:noWebsite?String(body.city).trim().slice(0,120):"",retrieved};
+    const built=CariFive.createAudit(input);
+    if(built.error)return {status:400,body:built};
+    const managed=await Managed.generate({body,retrieved,audit:built.audit,catalogue,transport:options.auditTransport,fetchCompetitor:options.fetchCompetitor,onUsage:usage=>store.save("managed-audit-usage",newId("usage_"),{at:new Date().toISOString(),...usage},key)});
+    // Rebuild the niche-specific checklist using the evidence-led model's classification.
+    const focused=CariFive.createAudit({...input,verifiedNicheSlug:managed.profile.nicheSlug});
+    if(focused.error)throw new Error("niche-rebuild");
+    const audit=focused.audit;
+    audit.summary=managed.summary;audit.detailed=managed.detailed;
+    audit.pageCount={summary:managed.summary.pages,detailed:managed.detailed.pages};
+    audit.managed={status:"complete",generatedAt:managed.generatedAt,profile:managed.profile,samples:managed.samples,competitors:managed.competitors,issues:managed.issues,sources:managed.sources,reviewed:managed.reviewed};
+    audit.prefillName=managed.profile.name||audit.prefillName;
+    audit.geography={...audit.geography,label:managed.profile.location,status:"SUPPORTED",note:"Location extracted from cited public evidence."};
+    // Only public evidence and model output are cached; never cache a private customer record.
+    store.save("managed-public-audit",key,{generatedAt:managed.generatedAt,audit,usage:managed.usage});
+
+    return {status:201,body:{audit:CariFive.clientAudit(audit)},managedSnapshot:true};
+  } catch(error) {
+    // Fail closed rather than selling a shallow or invented audit.
+    return {status:503,body:{error:"audit-not-ready",reason:error.code||"quality-check-unavailable",message:"We could not establish enough reliable evidence for the full audit. Please try again later or continue with the business checklist."}};
+  }
+}
+function saveManagedRecord(store,audit,cacheHit) {
+  const id=newId("audit_");
+  // Randomize both IDs to avoid deterministic alias collisions between customers.
+  audit.id=newId("A-");
+  const record={id,fetchError:"",audit,checklist:null,brief:null,onboarding:null,houseSynthesis:"managed",cacheHit};
+  store.save("audit",id,record);store.save("audit-alias",audit.id,{serverId:id});
+  return {status:201,body:{id,fetchError:"",audit:CariFive.clientAudit(audit),houseSynthesis:"managed",cacheHit}};
+}
+function auditIp(req) {
+  const remote=req.socket.remoteAddress||"";
+  // Only trust a header overwritten by our loopback Host Europe reverse proxy.
+  const real=String(req.headers["x-real-ip"]||"");
+  return process.env.CARIFIVE_TRUST_LOCAL_PROXY==="1" && ["127.0.0.1","::1","::ffff:127.0.0.1"].includes(remote)&&net.isIP(real)?real:remote;
+}
+function reserveAudit(store,req) {
+  const day=new Date().toISOString().slice(0,10);
+  const ip=crypto.createHash("sha256").update(day+"|"+auditIp(req)).digest("hex");
+  const key=day+"-"+ip;
+  const local=store.load("audit-budget",key)||{count:0};
+  const global=store.load("audit-budget",day)||{count:0};
+  const max=Math.min(100,Math.max(1,Number(process.env.CARIFIVE_DAILY_NEW_AUDITS)||20));
+  if(local.count>=2||global.count>=max)return false;
+  store.save("audit-budget",key,{count:local.count+1});
+  store.save("audit-budget",day,{count:global.count+1});
+  return true;
+}
 function publicRecord(record) {
   return {
     id: record.id,
@@ -231,9 +292,10 @@ function contentType(file) {
 function staticFile(urlPath) {
   const pathname = decodeURIComponent(urlPath.split("?")[0]);
   if (pathname.indexOf("\0") !== -1) return null;
-  const blocked = ["/data/", "/server/", "/test/", "/.git", "/content/"];
+  const blocked = ["/data/", "/server/", "/test/", "/.git", "/content/", "/deploy/"];
   if (blocked.some(function (prefix) { return pathname === prefix.slice(0, -1) || pathname.startsWith(prefix); })) return null;
   const relative = path.normalize(pathname).replace(/^[/\\]+/, "");
+  if(relative.split(/[/\\]/).some(part=>part.startsWith(".")))return null;
   const file = path.resolve(root, relative);
   if (file !== root && !file.startsWith(root + path.sep)) return null;
   let target = file;
@@ -332,6 +394,8 @@ function libreReply(record, base, book) {
 function createApp(options) {
   const store = (options && options.store) || openStore((options && options.dataDir) || process.env.DATA_DIR || path.join(root, "data"));
   const priceBook = (options && options.pricing) || pricing;
+  const activeAudits=new Map();
+  const auditOptions=options||{};
   const server = http.createServer(async function (req, res) {
     try {
       const url = new URL(req.url, "http://127.0.0.1");
@@ -341,9 +405,55 @@ function createApp(options) {
       }
       if (req.method === "POST" && url.pathname === "/api/audits") {
         const body = await readJson(req, 100000);
+        if(Managed.enabled() && body.checklistOnly===true && body.noWebsite===true) {
+          const result=await createAudit(store,{noWebsite:true,businessType:body.businessType,city:body.city},{checklistOnly:true});
+          send(res,result.status,result.body);return;
+        }
+        if(Managed.enabled()) {
+          if(!Managed.configured() && !(process.env.NODE_ENV==="test"&&auditOptions.auditTransport)){send(res,503,{error:"audit-not-ready",message:"The full audit service is not yet available."});return;}
+          let key;try{key=Managed.cacheKey(body);}catch(_){send(res,400,{error:"bad-url"});return;}
+          if(body.noWebsite&&(!body.city||!body.businessType&&!body.addonSlug)){send(res,400,{error:"niche-and-city-required"});return;}
+          const cached=Managed.cached(store,key);
+          if(cached){const done=saveManagedRecord(store,structuredClone(cached.audit),true);send(res,done.status,done.body);return;}
+          if(activeAudits.size>=2&&!activeAudits.has(key)){send(res,429,{error:"audit-busy",message:"The audit service is busy. Try again in a moment."});return;}
+          if(!reserveAudit(store,req)){send(res,429,{error:"audit-limit",message:"Today's free audit limit has been reached. Try again tomorrow."});return;}
+          const jobId=newId("job_");store.save("audit-job",jobId,{status:"running",startedAt:Date.now()});
+          let work=activeAudits.get(key);
+          const joined=!!work;
+          if(!work) {
+            work=createManagedAudit(store,body,auditOptions).finally(()=>activeAudits.delete(key));
+            activeAudits.set(key,work);
+          }
+          work.then(done=>{
+            if(done.status===201) {
+              // Each simultaneous visitor has a separate record, even when sharing calculation.
+              const snapshot=Managed.cached(store,key);
+              done=snapshot?saveManagedRecord(store,structuredClone(snapshot.audit),joined):{status:503,body:{error:"audit-not-ready"}};
+            }
+            store.save("audit-job",jobId,{status:"finished",result:done});
+          }).catch(()=>store.save("audit-job",jobId,{status:"finished",result:{status:503,body:{error:"audit-not-ready"}}}));
+          send(res,202,{jobId,status:"running"});return;
+        }
         const created = await createAudit(store, body);
         send(res, created.status, created.body);
         return;
+      }
+      const jobMatch=url.pathname.match(/^\/api\/audit-jobs\/(job_[a-f0-9]{32})$/);
+      if(req.method==="GET"&&jobMatch) {
+        const job=store.load("audit-job",jobMatch[1]);
+        if(!job){send(res,404,{error:"not-found"});return;}
+        if(job.status==="finished"){send(res,job.result.status,job.result.body);return;}
+        if(Date.now()-job.startedAt>10*60*1000){send(res,503,{error:"audit-not-ready",message:"The audit timed out. Please try later."});return;}
+        send(res,202,{status:"running"});return;
+      }
+      const auditPdf=url.pathname.match(/^\/api\/audits\/(audit_[a-f0-9]{16,32})\/documents\/(summary|detailed)\.pdf$/);
+      if(req.method==="GET"&&auditPdf){
+        const record=store.load("audit",auditPdf[1]);
+        if(!record||!record.audit.managed){send(res,404,{error:"not-found"});return;}
+        const pdf=libre.renderFile(record,auditPdf[2],"pdf");
+        if(pdf.status!==200){send(res,503,{error:"pdf-not-ready",message:"Use the printable report instead."});return;}
+        res.writeHead(200,{"content-type":"application/pdf","content-disposition":"attachment; filename="+auditPdf[2]+".pdf","cache-control":"private, no-store"});
+        res.end(pdf.body);return;
       }
       const auditMatch = url.pathname.match(/^\/api\/audits\/([A-Za-z0-9_-]+)$/);
       if (req.method === "GET" && auditMatch) {
@@ -374,6 +484,10 @@ function createApp(options) {
         }
         if (submission.error) { send(res, 400, submission); return; }
         record.checklist = submission.submission;
+        if(record.audit.managed) {
+          const a=record.checklist.answers;
+          record.brandProfile={version:(record.brandProfile?.version||0)+1,confirmedAt:new Date().toISOString(),name:a.businessName,niche:record.audit.niche.slug,geography:a.geography,goals:a.goals,constraints:a.constraints,followUp:a.followUp,corrections:a.corrections,publicFacts:record.audit.managed.profile.serviceEvidence};
+        }
         record.brief = null;
         store.save("audit", record.id, record);
         send(res, 200, { checklist: record.checklist });
@@ -393,6 +507,9 @@ function createApp(options) {
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/checkout") {
+        if(Managed.enabled()&&process.env.NODE_ENV!=="test"&&process.env.CARIFIVE_MANAGED_PAID_READY!=="1") {
+          send(res,503,{error:"paid-service-not-ready"});return;
+        }
         const body = await readJson(req, 50000);
         const record = store.load("audit", body.auditId || "");
         if (!record || !record.brief) { send(res, 400, { error: "brief-required" }); return; }
@@ -497,9 +614,10 @@ function createApp(options) {
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/config") {
-        send(res, 200, { libreChatUrl: libre.libreChatUrl(), publicUrl: requestPublicBase(req), billingReady:stripeReady(), teamCheckoutReady:stripeReady() && process.env.CARIFIVE_TEAM_READY==="1" });
+        send(res, 200, { libreChatUrl: libre.libreChatUrl(), publicUrl: requestPublicBase(req), billingReady:stripeReady() && (!Managed.enabled()||process.env.CARIFIVE_MANAGED_PAID_READY==="1"), teamCheckoutReady:stripeReady() && (!Managed.enabled()||process.env.CARIFIVE_MANAGED_PAID_READY==="1") && process.env.CARIFIVE_TEAM_READY==="1" });
         return;
       }
+      if(Managed.enabled()&&(url.pathname.startsWith("/api/librechat/")||url.pathname.startsWith("/api/byot"))) {send(res,410,{error:"structured-workflow-only"});return;}
       if (req.method === "GET" && (url.pathname === "/api/librechat/v1/models" || url.pathname === "/api/librechat/openapi.json")) {
         const auth = libre.authorize(req.headers.authorization);
         if (!auth.ok) { send(res, auth.reason === "not-configured" ? 503 : 401, { error: { message: auth.reason === "not-configured" ? "The conversation bridge is not configured." : "The conversation sign-in was not accepted.", type: "auth" } }); return; }
@@ -669,6 +787,7 @@ function createApp(options) {
         send(res, 200, byot.readClientKey(store, record.id));
         return;
       }
+      if (req.method==="GET"&&Managed.enabled()&&url.pathname.startsWith("/chat/")){res.writeHead(302,{location:"/intake/","cache-control":"no-store"});res.end();return;}
       if (req.method === "GET") {
         const file = staticFile(url.pathname === "/" ? "/index.html" : url.pathname);
         if (!file) { send(res, 404, "Not found"); return; }

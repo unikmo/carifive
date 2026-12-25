@@ -184,7 +184,7 @@ test("every business can be read, priced, and reached from its page", function (
     assert.ok(niches[slug], slug);
     const page = fs.readFileSync(path.join(__dirname, "..", entry.url.replace(/^\//, ""), "index.html"), "utf8");
     assert.match(page, new RegExp("/intake/\\?business=" + slug + "(?:\"|&amp;)"));
-    assert.match(page, new RegExp("/chat/\\?business=" + slug));
+    assert.doesNotMatch(page, new RegExp("/chat/\\?business=" + slug));
     assert.equal(page.indexOf("chat/widget.js"), -1);
     const result = CariFive.createAudit({ catalogue: catalogue, noWebsite: true, addonSlug: slug });
     assert.equal(result.error, undefined, slug);

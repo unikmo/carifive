@@ -22,10 +22,11 @@
     const note = state.fetchError
       ? "<p class=\"hint\">We could not open that website. The reading says what could not be read.</p>"
       : (!audit.url ? "<p class=\"hint\">There is no website on this reading. It uses the kind of business you chose.</p>" : "");
-    main.innerHTML = note + CariFiveMarketing.sampleHtml(audit) + CariFive.documentHtml(audit.summary)
+    main.innerHTML = note + CariFive.documentHtml(audit.summary) + CariFiveMarketing.sampleHtml(audit)
       + "<div class=\"actions noprint\">"
-      + "<button class=\"button quiet\" type=\"button\" id=\"download-summary\">Download summary</button>"
-      + "<button class=\"button quiet\" type=\"button\" id=\"download-detailed\">Download detailed audit</button>"
+      + (audit.managed ? "<a class=\"button quiet\" href=\"/api/audits/"+encodeURIComponent(state.id)+"/documents/summary.pdf\">Summary PDF</a><a class=\"button quiet\" href=\"/api/audits/"+encodeURIComponent(state.id)+"/documents/detailed.pdf\">Full audit PDF</a>" : "")
+      + "<button class=\"button quiet\" type=\"button\" id=\"download-summary\">Printable summary</button>"
+      + "<button class=\"button quiet\" type=\"button\" id=\"download-detailed\">Printable full audit</button>"
       + "<button class=\"button quiet\" type=\"button\" id=\"download-checklist\">Download checklist</button>"
       + "<a class=\"button\" href=\"/checklist/?id=" + encodeURIComponent(state.id || "") + "\">Step 2: Checklist</a>"
       + "</div>"

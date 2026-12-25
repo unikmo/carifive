@@ -34,8 +34,8 @@ test("pricing is the introductory yearly support price", function () {
   assert.match(html, /€179 per month/);
   assert.match(html, /€1,611 per year/);
   assert.match(html, /Cancel before your next renewal/);
-  assert.match(html, /own model access/);
-  assert.match(html, /Tokens are not included/);
+  assert.match(html, /manages the AI/);
+  assert.match(html, /paid activation remains disabled/);
   const dental = CariFive.pricingHtml(pricing, { addon: "Dentistry", slug: "dentistry" });
   assert.match(dental, /for Dentistry/);
   assert.match(dental, /€179/);

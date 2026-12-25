@@ -2,9 +2,9 @@
   "currency": "EUR",
   "product": "CariFive AI marketing team",
   "plan": "Monthly agent-implemented marketing plan",
-  "modelAccess": "The customer brings their own model access.",
+  "modelAccess": "CariFive manages the AI behind the scenes.",
   "tokensIncluded": false,
-  "tokensNote": "Tokens are not included.",
+  "tokensNote": "Included AI usage is planned; paid activation remains disabled until it is verified.",
   "paymentCollectedHere": false,
   "paymentNote": "Subscriptions are billed upfront at the start of each billing period. Card payment takes place in secure Stripe Checkout when activated.",
   "default": {

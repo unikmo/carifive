@@ -831,7 +831,10 @@
     const fromPages = parsed && !identified.match ? identifyFromPages(input.retrieved, catalogue) : null;
     const hint = input.addonSlug ? entryBySlug(catalogue, input.addonSlug) : null;
     let niche = null;
-    if (identified.match) {
+    const verified = input.verifiedNicheSlug && entryBySlug(catalogue,input.verifiedNicheSlug);
+    if(verified) {
+      niche={addon:verified.entry.addon,industry:verified.entry.industry,family:verified.entry.family,url:verified.entry.url,slug:verified.slug,method:"Matched to the business services documented in public evidence."};
+    } else if (identified.match) {
       niche = {
         addon: identified.match.entry.addon,
         industry: identified.match.entry.industry,
@@ -959,7 +962,7 @@
           id: "geography",
           label: "Where you work",
           value: audit.ownerCity || (audit.geography && audit.geography.status === "SUPPORTED" ? audit.geography.label : ""),
-          hint: audit.ownerCity ? "Pre-filled from the area you provided." : (audit.geography && audit.geography.status === "SUPPORTED" ? "Pre-filled from the domain signal only." : ""),
+          hint: audit.ownerCity ? "Pre-filled from the area you provided." : (audit.geography && audit.geography.status === "SUPPORTED" ? "Pre-filled from public evidence; please confirm." : ""),
           example: "Leipzig and the towns around it"
         },
         { id: "goals", label: "The customers and revenue you want", value: "", example: goal, required: true },
@@ -1129,6 +1132,7 @@
       pagesOpened: !!audit.pagesOpened,
       ownerCity: audit.ownerCity || "",
       prefillName: audit.prefillName || "",
+      managed: audit.managed || null,
       corrections: audit.corrections || checklistFromAudit(audit).corrections,
       checklist: checklistFromAudit(audit)
     };

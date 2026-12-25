@@ -91,6 +91,11 @@
 
   function sampleHtml(audit) {
     const niche = audit.niche || {};
+    if(audit.managed?.status==="complete") {
+      const m=audit.managed;
+      const e=escapeHtml;
+      return '<section class="campaign-examples"><h2>Three campaigns for '+e(m.profile.name||niche.addon)+'</h2><p class="hint">Draft examples based on public evidence. Confirm capacity, offer and permission before use.</p>'+m.samples.map(c=>'<article class="draft"><p class="hint">'+e(c.channel)+' · '+e(c.objective)+'</p><h3>'+e(c.title)+'</h3><p><strong>Offer:</strong> '+e(c.offer)+'</p><p class="sample-post">'+e(c.post)+'</p><p><strong>Visual:</strong> '+e(c.visual)+'</p><p><strong>CTA:</strong> '+e(c.cta)+'</p><p class="hint">Confirm: '+e(c.checks.join("; "))+'</p></article>').join("")+'</section><section><h2>What competitors are doing</h2>'+m.competitors.map(c=>'<article class="draft"><h3>'+e(c.name)+'</h3><p>'+e(c.observation)+'</p><p><strong>Your opportunity:</strong> '+e(c.opportunity)+'</p><p><a href="'+e(c.url)+'" rel="noopener noreferrer" target="_blank">Source: '+e(c.url)+'</a></p></article>').join("")+'</section>';
+    }
     if (!PLAYBOOKS[niche.slug]) return '<section><h2>Confirm your business first</h2><p>We need your trade before providing relevant campaign examples.</p></section>';
     const book = playbook(niche.slug);
     const place = audit.ownerCity ? " in " + audit.ownerCity : "";

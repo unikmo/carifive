@@ -13,6 +13,7 @@ COPY audit ./audit
 COPY checklist ./checklist
 COPY consulting-brief ./consulting-brief
 COPY onboarding ./onboarding
+COPY kit ./kit
 COPY find-your-business ./find-your-business
 COPY start ./start
 ENV NODE_ENV=production PORT=8080 HOST=0.0.0.0
