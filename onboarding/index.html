@@ -34,13 +34,17 @@
 <label class="field">Business name<input name="business" required></label>
 <fieldset>
 <legend>Plan</legend>
-<label class="check"><input type="radio" name="plan" value="monthly" required checked> Introductory monthly price</label>
-<label class="check"><input type="radio" name="plan" value="annual"> Pay for 9 months, use for 12</label>
+<label class="check"><input type="radio" name="plan" value="monthly" required checked> Single Business — €179/month, paid upfront</label>
+<label class="check"><input type="radio" name="plan" value="annual"> Single Business — €1,611/year, paid upfront (3 months free)</label>
+<label class="check"><input type="radio" name="plan" value="team"> Multi-Location / Team — from €490/month, paid upfront</label>
+<label class="check"><input type="radio" name="plan" value="enterprise"> Enterprise / multiple brands — request a quote</label>
 </fieldset>
+<label class="field" id="locations-field" hidden>Number of locations under the same brand<input type="number" name="locations" min="1" max="1000" step="1" value="3"></label>
+<p id="order-total" role="status" class="price"></p>
 <label class="check"><input name="modelAccess" type="checkbox" required> I will bring my own model access. Tokens are not included.</label>
-<label class="check"><input name="cancel" type="checkbox" required> I can cancel before the next cycle.</label>
+<label class="check"><input name="cancel" type="checkbox" required> I understand the selected billing interval and that payment is collected upfront. I can cancel before renewal.</label>
 <p id="onboard-status" class="status" role="status"></p>
-<button class="button" type="submit">Save onboarding record</button>
+<button class="button" type="submit">Continue</button>
 </form>
 <section id="confirmation" hidden></section>
 <section id="model-access" hidden>

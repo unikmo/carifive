@@ -154,7 +154,7 @@ test("live reading, checklist upload, brief, chat, and demo checkout", async fun
     assert.equal(garbage.json.error, "bad-request");
 
     process.env.STRIPE_WEBHOOK_SECRET = "whsec_test";
-    const raw = JSON.stringify({ id: "evt_1", type: "checkout.session.completed", data: { object: { id: "cs_test", metadata: { auditId: id } } } });
+    const raw = JSON.stringify({ id: "evt_1", type: "checkout.session.completed", created: Math.floor(Date.now()/1000), livemode: false, data: { object: { id: "cs_test", metadata: { auditId: id } } } });
     const stamp = String(Math.floor(Date.now() / 1000));
     const signature = crypto.createHmac("sha256", "whsec_test").update(stamp + "." + raw).digest("hex");
     const bad = await request(port, "POST", "/api/stripe/webhook", raw, { "content-type": "application/json", "stripe-signature": "t=" + stamp + ",v1=deadbeef" });
@@ -162,7 +162,7 @@ test("live reading, checklist upload, brief, chat, and demo checkout", async fun
     const good = await request(port, "POST", "/api/stripe/webhook", raw, { "content-type": "application/json", "stripe-signature": "t=" + stamp + ",v1=" + signature });
     assert.equal(good.status, 200);
     const paid = await request(port, "GET", "/api/audits/" + id);
-    assert.equal(paid.json.onboarding.paid, true);
+    assert.equal(paid.json.onboarding.paid, false); // Unknown and unpaid checkout must not grant access.
   } finally {
     await close(app);
     await close(fixture);

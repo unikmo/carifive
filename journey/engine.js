@@ -1154,6 +1154,22 @@
     };
   }
 
+  function billingQuote(pricing, plan, locations, slug) {
+    if (!["monthly", "annual", "team", "enterprise"].includes(plan)) return { error: "invalid-plan" };
+    const n = locations == null || locations === "" ? (plan === "team" ? 3 : 1) : Number(locations);
+    if (!Number.isSafeInteger(n) || n < 1 || n > 1000) return { error: "invalid-locations" };
+    if (plan === "enterprise") return { plan, locations: n, quoteOnly: true, currency: "EUR" };
+    const standard = priceFor(pricing, slug);
+    if (plan !== "team") {
+      if (n !== 1) return { error: "single-location-only" };
+      return { plan, locations: 1, seats: 1, extraLocations: 0, amount: plan === "annual" ? standard.annual.amount : standard.introMonthly, interval: plan === "annual" ? "year" : "month", currency: "EUR" };
+    }
+    const team = pricing.team;
+    if (!team || !Number.isSafeInteger(team.monthly) || !Number.isSafeInteger(team.extraLocationMonthly) || !Number.isSafeInteger(team.includedLocations)) return { error: "team-unavailable" };
+    const extra = Math.max(0, n - team.includedLocations);
+    return { plan, locations: n, seats: team.seats, extraLocations: extra, amount: team.monthly + extra * team.extraLocationMonthly, interval: "month", currency: "EUR" };
+  }
+
   function formatEUR(amount) {
     return "€" + Number(amount).toLocaleString("en-GB");
   }
@@ -1175,7 +1191,7 @@
   function pricingHtml(pricing, niche) {
     const price = priceFor(pricing, niche && niche.slug);
     const name = niche && niche.addon ? niche.addon : "this niche";
-    return "<section id=\"pricing\"><p class=\"kicker\">Yearly support</p><h1>Yearly implementation support for " + escapeHtml(name) + "</h1><p>" + escapeHtml(pricing.plan) + "</p><p class=\"price\">" + formatEUR(price.introMonthly) + " per month, introductory.</p><p>Or pay for " + price.annual.payMonths + " months and use the support for " + price.annual.useMonths + " months: " + formatEUR(price.annual.amount) + " per year.</p><p>" + escapeHtml(price.annual.cancel) + "</p><p>" + escapeHtml(pricing.modelAccess) + " " + escapeHtml(pricing.tokensNote) + "</p><p class=\"hint\">" + escapeHtml(pricing.paymentNote) + "</p></section>";
+    return "<section id=\"pricing\"><p class=\"kicker\">Choose your plan</p><h1>Your CariFive marketing team for " + escapeHtml(name) + "</h1><p>" + escapeHtml(pricing.plan) + "</p><p class=\"price\">" + formatEUR(price.introMonthly) + " per month, billed upfront for one location.</p><p>Or pay for " + price.annual.payMonths + " months and use the support for " + price.annual.useMonths + " months: " + formatEUR(price.annual.amount) + " per year.</p><p>" + escapeHtml(price.annual.cancel) + "</p><p>" + escapeHtml(pricing.modelAccess) + " " + escapeHtml(pricing.tokensNote) + "</p><p class=\"hint\">" + escapeHtml(pricing.paymentNote) + "</p>" + (pricing.team ? "<section><h2>Multi-Location / Team</h2><p class=\"price\">" + formatEUR(pricing.team.monthly) + " per month</p><p>Up to " + pricing.team.includedLocations + " locations sharing one brand and up to " + pricing.team.seats + " team users. Additional locations " + formatEUR(pricing.team.extraLocationMonthly) + " per month each. Team access and approval workflows require confirmed readiness before checkout.</p><p>Multiple brands or complex governance: tailored quote.</p></section>" : "") + "</section>";
   }
 
   function auditPlainText(audit) {
@@ -1223,6 +1239,7 @@
     kitHtml: Marketing && Marketing.kitHtml,
     pricingHtml: pricingHtml,
     priceFor: priceFor,
+    billingQuote: billingQuote,
     validatePricing: validatePricing,
     formatEUR: formatEUR,
     measure: measure,

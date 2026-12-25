@@ -29,11 +29,11 @@ test("pricing is the introductory yearly support price", function () {
   assert.equal(pricing.tokensIncluded, false);
   assert.equal(Object.keys(pricing.byAddon).length, 0);
   const html = CariFive.pricingHtml(pricing, { addon: "HVAC", slug: "hvac" });
-  assert.match(html, /Yearly implementation support for HVAC/);
+  assert.match(html, /Your CariFive marketing team for HVAC/);
   assert.match(html, /Monthly agent-implemented marketing plan/);
   assert.match(html, /€179 per month/);
   assert.match(html, /€1,611 per year/);
-  assert.match(html, /Cancel before the next cycle/);
+  assert.match(html, /Cancel before your next renewal/);
   assert.match(html, /own model access/);
   assert.match(html, /Tokens are not included/);
   const dental = CariFive.pricingHtml(pricing, { addon: "Dentistry", slug: "dentistry" });

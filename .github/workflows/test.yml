@@ -13,4 +13,4 @@ jobs:
         with:
           node-version: 22
       - name: Run tests
-        run: node --test test/journey.test.js test/server.test.js
+        run: node --test test/journey.test.js test/server.test.js test/billing.test.js

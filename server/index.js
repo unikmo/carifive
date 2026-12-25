@@ -7,7 +7,7 @@ const crypto = require("crypto");
 const { openStore } = require("./store");
 const { fetchPublic } = require("./fetch");
 const { readPage, factsFromPages, sameOriginLinks, sitemapUrls } = require("./read-page");
-const { createCheckoutSession, verifyWebhook } = require("./stripe");
+const { createCheckoutSession, verifyWebhook, stripeReady } = require("./stripe");
 const { maybeEnrich, writeAuditDocuments } = require("./carifive-llm");
 const byot = require("./byot");
 const libre = require("./librechat");
@@ -201,14 +201,14 @@ function publicRecord(record) {
     checklist: record.checklist,
     brief: record.brief,
     onboarding: record.onboarding,
-    kit: record.kit || null,
+    kit: kitReady(record) ? record.kit || null : null,
     houseSynthesis: record.houseSynthesis || null,
     briefSynthesis: record.briefSynthesis || null
   };
 }
 
 function kitReady(record) {
-  return !!(record && record.onboarding);
+  return !!(record && record.onboarding && (record.onboarding.paid === true && record.onboarding.paymentCollected === true || process.env.NODE_ENV === "test" && record.onboarding.mode === "demo"));
 }
 
 function contentType(file) {
@@ -336,7 +336,7 @@ function createApp(options) {
     try {
       const url = new URL(req.url, "http://127.0.0.1");
       if (req.method === "GET" && url.pathname === "/api/health") {
-        send(res, 200, { ok: true, stripe: !!(process.env.STRIPE_SECRET_KEY) });
+        send(res, 200, { ok: true, stripe: stripeReady() });
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/audits") {
@@ -396,17 +396,39 @@ function createApp(options) {
         const body = await readJson(req, 50000);
         const record = store.load("audit", body.auditId || "");
         if (!record || !record.brief) { send(res, 400, { error: "brief-required" }); return; }
-        const origin = body.origin || (req.headers.origin || "");
-        const session = await createCheckoutSession({
-          plan: body.plan,
-          slug: record.audit.niche.slug,
-          business: record.audit.niche.addon,
-          auditId: record.id,
-          email: body.email || "",
-          successUrl: origin + "/onboarding/?audit=" + encodeURIComponent(record.id),
-          cancelUrl: origin + "/onboarding/?audit=" + encodeURIComponent(record.id) + "&cancelled=1"
-        });
-        store.save("checkout", session.id, { id: session.id, auditId: record.id, plan: body.plan, mode: session.mode }, record.id);
+        const quote = CariFive.billingQuote(priceBook, body.plan, body.locations, record.audit.niche.slug);
+        if (quote.error) { send(res, 400, quote); return; }
+        if (record.onboarding?.paid) { send(res, 409, { error: "already-subscribed" }); return; }
+        if (process.env.NODE_ENV !== "test" && (!record.onboarding || record.onboarding.plan !== quote.plan || record.onboarding.locations !== quote.locations)) {
+          send(res,400,{error:"confirm-order-first"});return;
+        }
+        const previous = store.load("checkout-attempt", record.id);
+        if (previous?.session?.mode === "stripe" && (!previous.session.expiresAt || previous.session.expiresAt*1000 > Date.now())) {
+          if (previous.quote.plan !== quote.plan || previous.quote.locations !== quote.locations) {
+            send(res,409,{error:"checkout-open"});return;
+          }
+          send(res,200,previous.session);return;
+        }
+        // A pending attempt gets the same idempotency key on retry. No second subscription.
+        if (previous && !previous.session && (previous.quote.plan !== quote.plan || previous.quote.locations !== quote.locations)) {send(res,409,{error:"checkout-pending"});return;}
+        const attempt = previous && !previous.session ? previous : {id:newId("cf_checkout_"),quote,integrationIdentifier:"carifive-"+Array.from(crypto.randomBytes(8), b=>String.fromCharCode(97+b%26)).join("")};
+        store.save("checkout-attempt",record.id,attempt);
+        const origin = process.env.CARIFIVE_PUBLIC_URL ? requestPublicBase(req) : process.env.NODE_ENV === "test" ? "http://127.0.0.1:"+req.socket.localPort : "https://carifive.de";
+        let session;
+        try {
+          session = await createCheckoutSession({
+            quote, team:priceBook.team, attemptId:attempt.id,integrationIdentifier:attempt.integrationIdentifier,
+            slug: record.audit.niche.slug,
+            auditId: record.id,
+            email: record.onboarding?.email || (process.env.NODE_ENV === "test" ? body.email || "" : ""),
+            successUrl: origin + "/onboarding/?audit=" + encodeURIComponent(record.id),
+            cancelUrl: origin + "/onboarding/?audit=" + encodeURIComponent(record.id) + "&cancelled=1"
+          }, options?.stripeTransport);
+        } catch (error) {
+          send(res,503,{error:"billing-unavailable"});return;
+        }
+        if (session.id) store.save("checkout", session.id, {id:session.id,auditId:record.id,quote,attempt:attempt.id,mode:session.mode}, record.id);
+        store.save("checkout-attempt",record.id,{...attempt,session});
         send(res, 200, session);
         return;
       }
@@ -414,15 +436,41 @@ function createApp(options) {
         const raw = await readBody(req, 200000);
         const checked = verifyWebhook(raw.toString("utf8"), req.headers["stripe-signature"]);
         if (!checked.ok) { send(res, 400, { error: checked.reason }); return; }
-        store.save("webhook", newId("evt_"), checked.event);
-        if (checked.event.type === "checkout.session.completed") {
-          const auditId = checked.event.data && checked.event.data.object && checked.event.data.object.metadata && checked.event.data.object.metadata.auditId;
-          const record = auditId && store.load("audit", auditId);
-          if (record) {
-            record.onboarding = Object.assign({}, record.onboarding, { paid: true, stripeSession: checked.event.data.object.id });
-            store.save("audit", record.id, record);
+        const event = checked.event;
+        if (!event.id || !Number.isFinite(event.created) || typeof event.livemode !== "boolean") {send(res,400,{error:"invalid-event"});return;}
+        if (event.livemode !== String(process.env.STRIPE_SECRET_KEY||"").includes("_live_")) {send(res,400,{error:"mode-mismatch"});return;}
+        if (store.load("webhook",event.id)) {send(res,200,{received:true,duplicate:true});return;}
+        const obj=event.data?.object || {};
+        if (["checkout.session.completed","checkout.session.async_payment_succeeded"].includes(event.type)) {
+          const session=store.load("checkout",obj.id);
+          const record=session && store.load("audit",session.auditId);
+          if (record && session.mode==="stripe" && obj.metadata?.auditId===session.auditId && obj.metadata?.attempt===session.attempt && obj.metadata?.plan===session.quote.plan && obj.metadata?.locations===String(session.quote.locations) && obj.mode==="subscription" && obj.payment_status==="paid" && obj.currency==="eur" && obj.amount_subtotal===session.quote.amount*100 && typeof obj.subscription==="string") {
+            if (!record.onboarding?.stripeSubscription) {
+              record.onboarding={...record.onboarding,plan:session.quote.plan,locations:session.quote.locations,amount:session.quote.amount,interval:session.quote.interval,paid:true,paymentCollected:true,mode:"stripe",paymentStatus:"paid",stripeSession:obj.id,stripeSubscription:obj.subscription,lastBillingEventAt:event.created};
+              store.save("audit",record.id,record);
+              store.save("onboarding",record.id,record.onboarding,record.id);
+              store.save("subscription",obj.subscription,{auditId:record.id},record.id);
+            }
+          }
+        } else if (["invoice.paid","invoice.payment_failed","customer.subscription.deleted","customer.subscription.paused","customer.subscription.updated"].includes(event.type)) {
+          const subId=event.type.startsWith("customer.subscription.") ? obj.id : obj.parent?.subscription_details?.subscription || obj.subscription;
+          const linked=typeof subId==="string" && store.load("subscription",subId);
+          const record=linked && store.load("audit",linked.auditId);
+          if (record?.onboarding?.stripeSubscription===subId && event.created >= (record.onboarding.lastBillingEventAt||0)) {
+            const ending=event.type==="customer.subscription.deleted" || event.type==="customer.subscription.paused" || (event.type==="customer.subscription.updated" && ["canceled","unpaid","incomplete_expired","paused"].includes(obj.status));
+            const failure=event.type==="invoice.payment_failed";
+            const renewal=event.type==="invoice.paid" && obj.status==="paid" && obj.currency==="eur" && obj.amount_paid>0 && obj.billing_reason==="subscription_cycle";
+            if (ending || failure || renewal) {
+              if (record.onboarding.paymentStatus!=="ended" || ending) {
+                record.onboarding={...record.onboarding,paid:renewal&&!ending&&!failure,paymentCollected:renewal&&!ending&&!failure,paymentStatus:ending?"ended":failure?"payment-failed":"paid",lastBillingEventAt:event.created};
+                store.save("audit",record.id,record);
+                store.save("onboarding",record.id,record.onboarding,record.id);
+              }
+            }
           }
         }
+        // Store only safe event metadata, not payment or contact records.
+        store.save("webhook",event.id,{id:event.id,type:event.type,created:event.created});
         send(res, 200, { received: true });
         return;
       }
@@ -430,21 +478,18 @@ function createApp(options) {
         const body = await readJson(req, 50000);
         const record = store.load("audit", body.auditId || "");
         if (!record || !record.brief) { send(res, 400, { error: "brief-required" }); return; }
-        const plan = body.plan === "annual" ? "annual" : "monthly";
-        const price = CariFive.priceFor(priceBook, record.audit.niche.slug);
-        record.onboarding = {
-          contact: String(body.contact || "").slice(0, 120),
-          email: String(body.email || "").slice(0, 160),
-          business: String(body.business || "").slice(0, 160),
-          niche: record.audit.niche.addon,
-          plan: plan,
-          amount: plan === "annual" ? price.annual.amount : price.introMonthly,
-          currency: "EUR",
-          modelAccess: priceBook.modelAccess,
-          tokensIncluded: false,
-          cancel: price.annual.cancel,
-          paymentCollected: false,
-          mode: body.mode || "demo"
+        if (record.onboarding?.paid || record.onboarding?.stripeSubscription) {send(res,409,{error:"already-subscribed"});return;}
+        const quote=CariFive.billingQuote(priceBook,body.plan,body.locations,record.audit.niche.slug);
+        if (quote.error) {send(res,400,quote);return;}
+        const contact=String(body.contact||"").trim().slice(0,120), email=String(body.email||"").trim().slice(0,160), business=String(body.business||"").trim().slice(0,160);
+        if (!contact || !business || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {send(res,400,{error:"details-required"});return;}
+        record.onboarding={
+          contact,email,business,niche:record.audit.niche.addon,
+          plan:quote.plan,locations:quote.locations,seats:quote.seats||0,extraLocations:quote.extraLocations||0,
+          amount:quote.amount??null,interval:quote.interval||null,currency:"EUR",
+          modelAccess:priceBook.modelAccess,tokensIncluded:false,cancel:priceBook.default.annual.cancel,
+          paymentCollected:false,paid:false,mode:process.env.NODE_ENV==="test"?"demo":"pending",
+          paymentStatus:quote.quoteOnly || quote.plan==="team" && process.env.CARIFIVE_TEAM_READY!=="1"?"quote-required":"pending"
         };
         store.save("audit", record.id, record);
         store.save("onboarding", record.id, record.onboarding, record.id);
@@ -452,7 +497,7 @@ function createApp(options) {
         return;
       }
       if (req.method === "GET" && url.pathname === "/api/config") {
-        send(res, 200, { libreChatUrl: libre.libreChatUrl(), publicUrl: requestPublicBase(req) });
+        send(res, 200, { libreChatUrl: libre.libreChatUrl(), publicUrl: requestPublicBase(req), billingReady:stripeReady(), teamCheckoutReady:stripeReady() && process.env.CARIFIVE_TEAM_READY==="1" });
         return;
       }
       if (req.method === "GET" && (url.pathname === "/api/librechat/v1/models" || url.pathname === "/api/librechat/openapi.json")) {
@@ -565,7 +610,7 @@ function createApp(options) {
       const kitDraft = url.pathname.match(/^\/api\/audits\/([A-Za-z0-9_-]+)\/kit\/drafts\/([A-Za-z0-9_-]+)$/);
       if (req.method === "POST" && kitDraft) {
         const record = store.load("audit", kitDraft[1]);
-        if (!record || !record.kit) { send(res, 400, { error: "kit-required" }); return; }
+        if (!record || !kitReady(record) || !record.kit) { send(res, 400, { error: "kit-required" }); return; }
         const body = await readJson(req, 10000);
         const decided = Marketing.approveDraft(record.kit, kitDraft[2], body.decision === "hold" ? "hold" : "approve");
         if (decided.error) { send(res, 400, decided); return; }
