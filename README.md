@@ -46,28 +46,17 @@ Create four recurring Stripe Prices to match `pricing.json`: Single Business €
 
 Keep `CARIFIVE_ENABLE_CHECKOUT=0` until the correct account, real restricted key, webhook, tax treatment, identity/tenant access, subscription cancellation route, and included model usage are validated. Set `CARIFIVE_TEAM_READY=1` only after real team features are accepted; otherwise a team selection saves a quote request without collecting money. Point the webhook at `/api/stripe/webhook` for checkout.session.completed, checkout.session.async_payment_succeeded, invoice.paid, invoice.payment_failed, customer.subscription.updated, customer.subscription.paused and customer.subscription.deleted. Signature, stored checkout reference, payment status and amount are checked. Test using a separate sandbox with synthetic data, never real cards. See BILLING-RELEASE-GATES.md.
 
-## Conversation
+## Managed AI workflow (new, release gated)
 
-The public conversation is LibreChat. These pages do not include a chat box. Homepage and business pages link to `/chat/?business=<slug>`, which carries the business (and a website, when one was named). When this Node app serves `/chat/`, that page reads `/api/config` and opens `LIBRECHAT_URL` with the same details. On Host Europe, nginx or Apache sends `https://carifive.de/chat/` to LibreChat on port 3080, and also serves LibreChat at `https://chat.carifive.de`. The rest of `carifive.de` stays on this Node app. `deploy/hosteurope/librechat.yaml` points LibreChat at `http://127.0.0.1:8787/api/librechat/v1`.
+The customer uses website intake and an approval workflow, never a blank chat or their own API key. For now the production gate is off: `CARIFIVE_MANAGED_AI=0`. Set `CARIFIVE_AUDIT_API_KEY` to a restricted dedicated OpenAI project key on Host Europe, not a shared ChatGPT/other venture credential. After provider validation set `CARIFIVE_MANAGED_AI=1` on a restricted validation instance.
 
-Set `LIBRECHAT_BRIDGE_SECRET` (or `CARIFIVE_BRIDGE_SECRET`) to the same value LibreChat sends as `Authorization: Bearer`. When it is unset, local development and tests leave the bridge open. In production, set it.
+The Sol model reads public site evidence and classifies the niche, runs bounded independent web search, and creates the structured executive and full reports plus three campaign examples. Source IDs and exact quotes are validated, three competitor websites must be retrieved with geographic evidence, and contradictory/sensitive cases require Astra review. If sources are insufficient the full report is not presented. A no-website checklist remains available. See MANAGED-AUDIT-RELEASE-GATES.md.
 
-Check a local or live bridge with:
-
-```bash
-npm run verify:librechat
-npm run verify:librechat -- https://carifive.de
-```
-
-## Model access
-
-An optional note on a free reading or growth brief uses CariFive's own key (`CARIFIVE_LLM_API_KEY` or `OPENAI_API_KEY`) only when `CARIFIVE_LLM_ENRICH=1`. The conversation itself is LibreChat talking to the bridge.
-
-After onboarding, the client connects their own key for ongoing work: OpenAI, Anthropic, xAI, or another compatible service. That key is encrypted with `CARIFIVE_BYOT_SECRET` and only the last four characters are shown again. Ongoing implementation calls use that key alone. If the client has not connected one, the call stops. It does not borrow CariFive's key.
+A seven-day public snapshot cache reuses successful audits; every visitor gets a fresh private record, and confirmed goals and corrections are not placed in that cache. Provider input/cached/output token counts and search calls are recorded. Scheduling, actual channel publishing, team roles and subscription access are separate release gates; Terra is the selected routine-generation model but not live recurring service. Paid checkout stays disabled. LibreChat and BYOT remain only as backwards-compatible rollback code, no public links or managed-mode API access.
 
 ## Deploy on Host Europe
 
-Production is a Node process on a Host Europe server, with nginx or Apache in front of it, and LibreChat beside it. A container build remains in `Dockerfile` for the same process. The FTPS workflow can still publish the static pages from `main`. The reading, saved checklist, conversation bridge, and payment need the Node server. LibreChat needs its own process on port 3080, using `deploy/hosteurope/librechat.yaml`.
+Production is a Node process on a Host Europe server, with nginx or Apache in front of it. The new proxy templates redirect old chat URLs to guided intake. A container build remains in `Dockerfile` for the same process. The FTPS workflow can still publish the static pages from `main`. The reading, saved checklist, conversation bridge, and payment need the Node server. The legacy LibreChat process is not required by the managed workflow.
 
 1. Install Node.js 22 on the server.
 2. Place the app at `/var/www/carifive`.

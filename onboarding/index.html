@@ -41,35 +41,13 @@
 </fieldset>
 <label class="field" id="locations-field" hidden>Number of locations under the same brand<input type="number" name="locations" min="1" max="1000" step="1" value="3"></label>
 <p id="order-total" role="status" class="price"></p>
-<label class="check"><input name="modelAccess" type="checkbox" required> I will bring my own model access. Tokens are not included.</label>
+<p class="hint">No customer API key is required. Managed AI usage will be included when the growth engine is activated.</p>
 <label class="check"><input name="cancel" type="checkbox" required> I understand the selected billing interval and that payment is collected upfront. I can cancel before renewal.</label>
 <p id="onboard-status" class="status" role="status"></p>
 <button class="button" type="submit">Continue</button>
 </form>
 <section id="confirmation" hidden></section>
-<section id="model-access" hidden>
-<h2>Connect your model access</h2>
-<p>Ongoing work runs on your own key. The free reading and the chat on this website do not use it. We keep the key private and only show the last four characters.</p>
-<form id="model-form">
-<label class="field">Provider
-<select name="provider">
-<option value="openai">OpenAI</option>
-<option value="anthropic">Anthropic</option>
-<option value="xai">xAI</option>
-<option value="custom">Another compatible service</option>
-</select>
-</label>
-<label class="field">Model<input name="model" required autocomplete="off"></label>
-<label class="field" id="endpoint-field" hidden>Service address<input name="endpoint" autocomplete="off" placeholder="https://example.com/v1"></label>
-<label class="field">Key<input name="apiKey" type="password" autocomplete="off" required></label>
-<p id="model-status" class="status" role="status"></p>
-<div class="actions">
-<button class="button" type="submit">Save key</button>
-<button class="button quiet" id="test-key" type="button">Check key</button>
-<button class="button quiet" id="remove-key" type="button">Remove key</button>
-</div>
-</form>
-</section>
+
 </section>
 </main>
 </body>

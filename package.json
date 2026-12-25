@@ -4,7 +4,7 @@
   "description": "CariFive marketing kit: public reading, checklist, marketing plan, and monthly drafts.",
   "scripts": {
     "start": "node server/index.js",
-    "test": "node --test test/journey.test.js test/server.test.js test/byot.test.js test/librechat.test.js test/billing.test.js",
+    "test": "node --test test/journey.test.js test/server.test.js test/byot.test.js test/librechat.test.js test/billing.test.js test/managed-audit.test.js",
     "verify:librechat": "node scripts/verify-librechat-bridge.js",
     "pages": "node content/render-pages.js"
   }
