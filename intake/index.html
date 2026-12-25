@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Free reading · CariFive</title>
+<title>Free growth diagnostic · CariFive</title>
 <meta name="description" content="Say whether the business has a website. We read the public pages, or we start from the kind of business.">
 <link rel="canonical" href="https://carifive.de/intake/">
 <link rel="stylesheet" href="/journey/document.css">
@@ -25,28 +25,30 @@
 </ol>
 </header>
 <main class="sheet" id="main">
-<h1>Does your business have a website?</h1>
+<h1>Start your free growth diagnostic</h1>
 <div class="actions" id="site-choice">
 <button class="button" type="button" id="has-site">Yes, we have a website</button>
 <button class="button quiet" type="button" id="no-site">No website yet</button>
 </div>
 <form id="site-form" hidden>
 <label class="field" for="url">Website
-<input id="url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://example.de" spellcheck="false" required>
+<input id="url" name="url" type="text" inputmode="url" autocomplete="url" placeholder="https://example.de" spellcheck="false" required>
 </label>
 <p id="site-status" class="status" role="status"></p>
-<div class="actions"><button class="button" type="submit">Read the website</button></div>
+<div class="actions"><button class="button" type="submit">See what you’re missing — free</button></div>
 </form>
 <form id="offline-form" hidden>
 <label class="field" for="business">Kind of business
 <select id="business" name="business" required><option value="">Choose from the list</option></select>
 </label>
+<label class="field" for="city">Your city or service area<input id="city" name="city" type="text" maxlength="120" autocomplete="address-level2" required placeholder="e.g. Cologne, Germany"></label>
 <p id="offline-status" class="status" role="status"></p>
 <div class="actions"><button class="button" type="submit">Continue</button></div>
 </form>
 <section id="checklist-ready" hidden>
 <h2>Download the checklist</h2>
-<p>Fill it in, then upload it. The marketing plan comes after that.</p>
+<p>Confirm the services you offer and your goals. The marketing plan comes after that.</p>
+<div id="offline-campaigns"></div>
 <div class="actions">
 <a class="button" id="download-html" download="checklist.html">Download checklist</a>
 <a class="button quiet" id="download-json" download="checklist.json">Download checklist file</a>

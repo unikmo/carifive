@@ -162,6 +162,7 @@ async function createAudit(store, body) {
     url: noWebsite ? "" : body.url,
     noWebsite: noWebsite,
     addonSlug: body.businessType || body.addonSlug || "",
+    city: noWebsite && typeof body.city === "string" ? body.city.trim().slice(0, 120) : "",
     retrieved: retrieved
   });
   if (result.error) return { status: 400, body: result };

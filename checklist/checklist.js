@@ -12,7 +12,7 @@
     const status = document.querySelector("#check-status");
     const saved = state.submission && state.submission.answers;
     if (saved) {
-      ["businessName", "website", "niche", "geography", "goals", "constraints"].forEach(function (name) {
+      ["businessName", "website", "niche", "geography", "goals", "constraints", "followUp"].forEach(function (name) {
         const field = document.querySelector("[name=\"" + name + "\"]");
         if (field && saved[name]) field.value = saved[name];
       });
@@ -33,6 +33,7 @@
         geography: document.querySelector("[name=\"geography\"]").value,
         goals: document.querySelector("[name=\"goals\"]").value,
         constraints: document.querySelector("[name=\"constraints\"]").value,
+        followUp: document.querySelector("[name=\"followUp\"]").value,
         corrections: corrections
       };
     }

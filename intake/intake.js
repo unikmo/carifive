@@ -6,6 +6,7 @@
   const ready = document.querySelector("#checklist-ready");
   const urlInput = document.querySelector("#url");
   const business = document.querySelector("#business");
+  const city = document.querySelector("#city");
   const siteStatus = document.querySelector("#site-status");
   const offlineStatus = document.querySelector("#offline-status");
   const params = new URLSearchParams(location.search);
@@ -39,6 +40,7 @@
   }
 
   function offerChecklist(payload) {
+    document.querySelector("#offline-campaigns").innerHTML = CariFiveMarketing.sampleHtml(payload.audit);
     const state = { version: 2, id: payload.id, audit: payload.audit, submission: null, brief: null, fetchError: payload.fetchError || "" };
     CariFiveStore.save(state);
     const model = payload.audit.checklist || CariFive.checklistFromAudit(payload.audit);
@@ -46,13 +48,16 @@
     const htmlLink = document.querySelector("#download-html");
     const jsonLink = document.querySelector("#download-json");
     htmlLink.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-    jsonLink.href = URL.createObjectURL(new Blob([CariFive.checklistFile(payload.audit, { goals: "", geography: "", corrections: {} })], { type: "application/json" }));
+    jsonLink.href = URL.createObjectURL(new Blob([CariFive.checklistFile(payload.audit, CariFive.checklistAnswers(payload.audit))], { type: "application/json" }));
     document.querySelector("#upload-next").href = "/checklist/?id=" + encodeURIComponent(payload.id);
     show("ready");
   }
 
   function startAudit(body, status) {
-    status.textContent = "Reading…";
+    status.textContent = "Reading your business information…";
+    const button = status.closest("form").querySelector("button[type=submit]");
+    if (button.disabled) return Promise.resolve(null);
+    button.disabled = true;
     return fetch("/api/audits", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -72,7 +77,7 @@
     }).catch(function () {
       status.textContent = "The reading service is not available right now. Try again in a moment.";
       return null;
-    });
+    }).finally(function () { button.disabled = false; });
   }
 
   document.querySelector("#has-site").addEventListener("click", function () {
@@ -86,7 +91,10 @@
 
   siteForm.addEventListener("submit", function (event) {
     event.preventDefault();
-    startAudit({ url: urlInput.value, noWebsite: false }, siteStatus).then(function (payload) {
+    const url = urlInput.value.trim();
+    if (!url) return;
+    const normalized = /^https?:\/\//i.test(url) ? url : "https://" + url;
+    startAudit({ url: normalized, noWebsite: false, businessType: preset }, siteStatus).then(function (payload) {
       if (!payload) return;
       CariFiveStore.save({ version: 2, id: payload.id, audit: payload.audit, submission: null, brief: null, fetchError: payload.fetchError || "" });
       location.href = "/audit/?id=" + encodeURIComponent(payload.id);
@@ -99,7 +107,8 @@
       business.focus();
       return;
     }
-    startAudit({ url: "", noWebsite: true, businessType: business.value }, offlineStatus).then(function (payload) {
+    if (!city.value.trim()) { offlineStatus.textContent = "Enter the city or area you serve."; city.focus(); return; }
+    startAudit({ url: "", noWebsite: true, businessType: business.value, city: city.value.trim() }, offlineStatus).then(function (payload) {
       if (payload) offerChecklist(payload);
     });
   }
@@ -108,9 +117,8 @@
     event.preventDefault();
     startOffline();
   });
-  business.addEventListener("change", function () {
-    if (business.value) startOffline();
-  });
+  if (params.get("mode") === "no-website") { show("offline"); business.focus(); }
+  if (params.get("url")) { show("site"); siteForm.requestSubmit(); }
 
   fetch("/catalogue.json").then(function (response) {
     if (!response.ok) throw new Error("list");
