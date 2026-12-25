@@ -6,54 +6,62 @@
   const params = new URLSearchParams(location.search);
   const stored = CariFiveStore.load();
   const id = params.get("id") || params.get("audit") || (stored && stored.id);
-  function showPricing(record, pricing) {
+  function showPricing(record, pricing, config) {
     slot.innerHTML = CariFive.pricingHtml(pricing, record.audit.niche);
     const business = form.elements.business;
+    const button=form.querySelector("button[type=submit]");
+    const locationsField=document.querySelector("#locations-field");
+    const total=document.querySelector("#order-total");
     if (!business.value) business.value = (record.checklist && record.checklist.answers.businessName) || record.audit.niche.addon;
-    form.addEventListener("submit", function (event) {
+    function currentQuote() {
+      const plan=form.elements.plan.value;
+      return CariFive.billingQuote(pricing,plan,plan==="team"||plan==="enterprise"?form.elements.locations.value:1,record.audit.niche.slug);
+    }
+    function updateQuote() {
+      const plan=form.elements.plan.value;
+      locationsField.hidden = plan!=="team"&&plan!=="enterprise";
+      const quote=currentQuote();
+      if (quote.error) {total.textContent="Enter a valid location count.";button.disabled=true;return;}
+      button.disabled=false;
+      const inquiry=quote.quoteOnly || quote.plan==="team"&&!config.teamCheckoutReady;
+      total.textContent=quote.quoteOnly?"Custom quote — no payment":CariFive.formatEUR(quote.amount)+" / "+quote.interval+" — billed upfront"+(quote.extraLocations?" ("+quote.extraLocations+" extra locations)":"")+(inquiry?" · subject to team onboarding":"");
+      button.textContent=inquiry?"Request team onboarding":config.billingReady?"Continue to secure payment":"Save details (payments not active)";
+    }
+    form.addEventListener("change",updateQuote);
+    form.elements.locations.addEventListener("input",updateQuote);
+    updateQuote();
+    form.addEventListener("submit", async function (event) {
       event.preventDefault();
-      const plan = form.elements.plan.value;
-      const details = {
-        auditId: record.id,
-        contact: form.elements.contact.value.trim(),
-        email: form.elements.email.value.trim(),
-        business: business.value.trim(),
-        plan: plan,
-        origin: location.origin
+      const quote=currentQuote();
+      if (quote.error || button.disabled) return;
+      button.disabled=true;
+      status.textContent="Saving your selection…";
+      const details={
+        auditId:record.id,contact:form.elements.contact.value.trim(),email:form.elements.email.value.trim(),
+        business:business.value.trim(),plan:quote.plan,locations:quote.locations
       };
-      if (!details.contact || !details.email || !details.business) {
-        status.textContent = "Name, email, and business are required.";
-        return;
-      }
-      fetch("/api/onboarding", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(details)
-      }).then(function (response) { return response.json(); }).then(function (saved) {
-        return fetch("/api/checkout", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(details)
-        }).then(function (response) { return response.json(); }).then(function (session) {
-          return { saved: saved, session: session };
-        });
-      }).then(function (result) {
-        if (result.session.mode === "stripe" && result.session.url) {
-          location.href = result.session.url;
-          return;
+      try {
+        const savedResponse=await fetch("/api/onboarding",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(details)});
+        const saved=await savedResponse.json();
+        if (!savedResponse.ok || !saved.onboarding) throw new Error(saved.error==="already-subscribed"?"You already have a subscription. Contact support to make changes.":"Could not save your details.");
+        const sessionResponse=await fetch("/api/checkout",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(details)});
+        const session=await sessionResponse.json();
+        if (!sessionResponse.ok) throw new Error("Checkout is unavailable. Nothing has been charged.");
+        if (session.mode==="stripe" && session.url) {location.href=session.url;return;}
+        const confirmation=document.querySelector("#confirmation");
+        confirmation.hidden=false;
+        const heading=session.mode==="quote"?"Team onboarding request recorded":session.mode==="demo"?"Test checkout — no money collected":"Details saved — payments not active";
+        const amount=quote.quoteOnly?"Custom quote":CariFive.formatEUR(quote.amount)+" per "+quote.interval;
+        confirmation.innerHTML="<h2>"+heading+"</h2><p>"+CariFive.escapeHtml(amount)+"</p><p>No card payment was collected. "+(session.mode==="quote"?"Your team scope needs confirmation before payment.":"Your subscription is not active.")+"</p>";
+        status.textContent="Saved. No payment collected.";
+        if(session.mode==="demo") {
+          showModelAccess(record.id);
+          const link=document.createElement("p");
+          link.innerHTML='<a class="button" href="/kit/?id='+encodeURIComponent(record.id)+'">Open demo marketing kit</a>';
+          confirmation.appendChild(link);
         }
-        const recordText = result.saved.onboarding;
-        const confirmation = document.querySelector("#confirmation");
-        confirmation.hidden = false;
-        confirmation.innerHTML = "<h2>You are on the list</h2><p>" + CariFive.escapeHtml(recordText.business) + " · " + CariFive.escapeHtml(recordText.niche) + "</p><p>" + (plan === "annual" ? "Yearly support, pay 9 months and use 12, " : "Monthly support, ") + CariFive.formatEUR(recordText.amount) + ".</p><p>" + CariFive.escapeHtml(recordText.modelAccess) + " Tokens are not included.</p><p>" + CariFive.escapeHtml(recordText.cancel) + " Card payment is not taken until Stripe is connected. This record is saved here.</p>";
-        status.textContent = "Saved. Payment is in demo mode until Stripe keys are set.";
-        showModelAccess(record.id);
-        const kitLink = document.createElement("p");
-        kitLink.innerHTML = "<a class=\"button\" href=\"/kit/?id=" + encodeURIComponent(record.id) + "\">Open the monthly marketing kit</a>";
-        confirmation.appendChild(kitLink);
-      }).catch(function () {
-        status.textContent = "We could not save that. Try again in a moment.";
-      });
+      } catch(error) {status.textContent=error.message||"Could not continue. No payment was collected by this page.";}
+      finally {button.disabled=false;}
     });
   }
   if (!id) {
@@ -63,7 +71,8 @@
   }
   Promise.all([
     fetch("/api/audits/" + encodeURIComponent(id)).then(function (response) { if (!response.ok) throw new Error("missing"); return response.json(); }),
-    fetch("/pricing.json").then(function (response) { return response.json(); })
+    fetch("/pricing.json").then(function (response) { return response.json(); }),
+    fetch("/api/config").then(function (response) { return response.json(); })
   ]).then(function (pair) {
     const record = pair[0];
     if (!record.brief) {
@@ -77,17 +86,22 @@
       document.querySelector("#onboarding").hidden = true;
       return;
     }
-    showPricing(record, pair[1]);
-    if (record.onboarding) showModelAccess(record.id);
+    showPricing(record, pair[1], pair[2] || {});
+    if (record.onboarding && record.onboarding.paid && record.onboarding.paymentCollected) showModelAccess(record.id);
     if (record.onboarding && record.onboarding.business) {
       const saved = record.onboarding;
       form.elements.contact.value = saved.contact || "";
       form.elements.email.value = saved.email || "";
       form.elements.business.value = saved.business || "";
       if (saved.plan) form.elements.plan.value = saved.plan;
+      if(saved.locations) form.elements.locations.value = saved.locations;
+      form.dispatchEvent(new Event("change"));
       const confirmation = document.querySelector("#confirmation");
       confirmation.hidden = false;
-      confirmation.innerHTML = "<h2>You are on the list</h2><p>" + CariFive.escapeHtml(saved.business) + " · " + CariFive.escapeHtml(saved.niche) + "</p><p>" + (saved.plan === "annual" ? "Yearly support, pay 9 months and use 12, " : "Monthly support, ") + CariFive.formatEUR(saved.amount) + ".</p><p>Tokens are not included. " + CariFive.escapeHtml(saved.cancel || "") + "</p>";
+      const paid = saved.paid && saved.paymentCollected;
+      confirmation.innerHTML="<h2>"+(paid?"Subscription active":params.get("cancelled")?"Payment cancelled":params.get("session_id")?"Confirming payment":"Details saved")+"</h2><p>"+(saved.amount==null?"Custom quote":CariFive.formatEUR(saved.amount)+" per "+(saved.interval||"month"))+"</p><p>"+(paid?"Paid and confirmed.":"No paid access until payment is confirmed.")+"</p>";
+      if(paid) { confirmation.innerHTML+='<p><a class="button" href="/kit/?id='+encodeURIComponent(record.id)+'">Open your marketing kit</a></p>';form.hidden=true; }
+
     }
   }).catch(function () {
     slot.innerHTML = "<h1>We could not load the price.</h1>";

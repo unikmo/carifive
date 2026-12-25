@@ -1,20 +1,32 @@
 {
   "currency": "EUR",
-  "product": "Yearly implementation support",
+  "product": "CariFive AI marketing team",
   "plan": "Monthly agent-implemented marketing plan",
   "modelAccess": "The customer brings their own model access.",
   "tokensIncluded": false,
   "tokensNote": "Tokens are not included.",
   "paymentCollectedHere": false,
-  "paymentNote": "This page records onboarding. Card payment is not taken on this website.",
+  "paymentNote": "Subscriptions are billed upfront at the start of each billing period. Card payment takes place in secure Stripe Checkout when activated.",
   "default": {
     "introMonthly": 179,
     "annual": {
       "payMonths": 9,
       "useMonths": 12,
       "amount": 1611,
-      "cancel": "Cancel before the next cycle."
+      "cancel": "Cancel before your next renewal. Monthly billing is prepaid monthly; annual billing is prepaid annually."
     }
   },
-  "byAddon": {}
+  "byAddon": {},
+  "team": {
+    "monthly": 490,
+    "includedLocations": 3,
+    "seats": 5,
+    "extraLocationMonthly": 99,
+    "currency": "EUR",
+    "cancel": "Cancel before the next monthly billing date."
+  },
+  "enterprise": {
+    "quoteOnly": true,
+    "description": "Multiple brands, larger organisations or advanced governance: tailored quote."
+  }
 }

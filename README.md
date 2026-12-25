@@ -14,7 +14,7 @@ The site and the API listen on port 8787, or `PORT`. Audits, checklists, uploads
 2. They receive a short decision brief and a longer audit. Quotes are marked VERIFIED only when a page was opened. Silence stays BLOCKED. Goals are not used yet.
 3. They correct the reading and write what they want. They can also upload the checklist file.
 4. A marketing plan supports or challenges those goals and shows how to win those customers, including unusual approaches for the niche.
-5. They see the yearly price and complete onboarding. Stripe runs when it is configured. Otherwise the same step saves a demo record and does not charge a card.
+5. They select a paid-upfront monthly or annual subscription, or request a team quote. In production, payment is disabled until explicitly activated; no paid access until a verified Stripe webhook confirms payment.
 6. The monthly kit drafts social posts, first contact, follow-up, community replies, email, review requests, page copy, and customer stories. Paid marketing stays off until the client allows it. Every publish, send, or spend change stays a draft until the client approves it.
 
 ## Environment
@@ -42,7 +42,9 @@ The site and the API listen on port 8787, or `PORT`. Audits, checklists, uploads
 
 `CARIFIVE_FETCH_ALLOW_LOOPBACK=1` is honoured only when `NODE_ENV=test`. Do not set it in production.
 
-Create the Stripe Prices to match `pricing.json`: €179 per month, and €1,611 per year (nine months paid, twelve months of support). Point the webhook at `/api/stripe/webhook` for `checkout.session.completed`.
+Create four recurring Stripe Prices to match `pricing.json`: Single Business €179/month or €1,611/year; Multi-Location / Team €490/month; additional locations €99/month per location beyond three. All are collected upfront by subscription Checkout, without trials; the team price includes five seats. Separate brands use a custom quote. Configure `STRIPE_PRICE_TEAM_MONTHLY` and `STRIPE_PRICE_EXTRA_LOCATION_MONTHLY` in addition to the standard Price IDs. The API verifies each active Stripe price in EUR against the server-calculated total before opening checkout.
+
+Keep `CARIFIVE_ENABLE_CHECKOUT=0` until the correct account, real restricted key, webhook, tax treatment, identity/tenant access, subscription cancellation route, and included model usage are validated. Set `CARIFIVE_TEAM_READY=1` only after real team features are accepted; otherwise a team selection saves a quote request without collecting money. Point the webhook at `/api/stripe/webhook` for checkout.session.completed, checkout.session.async_payment_succeeded, invoice.paid, invoice.payment_failed, customer.subscription.updated, customer.subscription.paused and customer.subscription.deleted. Signature, stored checkout reference, payment status and amount are checked. Test using a separate sandbox with synthetic data, never real cards. See BILLING-RELEASE-GATES.md.
 
 ## Conversation
 
