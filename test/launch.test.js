@@ -1,0 +1,121 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { createApp } = require("../server/index.js");
+
+function listen(server) {
+  return new Promise(function (resolve) {
+    server.listen(0, "127.0.0.1", function () { resolve(server.address().port); });
+  });
+}
+
+function close(server) {
+  return new Promise(function (resolve) { server.close(function () { resolve(); }); });
+}
+
+async function request(port, method, pathname, body, headers) {
+  const payload = body == null ? null : Buffer.from(typeof body === "string" ? body : JSON.stringify(body));
+  const response = await fetch("http://127.0.0.1:" + port + pathname, {
+    method: method,
+    headers: Object.assign(payload ? { "content-type": "application/json" } : {}, headers || {}),
+    body: payload,
+    redirect: "manual"
+  });
+  const text = await response.text();
+  let json = null;
+  try { json = JSON.parse(text); } catch (error) { json = null; }
+  return { status: response.status, json: json, text: text, headers: response.headers };
+}
+
+test("homepage, legal pages, robots, inquiry intake, and admin auth", async function () {
+  const previousPassword = process.env.CARIFIVE_ADMIN_PASSWORD;
+  const previousUser = process.env.CARIFIVE_ADMIN_USER;
+  process.env.CARIFIVE_ADMIN_USER = "operator";
+  process.env.CARIFIVE_ADMIN_PASSWORD = "test-admin-password";
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "carifive-launch-"));
+  const app = createApp({ dataDir: dataDir });
+  const port = await listen(app);
+  const auth = { authorization: "Basic " + Buffer.from("operator:test-admin-password").toString("base64") };
+  try {
+    const home = await request(port, "GET", "/");
+    assert.equal(home.status, 200);
+    assert.match(home.text, /Fill empty hygiene chairs and quiet Tuesdays/);
+    assert.match(home.text, /See what you're missing — free/);
+    assert.match(home.text, /data-campaign="dental"/);
+    assert.match(home.text, /data-campaign="trades"/);
+    assert.match(home.text, /data-campaign="hotel"/);
+
+    for (const page of ["/imprint/", "/privacy/", "/terms/"]) {
+      const legal = await request(port, "GET", page);
+      assert.equal(legal.status, 200, page);
+      assert.doesNotMatch(legal.text, /mailto:/i);
+      assert.doesNotMatch(legal.text, /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+    }
+    const imprint = await request(port, "GET", "/imprint/");
+    assert.match(imprint.text, /PlanetHike OÜ/);
+    assert.match(imprint.text, /17233027/);
+    assert.match(imprint.text, /Järvevana tee 9/);
+    const terms = await request(port, "GET", "/terms/");
+    assert.match(terms.text, /\$179/);
+    assert.match(terms.text, /\$1,611/);
+    assert.match(terms.text, /\$299/);
+    assert.match(terms.text, /bank transfer/i);
+
+    const robots = await request(port, "GET", "/robots.txt");
+    assert.equal(robots.status, 200);
+    assert.match(robots.text, /Allow: \/imprint\//);
+    assert.match(robots.text, /Disallow: \/admin/);
+    assert.match(robots.text, /Disallow: \/api/);
+    assert.doesNotMatch(robots.text, /^Allow: \/$/m);
+
+    const created = await request(port, "POST", "/api/inquiries", {
+      website: "https://austindental.example",
+      businessName: "Austin Dental",
+      contactName: "Jordan Hale",
+      email: "jordan@austindental.example",
+      phone: "512-555-0148",
+      niche: "dentistry",
+      city: "Austin, TX",
+      source: "intake"
+    });
+    assert.equal(created.status, 201);
+    assert.ok(created.json.id);
+
+    const denied = await request(port, "GET", "/api/admin/inquiries");
+    assert.equal(denied.status, 401);
+    assert.equal(denied.headers.get("x-robots-tag"), "noindex, nofollow, noarchive");
+
+    const listed = await request(port, "GET", "/api/admin/inquiries", null, auth);
+    assert.equal(listed.status, 200);
+    assert.equal(listed.json.inquiries.length, 1);
+    assert.equal(listed.json.inquiries[0].email, "jordan@austindental.example");
+    assert.equal(listed.headers.get("x-robots-tag"), "noindex, nofollow, noarchive");
+
+    const adminDenied = await request(port, "GET", "/admin/");
+    assert.equal(adminDenied.status, 401);
+    const adminOk = await request(port, "GET", "/admin/", null, auth);
+    assert.equal(adminOk.status, 200);
+    assert.match(adminOk.text, /Audit inquiries/);
+    assert.equal(adminOk.headers.get("x-robots-tag"), "noindex, nofollow, noarchive");
+
+    for (const privatePath of ["/admin/", "/app", "/dashboard", "/api/health", "/api/inquiries"]) {
+      const probe = await request(port, "GET", privatePath, null, privatePath.indexOf("/admin") === 0 ? auth : {});
+      assert.equal(probe.headers.get("x-robots-tag"), "noindex, nofollow, noarchive", privatePath);
+    }
+
+    const redirected = await request(port, "GET", "/privacy/", null, { "x-forwarded-proto": "http", "x-forwarded-host": "carifive.de" });
+    assert.equal(redirected.status, 301);
+    assert.equal(redirected.headers.get("location"), "https://carifive.de/privacy/");
+  } finally {
+    await close(app);
+    fs.rmSync(dataDir, { recursive: true, force: true });
+    if (previousPassword == null) delete process.env.CARIFIVE_ADMIN_PASSWORD;
+    else process.env.CARIFIVE_ADMIN_PASSWORD = previousPassword;
+    if (previousUser == null) delete process.env.CARIFIVE_ADMIN_USER;
+    else process.env.CARIFIVE_ADMIN_USER = previousUser;
+  }
+});

@@ -21,9 +21,9 @@ def release_files():
     if len(c["entries"]) != 58 or len({e["url"] for e in c["entries"]}) != 58:
         raise RuntimeError("Catalogue count mismatch")
     files=set()
-    for name in ("index.html","styles.css","favicon.svg","sitemap.xml","robots.txt","catalogue.json","pricing.json"):
+    for name in ("index.html","styles.css","favicon.svg","sitemap.xml","robots.txt","catalogue.json","pricing.json","home.js"):
         if (ROOT/name).is_file(): files.add(name)
-    for folder in ("industries","start","find-your-business","intake","audit","checklist","consulting-brief","onboarding","kit","journey","chat"):
+    for folder in ("industries","start","find-your-business","intake","audit","checklist","consulting-brief","onboarding","kit","journey","chat","imprint","privacy","terms","admin"):
         for p in (ROOT/folder).rglob("*"):
             if p.is_file() and p.suffix.lower() in {".html",".css",".js",".svg",".png",".jpg",".jpeg",".webp",".ico",".woff2"} and not any(x.startswith(".") for x in p.relative_to(ROOT).parts):
                 if p.is_symlink(): raise RuntimeError("Symlink in release")

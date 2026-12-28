@@ -222,10 +222,15 @@ test("onboarding sits after pricing and the homepage opens the audit", function 
   assert.ok(onboarding.indexOf('id="pricing-slot"') < onboarding.indexOf('id="onboarding"'));
   assert.match(onboarding, /Your details/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/intake\/"/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Your next customer is out there/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Fill empty hygiene chairs and quiet Tuesdays/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /without hiring an agency/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Nothing publishes or sends until you click approve/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /empty hygiene hour/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /quiet Tuesday/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /stay already sold/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/imprint\/"/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/privacy\/"/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/terms\/"/);
   assert.match(fs.readFileSync(path.join(root, "intake/index.html"), "utf8"), /no website/i);
   const product = [
     "journey/engine.js",

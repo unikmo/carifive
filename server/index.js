@@ -28,14 +28,111 @@ function fetchOptions() {
   };
 }
 
-function send(res, status, body, type) {
+function isPrivatePath(pathname) {
+  return /^\/(admin|app|dashboard|api)(\/|$)/.test(pathname);
+}
+
+function send(res, status, body, type, extra) {
   const payload = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === "string" ? body : JSON.stringify(body));
-  res.writeHead(status, {
+  const headers = {
     "content-type": type || (Buffer.isBuffer(body) || typeof body === "string" ? "text/plain; charset=utf-8" : "application/json; charset=utf-8"),
     "content-length": payload.length,
     "cache-control": "no-store"
-  });
+  };
+  if (res.carifivePrivate) headers["x-robots-tag"] = "noindex, nofollow, noarchive";
+  if (extra) Object.assign(headers, extra);
+  res.writeHead(status, headers);
   res.end(payload);
+}
+
+function safeEqual(left, right) {
+  const a = Buffer.from(String(left));
+  const b = Buffer.from(String(right));
+  if (a.length !== b.length) {
+    crypto.timingSafeEqual(a, Buffer.alloc(a.length));
+    return false;
+  }
+  return crypto.timingSafeEqual(a, b);
+}
+
+function adminConfigured() {
+  return !!process.env.CARIFIVE_ADMIN_PASSWORD;
+}
+
+function adminAuthorized(req) {
+  if (!adminConfigured()) return false;
+  const header = String(req.headers.authorization || "");
+  if (header.slice(0, 6) !== "Basic ") return false;
+  let decoded = "";
+  try { decoded = Buffer.from(header.slice(6), "base64").toString("utf8"); }
+  catch (error) { return false; }
+  const split = decoded.indexOf(":");
+  if (split < 0) return false;
+  const user = decoded.slice(0, split);
+  const password = decoded.slice(split + 1);
+  const expectedUser = process.env.CARIFIVE_ADMIN_USER || "admin";
+  return safeEqual(user, expectedUser) && safeEqual(password, process.env.CARIFIVE_ADMIN_PASSWORD);
+}
+
+function requireAdmin(req, res) {
+  if (!adminConfigured()) {
+    send(res, 503, { error: "admin-unconfigured", message: "Admin access is not configured." });
+    return false;
+  }
+  if (!adminAuthorized(req)) {
+    send(res, 401, "Authentication required", "text/plain; charset=utf-8", {
+      "www-authenticate": 'Basic realm="CariFive admin"'
+    });
+    return false;
+  }
+  return true;
+}
+
+function clip(value, max) {
+  return String(value == null ? "" : value).trim().slice(0, max);
+}
+
+function looksLikeEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function requestHost(req) {
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "carifive.de").split(",")[0].trim();
+  return /^[A-Za-z0-9.-]+(?::\d+)?$/.test(host) ? host : "carifive.de";
+}
+
+function saveInquiry(store, body, source) {
+  const website = clip(body.website || body.url, 300);
+  const businessName = clip(body.businessName, 120);
+  const contactName = clip(body.contactName, 120);
+  const email = clip(body.email, 180).toLowerCase();
+  const phone = clip(body.phone, 40);
+  const niche = clip(body.niche || body.businessType, 80);
+  const city = clip(body.city, 120);
+  const notes = clip(body.notes, 1000);
+  if (!website && !(niche && city) && !email && !phone) {
+    return { error: "missing-contact", message: "Enter a website, or a trade and city, plus a way to reach you." };
+  }
+  if (email && !looksLikeEmail(email)) {
+    return { error: "bad-email", message: "Enter a valid email address." };
+  }
+  const id = newId("inq_");
+  const record = {
+    id: id,
+    createdAt: new Date().toISOString(),
+    source: clip(source || body.source, 40) || "intake",
+    website: website,
+    businessName: businessName,
+    contactName: contactName,
+    email: email,
+    phone: phone,
+    niche: niche,
+    city: city,
+    notes: notes,
+    status: "new"
+  };
+  store.save("inquiry", id, record);
+  return { record: record };
 }
 
 function readBody(req, limit) {
@@ -399,8 +496,41 @@ function createApp(options) {
   const server = http.createServer(async function (req, res) {
     try {
       const url = new URL(req.url, "http://127.0.0.1");
+      res.carifivePrivate = isPrivatePath(url.pathname);
+      const proto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim().toLowerCase();
+      if (proto === "http") {
+        res.writeHead(301, {
+          location: "https://" + requestHost(req) + (req.url || "/"),
+          "cache-control": "no-store"
+        });
+        res.end();
+        return;
+      }
+      if ((url.pathname === "/imprint" || url.pathname === "/privacy" || url.pathname === "/terms" || url.pathname === "/admin") && req.method === "GET") {
+        res.writeHead(301, { location: url.pathname + "/" + url.search, "cache-control": "no-store" });
+        res.end();
+        return;
+      }
       if (req.method === "GET" && url.pathname === "/api/health") {
         send(res, 200, { ok: true, stripe: stripeReady() });
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/api/inquiries") {
+        const body = await readJson(req, 20000);
+        const saved = saveInquiry(store, body, body.source);
+        if (saved.error) { send(res, 400, saved); return; }
+        send(res, 201, { id: saved.record.id, ok: true });
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/admin/inquiries") {
+        if (!requireAdmin(req, res)) return;
+        send(res, 200, { inquiries: store.listAll("inquiry") });
+        return;
+      }
+      if ((url.pathname === "/admin/" || url.pathname === "/admin/index.html") && (req.method === "GET" || req.method === "HEAD")) {
+        if (!requireAdmin(req, res)) return;
+        const adminFile = path.join(root, "admin", "index.html");
+        send(res, 200, fs.readFileSync(adminFile), "text/html; charset=utf-8");
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/audits") {

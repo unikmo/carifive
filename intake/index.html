@@ -32,7 +32,19 @@
 </div>
 <form id="site-form" hidden>
 <label class="field" for="url">Website
-<input id="url" name="url" type="text" inputmode="url" autocomplete="url" placeholder="https://example.de" spellcheck="false" required>
+<input id="url" name="url" type="text" inputmode="url" autocomplete="url" placeholder="https://yourpractice.com" spellcheck="false" required>
+</label>
+<label class="field" for="site-business">Business name
+<input id="site-business" name="businessName" type="text" maxlength="120" autocomplete="organization">
+</label>
+<label class="field" for="site-contact">Your name
+<input id="site-contact" name="contactName" type="text" maxlength="120" autocomplete="name" required>
+</label>
+<label class="field" for="site-email">Work email
+<input id="site-email" name="email" type="email" maxlength="180" autocomplete="email" required>
+</label>
+<label class="field" for="site-phone">Phone
+<input id="site-phone" name="phone" type="tel" maxlength="40" autocomplete="tel">
 </label>
 <p id="site-status" class="status" role="status"></p>
 <div class="actions"><button class="button" type="submit">See what you’re missing — free</button></div>
@@ -41,7 +53,19 @@
 <label class="field" for="business">Kind of business
 <select id="business" name="business" required><option value="">Choose from the list</option></select>
 </label>
-<label class="field" for="city">Your city or service area<input id="city" name="city" type="text" maxlength="120" autocomplete="address-level2" required placeholder="e.g. Cologne, Germany"></label>
+<label class="field" for="city">Your city or service area<input id="city" name="city" type="text" maxlength="120" autocomplete="address-level2" required placeholder="e.g. Austin, TX"></label>
+<label class="field" for="offline-name">Business name
+<input id="offline-name" name="businessName" type="text" maxlength="120" autocomplete="organization">
+</label>
+<label class="field" for="offline-contact">Your name
+<input id="offline-contact" name="contactName" type="text" maxlength="120" autocomplete="name" required>
+</label>
+<label class="field" for="offline-email">Work email
+<input id="offline-email" name="email" type="email" maxlength="180" autocomplete="email" required>
+</label>
+<label class="field" for="offline-phone">Phone
+<input id="offline-phone" name="phone" type="tel" maxlength="40" autocomplete="tel">
+</label>
 <p id="offline-status" class="status" role="status"></p>
 <div class="actions"><button class="button" type="submit">See local opportunities</button><button class="button quiet" type="button" id="checklist-only">Start with checklist only</button></div>
 </form>

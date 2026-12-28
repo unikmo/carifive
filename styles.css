@@ -26,3 +26,13 @@ a:focus-visible,button:focus-visible{outline:2px solid #141414}
 @media(max-width:750px){.growth-hero{grid-template-columns:1fr;padding-block:48px;gap:30px}.growth-hero h1{font-size:clamp(2.7rem,9vw,4rem)}.growth-steps{grid-template-columns:1fr}.foundation{display:block}.foundation .button{white-space:normal}.example-panel{max-width:560px}.audit-entry-row .button{white-space:normal}}
 .growth-hero~.section{padding-block:78px}
 @media(max-width:750px){.growth-hero~.section{padding-block:52px}}
+.campaign-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.campaign-tabs button{font:700 .72rem/1.2 system-ui;letter-spacing:.04em;border:1px solid #dce2dc;background:#fff;color:#183b33;padding:7px 10px;border-radius:4px;cursor:pointer}
+.campaign-tabs button[aria-selected="true"]{background:#244f46;border-color:#244f46;color:#fff}
+.footer-links{display:flex;flex-wrap:wrap;gap:16px}
+.legal-copy{max-width:720px}
+.legal-copy h2{font-size:1.35rem;margin:28px 0 10px}
+.legal-copy p{color:#455249}
+.inquiry-list{display:grid;gap:18px}
+.inquiry-card{border:1px solid var(--line);background:#fff;padding:22px}
+.inquiry-card h2{font-size:1.4rem;margin:0 0 12px}

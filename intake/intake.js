@@ -53,6 +53,19 @@
     show("ready");
   }
 
+  function saveInquiry(body) {
+    return fetch("/api/inquiries", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function (response) {
+      return response.json().then(function (payload) {
+        if (!response.ok) throw new Error(payload.message || "inquiry");
+        return payload;
+      });
+    });
+  }
+
   function startAudit(body, status) {
     status.textContent = "Reading your business information…";
     const button = status.closest("form").querySelector("button[type=submit]");
@@ -105,10 +118,24 @@
     const url = urlInput.value.trim();
     if (!url) return;
     const normalized = /^https?:\/\//i.test(url) ? url : "https://" + url;
-    startAudit({ url: normalized, noWebsite: false, businessType: preset }, siteStatus).then(function (payload) {
+    const inquiry = {
+      website: normalized,
+      businessName: siteForm.elements.businessName.value.trim(),
+      contactName: siteForm.elements.contactName.value.trim(),
+      email: siteForm.elements.email.value.trim(),
+      phone: siteForm.elements.phone.value.trim(),
+      niche: preset,
+      source: "intake"
+    };
+    siteStatus.textContent = "Saving your request…";
+    saveInquiry(inquiry).then(function () {
+      return startAudit({ url: normalized, noWebsite: false, businessType: preset, email: inquiry.email, contactName: inquiry.contactName, businessName: inquiry.businessName, phone: inquiry.phone }, siteStatus);
+    }).then(function (payload) {
       if (!payload) return;
       CariFiveStore.save({ version: 2, id: payload.id, audit: payload.audit, submission: null, brief: null, fetchError: payload.fetchError || "" });
       location.href = "/audit/?id=" + encodeURIComponent(payload.id);
+    }).catch(function (error) {
+      siteStatus.textContent = error.message === "inquiry" ? "We could not save that request. Check the form and try again." : (error.message || "We could not save that request.");
     });
   });
 
@@ -119,8 +146,22 @@
       return;
     }
     if (!city.value.trim()) { offlineStatus.textContent = "Enter the city or area you serve."; city.focus(); return; }
-    startAudit({ url: "", noWebsite: true, businessType: business.value, city: city.value.trim(), checklistOnly }, offlineStatus).then(function (payload) {
+    const inquiry = {
+      businessName: offlineForm.elements.businessName.value.trim(),
+      contactName: offlineForm.elements.contactName.value.trim(),
+      email: offlineForm.elements.email.value.trim(),
+      phone: offlineForm.elements.phone.value.trim(),
+      niche: business.value,
+      city: city.value.trim(),
+      source: "intake-no-website"
+    };
+    offlineStatus.textContent = "Saving your request…";
+    saveInquiry(inquiry).then(function () {
+      return startAudit({ url: "", noWebsite: true, businessType: business.value, city: city.value.trim(), checklistOnly, email: inquiry.email, contactName: inquiry.contactName, businessName: inquiry.businessName, phone: inquiry.phone }, offlineStatus);
+    }).then(function (payload) {
       if (payload && payload.audit.managed) {CariFiveStore.save({version:2,id:payload.id,audit:payload.audit});location.href="/audit/?id="+encodeURIComponent(payload.id);} else if (payload) offerChecklist(payload);
+    }).catch(function (error) {
+      offlineStatus.textContent = error.message || "We could not save that request.";
     });
   }
 
@@ -130,7 +171,7 @@
   });
   document.querySelector("#checklist-only").addEventListener("click",()=>startOffline(true));
   if (params.get("mode") === "no-website") { show("offline"); business.focus(); }
-  if (params.get("url")) { show("site"); siteForm.requestSubmit(); }
+  if (params.get("url")) { show("site"); urlInput.focus(); }
 
   fetch("/catalogue.json").then(function (response) {
     if (!response.ok) throw new Error("list");

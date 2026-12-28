@@ -39,6 +39,8 @@ The site and the API listen on port 8787, or `PORT`. Audits, checklists, uploads
 | `CARIFIVE_LLM_ENRICH` | Set to `1` to add that short note. Leave unset to keep the reading exactly as the evidence builder wrote it. |
 | `AUDIT_FETCH_TIMEOUT_MS` | Per-request timeout. Default `8000`. |
 | `AUDIT_FETCH_MAX_BYTES` | Largest page kept. Default `800000`. |
+| `CARIFIVE_ADMIN_USER` | Username for `/admin` and `GET /api/admin/inquiries`. Default `admin`. |
+| `CARIFIVE_ADMIN_PASSWORD` | Required to open the inquiry viewer. Never commit this value. If unset, `/admin` returns 503. |
 
 `CARIFIVE_FETCH_ALLOW_LOOPBACK=1` is honoured only when `NODE_ENV=test`. Do not set it in production.
 
