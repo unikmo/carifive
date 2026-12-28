@@ -45,9 +45,47 @@ test("homepage, legal pages, robots, inquiry intake, and admin auth", async func
     assert.equal(home.status, 200);
     assert.match(home.text, /Fill empty hygiene chairs and quiet Tuesdays/);
     assert.match(home.text, /See what you're missing — free/);
-    assert.match(home.text, /data-campaign="dental"/);
-    assert.match(home.text, /data-campaign="trades"/);
-    assert.match(home.text, /data-campaign="hotel"/);
+    assert.match(home.text, /See another trade/);
+    assert.match(home.text, /campaign-pills/);
+    const playbooks = await request(port, "GET", "/playbooks.json");
+    assert.equal(playbooks.status, 200);
+    assert.equal(playbooks.json.playbooks.length, 58);
+    const required = ["slug", "name", "category", "angleTitle", "hook", "capacityTrigger", "firstOffer", "sampleDraft"];
+    const counts = {};
+    playbooks.json.playbooks.forEach(function (item) {
+      required.forEach(function (field) { assert.ok(item[field], field + " missing on " + item.slug); });
+      counts[item.category] = (counts[item.category] || 0) + 1;
+      assert.doesNotMatch(JSON.stringify(item), /Revised proposal/);
+    });
+    assert.deepEqual(counts, {
+      "Local Services": 12,
+      "Healthcare & Wellness": 8,
+      "Automotive, Pets & Education": 6,
+      "Hospitality & Events": 6,
+      "B2B Professional Services": 6,
+      "Finance, Insurance, Accounting & Logistics": 20
+    });
+    const transport = playbooks.json.playbooks.find(function (item) { return item.slug === "transportation"; });
+    assert.equal(transport.angleTitle, "The Empty Seat & Return Leg");
+    const sqlite = await request(port, "GET", "/data/carifive.sqlite");
+    assert.equal(sqlite.status, 404);
+    const dataDirListing = await request(port, "GET", "/data/");
+    assert.equal(dataDirListing.status, 404);
+    const alias = await request(port, "GET", "/data/playbooks.json");
+    assert.equal(alias.status, 200);
+    assert.equal(alias.json.playbooks.length, 58);
+    const finder = await request(port, "GET", "/find-your-business/");
+    assert.match(finder.text, /playbooks\.json/);
+    const intake = await request(port, "GET", "/intake/");
+    assert.match(intake.text, /playbook-ui\.js/);
+    const matched = playbooks.json.playbooks.find(function (item) {
+      return (item.keywords || []).some(function (keyword) { return "https://austindental.example/hygiene".indexOf(keyword) !== -1; });
+    });
+    assert.equal(matched.slug, "dentistry");
+    assert.match(fs.readFileSync(path.join(__dirname, "..", "playbook-ui.js"), "utf8"), /matchUrl/);
+    const offline = await request(port, "POST", "/api/audits", { url: "", noWebsite: true, businessType: "transportation", city: "Austin, TX", checklistOnly: true });
+    assert.equal(offline.status, 201, offline.text);
+    assert.equal(offline.json.audit.niche.slug, "transportation");
 
     for (const page of ["/imprint/", "/privacy/", "/terms/"]) {
       const legal = await request(port, "GET", page);

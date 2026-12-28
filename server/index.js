@@ -19,6 +19,31 @@ const Marketing = require("../journey/marketing.js");
 const root = path.join(__dirname, "..");
 const catalogue = JSON.parse(fs.readFileSync(path.join(root, "catalogue.json"), "utf8"));
 const pricing = JSON.parse(fs.readFileSync(path.join(root, "pricing.json"), "utf8"));
+const playbookBook = JSON.parse(fs.readFileSync(path.join(root, "data", "playbooks.json"), "utf8"));
+
+function auditCatalogue() {
+  const copy = { entries: catalogue.entries.slice() };
+  (playbookBook.playbooks || []).forEach(function (playbook) {
+    if (playbook.catalogueSlug) return;
+    copy.entries.push({
+      industry: playbook.category,
+      family: playbook.category,
+      addon: playbook.name,
+      url: "/playbooks/" + playbook.slug + "/"
+    });
+  });
+  return copy;
+}
+
+function resolveBusinessType(value) {
+  const slug = String(value || "").trim();
+  if (!slug) return "";
+  const playbook = (playbookBook.playbooks || []).find(function (item) {
+    return item.slug === slug || item.catalogueSlug === slug;
+  });
+  if (!playbook) return slug;
+  return playbook.catalogueSlug || playbook.slug;
+}
 
 function fetchOptions() {
   return {
@@ -258,7 +283,7 @@ async function createAudit(store, body, options={}) {
     catch (error) { fetchError = error.code || "unreachable"; }
   }
   const result = CariFive.createAudit({
-    catalogue: catalogue,
+    catalogue: auditCatalogue(),
     url: noWebsite ? "" : body.url,
     noWebsite: noWebsite,
     addonSlug: body.businessType || body.addonSlug || "",
@@ -303,7 +328,7 @@ async function createManagedAudit(store, body, options) {
   try {
     const target=noWebsite?"":Managed.normalizeUrl(body.url);
     const retrieved=noWebsite?null:await (options.openSite||openSite)(target);
-    const input={catalogue,url:target,noWebsite,addonSlug:body.businessType||body.addonSlug||"",city:noWebsite?String(body.city).trim().slice(0,120):"",retrieved};
+    const input={catalogue:auditCatalogue(),url:target,noWebsite,addonSlug:body.businessType||body.addonSlug||"",city:noWebsite?String(body.city).trim().slice(0,120):"",retrieved};
     const built=CariFive.createAudit(input);
     if(built.error)return {status:400,body:built};
     const managed=await Managed.generate({body,retrieved,audit:built.audit,catalogue,transport:options.auditTransport,fetchCompetitor:options.fetchCompetitor,onUsage:usage=>store.save("managed-audit-usage",newId("usage_"),{at:new Date().toISOString(),...usage},key)});
@@ -515,6 +540,10 @@ function createApp(options) {
         send(res, 200, { ok: true, stripe: stripeReady() });
         return;
       }
+      if (req.method === "GET" && (url.pathname === "/api/playbooks" || url.pathname === "/playbooks.json" || url.pathname === "/data/playbooks.json")) {
+        send(res, 200, playbookBook, "application/json; charset=utf-8");
+        return;
+      }
       if (req.method === "POST" && url.pathname === "/api/inquiries") {
         const body = await readJson(req, 20000);
         const saved = saveInquiry(store, body, body.source);
@@ -535,6 +564,7 @@ function createApp(options) {
       }
       if (req.method === "POST" && url.pathname === "/api/audits") {
         const body = await readJson(req, 100000);
+        body.businessType = resolveBusinessType(body.businessType || body.addonSlug || "");
         if(Managed.enabled() && body.checklistOnly===true && body.noWebsite===true) {
           const result=await createAudit(store,{noWebsite:true,businessType:body.businessType,city:body.city},{checklistOnly:true});
           send(res,result.status,result.body);return;

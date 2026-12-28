@@ -10,6 +10,7 @@
 <script src="/journey/marketing.js" defer></script>
 <script src="/journey/engine.js" defer></script>
 <script src="/journey/store.js" defer></script>
+<script src="/playbook-ui.js" defer></script>
 <script src="/intake/intake.js" defer></script>
 </head>
 <body>
@@ -46,6 +47,7 @@
 <label class="field" for="site-phone">Phone
 <input id="site-phone" name="phone" type="tel" maxlength="40" autocomplete="tel">
 </label>
+<div id="site-playbook" hidden></div>
 <p id="site-status" class="status" role="status"></p>
 <div class="actions"><button class="button" type="submit">See what you’re missing — free</button></div>
 </form>
@@ -66,6 +68,7 @@
 <label class="field" for="offline-phone">Phone
 <input id="offline-phone" name="phone" type="tel" maxlength="40" autocomplete="tel">
 </label>
+<div id="offline-playbook" hidden></div>
 <p id="offline-status" class="status" role="status"></p>
 <div class="actions"><button class="button" type="submit">See local opportunities</button><button class="button quiet" type="button" id="checklist-only">Start with checklist only</button></div>
 </form>

@@ -225,9 +225,10 @@ test("onboarding sits after pricing and the homepage opens the audit", function 
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Fill empty hygiene chairs and quiet Tuesdays/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /without hiring an agency/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Nothing publishes or sends until you click approve/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /empty hygiene hour/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /quiet Tuesday/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /stay already sold/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /YOUR CAMPAIGN/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /See another trade/);
+  assert.match(fs.readFileSync(path.join(root, "find-your-business/index.html"), "utf8"), /playbooks\.json/);
+  assert.match(fs.readFileSync(path.join(root, "intake/intake.js"), "utf8"), /playbooks\.json/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/imprint\/"/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/privacy\/"/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/terms\/"/);

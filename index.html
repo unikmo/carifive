@@ -18,6 +18,7 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="CariFive | Fill empty chairs and quiet Tuesdays">
 <meta name="twitter:description" content="Niche-specific campaigns, local follow-ups, and ready-to-post social drafts built for your trade. Nothing publishes or sends until you click approve.">
+<script src="/playbook-ui.js" defer></script>
 <script src="/home.js" defer></script>
 </head>
 <body>
@@ -43,29 +44,30 @@
 </div>
 <aside class="example-panel" aria-label="Example deliverable">
 <div class="example-top"><span>YOUR CAMPAIGN</span><span class="badge">Example draft</span></div>
-<div class="campaign-tabs" role="tablist" aria-label="Campaign niche">
-<button type="button" role="tab" id="tab-dental" aria-controls="campaign-preview" aria-selected="true" data-campaign="dental">Dental</button>
-<button type="button" role="tab" id="tab-trades" aria-controls="campaign-preview" aria-selected="false" data-campaign="trades">HVAC / Plumbing</button>
-<button type="button" role="tab" id="tab-hotel" aria-controls="campaign-preview" aria-selected="false" data-campaign="hotel">Boutique Hotel</button>
+<div class="campaign-tabs" id="campaign-pills" role="tablist" aria-label="Playbook category"></div>
+<div class="campaign-tools">
+<label class="sr-only" for="campaign-search">Search a trade</label>
+<input id="campaign-search" type="search" placeholder="Search a trade">
+<button type="button" class="text-link" id="campaign-shuffle">See another trade &#8250;</button>
 </div>
-<div class="example-art" id="campaign-preview" role="tabpanel" aria-labelledby="tab-dental">
-<span class="example-kicker" id="campaign-kicker">DENTAL · EMPTY HYGIENE CHAIR RECALL</span>
-<strong id="campaign-title">Open chairs<br>this week.</strong>
-<p id="campaign-body">A six-month cleaning reminder for patients who are due, with the next hygiene times your office can actually fill.</p>
-<span class="example-cta" id="campaign-cta">Book a hygiene visit &#8250;</span>
+<div class="example-art" id="campaign-preview" role="tabpanel">
+<span class="example-kicker" id="campaign-kicker">DENTISTRY · NO LECTURE. JUST CARE.</span>
+<strong id="campaign-title">No Lecture. Just Care.</strong>
+<p id="campaign-hook">It's been a while? You're right on time.</p>
+<p id="campaign-offer">Judgment-Free "Welcome Back" Hygiene &amp; Checkup Slot with transparent upfront fee info.</p>
+<p id="campaign-draft">Put off your cleaning for 6 months—or 3 years? Zero lectures here. We opened 5 gentle hygiene slots this Tuesday and Thursday morning. Grab your time online.</p>
 </div>
-<div class="example-bottom" id="campaign-chips"><span>Recall text</span><span>Hygiene follow-up</span><span>Review before publishing</span></div>
-<p class="example-caption">Illustration of a niche-specific campaign. Actual drafts depend on your services and confirmed availability.</p>
+<p class="example-caption">These examples adapt to your verified services, capacity, pricing, and local regulations. Nothing publishes or sends until you click approve.</p>
 </aside>
 </section>
 <section class="section" id="examples">
 <div class="container">
 <span class="eyebrow">What winning looks like</span>
 <h2 class="section-title">Same aim. Different customers.</h2>
-<div class="steps">
-<div class="step"><small>Dental practice</small><h3>The empty hygiene hour.</h3><p>Turn confirmed appointment gaps into local recall campaigns and useful follow-ups for existing patients.</p></div>
-<div class="step"><small>HVAC / Plumbing</small><h3>The quiet Tuesday.</h3><p>Turn quieter weekdays into booked tune-ups and maintenance visits with seasonal offers sized to open tech hours.</p></div>
-<div class="step"><small>Boutique hotel</small><h3>The stay already sold.</h3><p>Promote available room, dining, spa, and late-checkout upgrades to booked guests before arrival. Then attract new direct bookings.</p></div>
+<div class="steps" id="winning-grid">
+<div class="step"><small>Dentistry</small><h3>No Lecture. Just Care.</h3><p>It's been a while? You're right on time.</p></div>
+<div class="step"><small>HVAC</small><h3>Weather Has Plans</h3><p>Weather has plans. Make sure your home does too.</p></div>
+<div class="step"><small>Boutique Hotels</small><h3>The Stay Before the Stay</h3><p>They booked the room. They haven't booked the experience yet.</p></div>
 </div>
 <div class="actions"><a class="button" href="/find-your-business/">Find your kind of business <span class="arrow" aria-hidden="true">&#8250;</span></a></div>
 </div>

@@ -22,7 +22,8 @@
     const note = state.fetchError
       ? "<p class=\"hint\">We could not open that website. The reading says what could not be read.</p>"
       : (!audit.url ? "<p class=\"hint\">There is no website on this reading. It uses the kind of business you chose.</p>" : "");
-    main.innerHTML = note + CariFive.documentHtml(audit.summary) + CariFiveMarketing.sampleHtml(audit)
+    const playbookSlot = "<div id=\"audit-playbook\"></div>";
+    main.innerHTML = note + playbookSlot + CariFive.documentHtml(audit.summary) + CariFiveMarketing.sampleHtml(audit)
       + "<div class=\"actions noprint\">"
       + (audit.managed ? "<a class=\"button quiet\" href=\"/api/audits/"+encodeURIComponent(state.id)+"/documents/summary.pdf\">Summary PDF</a><a class=\"button quiet\" href=\"/api/audits/"+encodeURIComponent(state.id)+"/documents/detailed.pdf\">Full audit PDF</a>" : "")
       + "<button class=\"button quiet\" type=\"button\" id=\"download-summary\">Printable summary</button>"
@@ -31,6 +32,12 @@
       + "<a class=\"button\" href=\"/checklist/?id=" + encodeURIComponent(state.id || "") + "\">Step 2: Checklist</a>"
       + "</div>"
       + "<details class=\"noprint\"><summary>Detailed audit</summary>" + CariFive.documentHtml(audit.detailed) + "</details>";
+    fetch("/playbooks.json").then(function (response) { return response.json(); }).then(function (book) {
+      const slug = (audit.niche && audit.niche.slug) || "";
+      const playbook = CariFivePlaybooks.bySlug(book, slug) || CariFivePlaybooks.matchUrl(book, audit.url || "");
+      const slot = document.querySelector("#audit-playbook");
+      if (slot && playbook) slot.innerHTML = CariFivePlaybooks.previewHtml(playbook, book.guardrail);
+    }).catch(function () { /* the public reading still stands without the playbook preview */ });
     function downloadDocument(name, doc) {
       fetch("/journey/document.css").then(function (response) { return response.text(); }).then(function (css) {
         download(name, "text/html", CariFive.documentFile(doc, css));
