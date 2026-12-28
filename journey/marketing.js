@@ -97,7 +97,7 @@
     if (/cruise/i.test(text) || /cruise/i.test((audit.niche && audit.niche.addon) || "")) {
       return {
         unusual: "Offer cruise operators a short walkthrough of the passenger journey inside the app they already run.",
-        customers: "cruise operators looking at guest experience, crew recognition, and service recovery",
+        customers: "cruise-line operators",
         offer: "a pilot conversation about the guest-experience layer",
         invite: "We can walk your guest-experience team through the passenger journey inside the app you already run."
       };
@@ -159,11 +159,20 @@
 
   function quotedPhrases(audit) {
     const found = [];
-    publicLines(audit).forEach(function (line) {
-      const matches = String(line).match(/“[^”]{20,180}”/g) || [];
+    const lines = publicLines(audit).slice().sort(function (a, b) {
+      const score = function (line) { return /public description says/i.test(line) ? 0 : /describes itself as/i.test(line) && /tisonik\.com\/"|https:\/\/tisonik\.com\/\./i.test(line) ? 1 : 2; };
+      return score(a) - score(b);
+    });
+    lines.forEach(function (line) {
+      if (found.length && !/public description says|describes itself as/i.test(line)) return;
+      if (!found.length && !/public description says/i.test(line) && /integration|cookie|privacy/i.test(line)) return;
+      const matches = String(line).match(/“[^”]{20,240}”/g) || [];
       matches.forEach(function (item) {
         const clean = item.replace(/^“|”$/g, "").trim();
         if (!clean || /\|/.test(clean) || clean.split("·").length > 2) return;
+        if (/^(one-ship pilot|contact)(,|\s)/i.test(clean)) return;
+        if (clean.indexOf(".") === -1 && clean.split(",").length > 2) return;
+        if (/legal operator|cookie|privacy|terms governing|imprint|handles website/i.test(clean)) return;
         if (found.indexOf(clean) === -1) found.push(clean);
       });
     });
@@ -177,9 +186,9 @@
     const goal = (answers && answers.goals) || "";
     const constraint = (answers && answers.constraints) || "";
     if (quotes.length) {
-      return name + " already speaks in public like this: “" + quotes[0] + "”." + (quotes[1] ? " Another public line is: “" + quotes[1] + "”." : "") + " Posts, emails, ads, and replies should stay that close to the published voice: specific, calm, and free of slogans the pages do not use.";
+      return name + " already speaks in public like this: “" + quotes[0] + "”" + (quotes[1] ? " Another public line is: “" + quotes[1] + "”" : "") + " Posts, emails, ads, and replies should stay that close to the published voice: specific, calm, and free of slogans the pages do not use.";
     }
-    return name + " has no website on this reading, so the voice is taken from the checklist. The owner wrote the goal as: “" + (goal || "win more customers") + "”." + (constraint ? " The owner also asked to keep this in view: “" + constraint + "”." : "") + " Use short sentences, name " + place + ", and speak as the owner of " + name + " would speak to a new customer.";
+    return name + " has no website on this reading, so the voice is taken from the checklist. The owner wrote the goal as: “" + (goal || "win more customers") + "”" + (constraint ? " The owner also asked to keep this in view: “" + constraint + "”" : "") + " Use short sentences, name " + place + ", and speak as the owner of " + name + " would speak to a new customer.";
   }
 
   function channelFor(slug, audit) {
@@ -268,11 +277,13 @@
     const offerLead = book.offer.charAt(0).toUpperCase() + book.offer.slice(1);
     const audience = String(book.customers || "").replace(/^people looking for /i, "").replace(/^people who /i, "");
     const publicLine = quotes[0] ? "\n\n" + quotes[0] : "";
-    const post = "Looking for " + audience + " in " + place + "?\n\n" + name + " can help with " + book.offer + "." + publicLine + "\n\n" + invite + "\n\nIf that is useful, send a message and we will confirm the first step.";
+    const postLead = /^cruise/i.test(book.customers) ? "For cruise-line teams in " + place + "." : "Looking for " + audience + " in " + place + "?";
+    const post = postLead + "\n\n" + name + " can help with " + book.offer + "." + publicLine + "\n\n" + invite + "\n\nIf that is useful, send a message and we will confirm the first step.";
     const first = "Hello,\n\nI am writing from " + name + " in " + place + ". We help " + book.customers + ".\n\n" + invite + "\n\nIf you would like " + book.offer + ", reply with a day that suits you and we will send the details.\n\nKind regards\n" + name;
-    const follow = "Hello again,\n\nI wrote last week about " + book.offer + " with " + name + " in " + place + ". If this is a better week, reply and we will hold a time for you.\n\nKind regards\n" + name;
+    const follow = "Hello again,\n\nI wrote last week about " + book.offer + " at " + name + " in " + place + ". If this is a better week, reply and we will hold a time for you.\n\nKind regards\n" + name;
     const community = "Thank you for writing. " + name + " helps " + book.customers + " in " + place + ". We can start with " + book.offer + ". Send us a message and we will reply with the next step.";
-    const emails = "Email 1\nSubject: A first step with " + name + "\n\nHello,\n\nIf you need " + audience + " in " + place + ", " + name + " can start with " + book.offer + ". Reply to this email and we will confirm the next step.\n\n" + name + "\n\nEmail 2\nSubject: What happens first\n\nHello,\n\nThe first step is simple. Tell us what you need, and we will say whether " + book.offer + " is the right start. There is no obligation to book until you are ready.\n\n" + name + "\n\nEmail 3\nSubject: A time this month\n\nHello,\n\nWe still have room this month for people in " + place + " who want " + book.offer + ". Reply with a day that suits you and we will confirm it.\n\n" + name;
+    const emailNeed = /^cruise/i.test(book.customers) ? "If you run a cruise line" : "If you need " + audience + " in " + place;
+    const emails = "Email 1\nSubject: A first step with " + name + "\n\nHello,\n\n" + emailNeed + ", " + name + " can start with " + book.offer + ". Reply to this email and we will confirm the next step.\n\n" + name + "\n\nEmail 2\nSubject: What happens first\n\nHello,\n\nThe first step is simple. Tell us what you need, and we will say whether that is the right start. There is no obligation to book until you are ready.\n\n" + name + "\n\nEmail 3\nSubject: A time this month\n\nHello,\n\nWe still have room this month for people in " + place + " who want " + book.offer + ". Reply with a day that suits you and we will confirm it.\n\n" + name;
     const offer = "This month, " + name + " is offering " + book.offer + " for new customers in " + place + ". " + invite + " Reply to this message and we will confirm the first appointment.";
     const review = "Thank you for choosing " + name + ". If the work helped, would you leave a short review? A few honest sentences help the next customer in " + place + " decide.";
     const page = name + " in " + place + "\n\n" + offerLead + "." + publicLine + "\n\n" + invite + "\n\nTell us what you need. We will reply with the first step and a time that works.";
