@@ -42,7 +42,7 @@
       downloadDocument("detailed-audit.html", audit.detailed);
     });
     document.querySelector("#download-checklist").addEventListener("click", function () {
-      download("checklist.json", "application/json", CariFive.checklistFile(audit, CariFive.checklistAnswers(audit)));
+      download("checklist.json", "application/json", CariFive.checklistFile(audit, CariFive.checklistAnswers(Object.assign({}, audit, { items: audit.items || [] }))));
     });
   }
 

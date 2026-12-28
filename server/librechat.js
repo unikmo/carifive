@@ -167,11 +167,11 @@ function replyText(record, base, pricing) {
     lines.push("Machine-readable checklist: " + links.checklistJson);
     lines.push("Edit the checklist, then send it back here. Red text on the checklist page is an example to change.");
   } else {
-    lines.push(record.brief.goals ? "Your goal: " + record.brief.goals : "Your growth brief is ready.");
+    lines.push(record.brief.goals ? "Your goal: " + record.brief.goals : "Your marketing plan is ready.");
     if (record.brief.geography) lines.push("Place you named: " + record.brief.geography);
-    lines.push(record.brief.supports[0] || "");
-    lines.push(record.brief.challenges[0] || "");
-    lines.push("Growth brief: " + links.briefHtml);
+    lines.push(record.brief.unusual || record.brief.supports[0] || "");
+    lines.push((record.brief.how && record.brief.how[0]) || record.brief.challenges[0] || "");
+    lines.push("Marketing plan: " + links.briefHtml);
     lines.push(price.text);
     lines.push("Continue to yearly support and your own model key: " + base + "/onboarding/?id=" + encodeURIComponent(record.id));
   }
@@ -201,7 +201,7 @@ function sseChunks(text) {
 }
 
 function renderFile(record, kind, format) {
-  if (kind === "brief" && !record.brief) return { status: 404, error: "The growth brief is not ready yet." };
+  if (kind === "brief" && !record.brief) return { status: 404, error: "The marketing plan is not ready yet." };
   if (format === "json") {
     const body = kind === "checklist"
       ? CariFive.checklistFile(record.audit, CariFive.checklistAnswers(record.audit))
@@ -210,7 +210,7 @@ function renderFile(record, kind, format) {
   }
   if (format === "md") {
     const source = kind === "brief" ? record.brief.goals + "\n\n" + record.brief.supports.join("\n\n") + "\n\n" + record.brief.challenges.join("\n\n") : CariFive.auditPlainText(kind === "summary" ? { summary: record.audit.summary, detailed: { sections: [] } } : record.audit);
-    const text = kind === "summary" ? record.audit.summary.sections.map(function (section) { return "# " + section.heading + "\n\n" + section.paragraphs.join("\n\n"); }).join("\n\n") : kind === "detailed" ? record.audit.detailed.sections.map(function (section) { return "# " + section.heading + "\n\n" + section.paragraphs.join("\n\n"); }).join("\n\n") : "# Growth brief\n\n" + source;
+    const text = kind === "summary" ? record.audit.summary.sections.map(function (section) { return "# " + section.heading + "\n\n" + section.paragraphs.join("\n\n"); }).join("\n\n") : kind === "detailed" ? record.audit.detailed.sections.map(function (section) { return "# " + section.heading + "\n\n" + section.paragraphs.join("\n\n"); }).join("\n\n") : "# Marketing plan\n\n" + source;
     return { status: 200, type: "text/markdown; charset=utf-8", filename: kind + ".md", body: text };
   }
   const css = fs.readFileSync(path.join(__dirname, "..", "journey", "document.css"), "utf8");

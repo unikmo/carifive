@@ -1,6 +1,6 @@
 # CariFive
 
-CariFive reads a business’s public website, then walks the owner through a checklist, a growth brief, and yearly implementation support.
+CariFive is the marketing kit for a specific kind of business. It reads what is public, takes the owner’s customer and revenue goals, writes a marketing plan, and after payment prepares monthly drafts. Publishing, sending, and spend changes wait for the client’s approval.
 
 ```bash
 npm start
@@ -13,8 +13,9 @@ The site and the API listen on port 8787, or `PORT`. Audits, checklists, uploads
 1. They give a website, or choose a kind of business if they have none. The server opens the public pages, with timeouts and blocks on private and metadata addresses.
 2. They receive a short decision brief and a longer audit. Quotes are marked VERIFIED only when a page was opened. Silence stays BLOCKED. Goals are not used yet.
 3. They correct the reading and write what they want. They can also upload the checklist file.
-4. A growth brief supports or challenges those goals.
+4. A marketing plan supports or challenges those goals and shows how to win those customers, including unusual approaches for the niche.
 5. They see the yearly price and complete onboarding. Stripe runs when it is configured. Otherwise the same step saves a demo record and does not charge a card.
+6. The monthly kit drafts social posts, first contact, follow-up, community replies, email, review requests, page copy, and customer stories. Paid marketing stays off until the client allows it. Every publish, send, or spend change stays a draft until the client approves it.
 
 ## Environment
 
