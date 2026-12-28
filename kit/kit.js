@@ -14,7 +14,7 @@
     const actions = item.status === "draft" && item.action !== "none"
       ? "<div class=\"actions\"><button class=\"button\" type=\"button\" data-approve=\"" + CariFive.escapeHtml(item.id) + "\">Approve this draft</button><button class=\"button quiet\" type=\"button\" data-hold=\"" + CariFive.escapeHtml(item.id) + "\">Hold</button></div>"
       : "";
-    return "<article class=\"draft\"><h3>" + CariFive.escapeHtml(item.title) + "</h3><p>" + CariFive.escapeHtml(item.body) + "</p><p class=\"hint\">" + CariFive.escapeHtml(state) + "</p>" + actions + "</article>";
+    return "<article class=\"draft\"><h3>" + CariFive.escapeHtml(item.title) + "</h3><p>" + CariFive.escapeHtml(item.body).replace(/\n/g, "<br>") + "</p><p class=\"hint\">" + CariFive.escapeHtml(state) + "</p>" + actions + "</article>";
   }
 
   function draw(kit) {

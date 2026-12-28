@@ -182,6 +182,7 @@ test("every business can be read, priced, and reached from its page", function (
   catalogue.entries.forEach(function (entry) {
     const slug = entry.url.split("/").filter(Boolean).pop();
     assert.ok(niches[slug], slug);
+    assert.doesNotMatch(niches[slug].headline, /^Win the next customer for /);
     const page = fs.readFileSync(path.join(__dirname, "..", entry.url.replace(/^\//, ""), "index.html"), "utf8");
     assert.match(page, new RegExp("/intake/\\?business=" + slug + "(?:\"|&amp;)"));
     assert.match(page, new RegExp("/chat/\\?business=" + slug));
@@ -287,8 +288,9 @@ test("tisonik is read as cruise software from its sitemap pages", async function
     assert.match(audit.niche.addon, /cruise/i);
     assert.doesNotMatch(audit.niche.addon, /Hotels & Accommodation/);
     assert.match(text, /does not yet cover this kind of business/);
-    assert.match(text, /passenger-experience/);
-    assert.match(text, /face-and-name-badge/);
+    assert.match(text, /service recovery|Service Recovery/i);
+    assert.match(text, /crew recognition|Crew Recognition/i);
+    assert.match(text, /\$3,500|3,500/);
     assert.match(text, /PlanetHike OÜ|PlanetHike/);
     assert.doesNotMatch(text, /@context|@graph|&amp;|do not state hours|pages at the length|do not state a price/);
     assert.doesNotMatch(text, /\bE-\d{3}\b|\b(?:VERIFIED|SUPPORTED|BLOCKED)\b|\bS-\d+\b/);

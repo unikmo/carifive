@@ -164,7 +164,8 @@ test("the consulting brief comes after goals and can support or challenge them",
   const html = CariFive.briefHtml(challenged);
   assert.match(html, /Where the plan supports your goal/);
   assert.match(html, /Where the plan challenges your goal/);
-  assert.match(html, /How to win those customers/);
+  assert.match(html, /Who to reach/);
+  assert.match(html, /The order of the month/);
   assert.match(challenged.unusual, /letting agents|autumn|boiler/i);
   assert.equal(CariFive.bannedHits(html).some(function (rule) { return /HOLD|REFACTOR|NOT READY/.test(rule); }), false);
   const germany = CariFive.submitChecklist(audit, {
@@ -198,10 +199,22 @@ test("the marketing kit drafts every core job and keeps actions unapproved", fun
     businessName: "Mitte Practice"
   }, "form");
   const plan = CariFive.briefFromSubmission(audit, submitted.submission).brief;
-  assert.match(plan.how.join(" "), /first message/);
-  assert.match(plan.how.join(" "), /review/);
+  assert.match(plan.who, /Leipzig/);
+  assert.match(plan.month.join(" "), /Week 1/);
   assert.match(plan.unusual, /employers/);
+  assert.equal((CariFive.briefHtml(plan).match(/new-patient evening/g) || []).length, 1);
   const kit = CariFive.kitFrom(audit, submitted.submission, plan, {});
+  const post = kit.drafts.find(function (item) { return item.id === "social-2"; }).body;
+  const emails = kit.drafts.find(function (item) { return item.id === "email-1"; }).body;
+  assert.match(post, /Mitte Practice/);
+  assert.match(post, /new-patient evening/);
+  assert.doesNotMatch(post, /in the practice's own words|Offer nearby employers/);
+  assert.match(emails, /Subject: A first step/);
+  assert.match(emails, /Subject: What happens first/);
+  assert.match(emails, /Subject: A time this month/);
+  assert.doesNotMatch(emails, /Email 1: introduce/);
+  assert.match(kit.voice, /checklist/);
+  assert.doesNotMatch(kit.voice, /Write as Mitte Practice: plain, specific/);
   ["social", "outreach", "followup", "community", "email", "reviews", "pages", "stories", "month", "voice"].forEach(function (kind) {
     assert.ok(kit.drafts.some(function (item) { return item.kind === kind; }), kind);
   });

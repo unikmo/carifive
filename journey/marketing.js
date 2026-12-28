@@ -25,7 +25,7 @@
     "mental-health-counselling": { unusual: "Offer workplace wellbeing leads a short evening introduction, with booking left to the person, not the employer.", customers: "people looking for counselling, with format, fees, and the next step made plain", offer: "a first conversation in the format the site already names" },
     pharmacies: { unusual: "Invite nearby clinics to send patients a collection-hour card, so a new customer knows when to come.", customers: "people who need a prescription collected or a named pharmacy service", offer: "the services and hours the site already publishes" },
     rehabilitation: { unusual: "Ask local sports clubs for members coming back from injury, and offer a first assessment evening.", customers: "people with a referral, or people looking for physiotherapy or occupational therapy", offer: "the first appointment and the booking path the site describes" },
-    "physician-practices": { unusual: "Offer nearby employers a named new-patient evening, so people join the practice without waiting on a Monday phone queue.", customers: "people looking for a GP or a named clinic service", offer: "a first visit and the joining steps the practice already publishes" },
+    "physician-practices": { unusual: "Offer nearby employers a named new-patient evening, so people join the practice without waiting on a Monday phone queue.", customers: "people looking for a GP or a named clinic service", offer: "a first visit and the joining steps the practice already publishes", invite: "This month we are holding a new-patient evening for people who work near the practice, so joining does not have to wait on a Monday phone queue." },
     detailing: { unusual: "Offer wedding venues a morning slot for the cars that arrive that day, booked with the venue coordinator.", customers: "private owners, dealers, and fleets the site says it serves", offer: "a named detail with condition and access confirmed first" },
     "mobile-mechanic": { unusual: "Partner with used-car sellers: every handover includes a driveway check the buyer can book that week.", customers: "drivers who need a named job done where the car is parked", offer: "the jobs the site says can be done on a drive" },
     "dog-walking": { unusual: "Leave a walk card with vets and groomers on the same streets as the morning round.", customers: "dog owners on the streets the walk already covers", offer: "a place on a named walk, with group size stated" },
@@ -85,8 +85,54 @@
     return PLAYBOOKS[slug] || {
       unusual: "Invite a neighbouring business that already serves the same customers to a joint evening, so a new customer meets you through someone they already trust.",
       customers: "people who already need the work this business does",
-      offer: "a first conversation about the work the business already does"
+      offer: "a first conversation about the work the business already does",
+      invite: "We are inviting neighbouring customers to meet us through a business they already trust."
     };
+  }
+
+  function bookFor(audit) {
+    const slug = audit && audit.niche && audit.niche.slug;
+    if (slug && PLAYBOOKS[slug]) return PLAYBOOKS[slug];
+    const text = publicLines(audit).join(" ");
+    if (/cruise/i.test(text) || /cruise/i.test((audit.niche && audit.niche.addon) || "")) {
+      return {
+        unusual: "Offer cruise operators a short walkthrough of the passenger journey inside the app they already run.",
+        customers: "cruise operators looking at guest experience, crew recognition, and service recovery",
+        offer: "a pilot conversation about the guest-experience layer",
+        invite: "We can walk your guest-experience team through the passenger journey inside the app you already run."
+      };
+    }
+    if (/software|platform|pilot/i.test(text)) {
+      return {
+        unusual: "Offer a short pilot conversation to operators who already publish the problem the product solves.",
+        customers: "operators who need the product the public pages describe",
+        offer: "a pilot conversation",
+        invite: "We can show the product against the problem your team already has."
+      };
+    }
+    return playbook(slug);
+  }
+
+  function spokenInvite(book) {
+    if (book.invite) return book.invite;
+    return String(book.unusual || "")
+      .replace(/^Offer /, "We are offering ")
+      .replace(/^Ask /, "We are asking ")
+      .replace(/^Invite /, "We invite ")
+      .replace(/^Give /, "We are giving ")
+      .replace(/^Partner /, "We are partnering ")
+      .replace(/^Sell /, "We are offering ")
+      .replace(/^Run /, "We are running ")
+      .replace(/^Host /, "We are hosting ")
+      .replace(/^Publish /, "We are publishing ")
+      .replace(/^Send /, "We are sending ")
+      .replace(/^Write /, "We are writing ")
+      .replace(/^Leave /, "We are leaving ")
+      .replace(/^Photograph /, "We are photographing ")
+      .replace(/^Visit /, "We are visiting ")
+      .replace(/^Place /, "We are placing ")
+      .replace(/^Show /, "We are showing ")
+      .replace(/^Put /, "We are putting ");
   }
 
   function placeOf(answers, audit) {
@@ -101,50 +147,90 @@
     return /\b(more|grow|growth|increase|new customers?|revenue|bookings?|enquir)/i.test(goals || "");
   }
 
+  function publicLines(audit) {
+    const lines = [];
+    [audit && audit.summary, audit && audit.detailed].forEach(function (doc) {
+      (doc && doc.sections || []).forEach(function (section) {
+        (section.paragraphs || []).forEach(function (line) { if (line) lines.push(String(line)); });
+      });
+    });
+    return lines;
+  }
+
+  function quotedPhrases(audit) {
+    const found = [];
+    publicLines(audit).forEach(function (line) {
+      const matches = String(line).match(/“[^”]{20,180}”/g) || [];
+      matches.forEach(function (item) {
+        const clean = item.replace(/^“|”$/g, "").trim();
+        if (!clean || /\|/.test(clean) || clean.split("·").length > 2) return;
+        if (found.indexOf(clean) === -1) found.push(clean);
+      });
+    });
+    return found.slice(0, 3);
+  }
+
+  function voiceFrom(audit, answers) {
+    const name = nameOf(answers, audit);
+    const place = placeOf(answers, audit);
+    const quotes = quotedPhrases(audit);
+    const goal = (answers && answers.goals) || "";
+    const constraint = (answers && answers.constraints) || "";
+    if (quotes.length) {
+      return name + " already speaks in public like this: “" + quotes[0] + "”." + (quotes[1] ? " Another public line is: “" + quotes[1] + "”." : "") + " Posts, emails, ads, and replies should stay that close to the published voice: specific, calm, and free of slogans the pages do not use.";
+    }
+    return name + " has no website on this reading, so the voice is taken from the checklist. The owner wrote the goal as: “" + (goal || "win more customers") + "”." + (constraint ? " The owner also asked to keep this in view: “" + constraint + "”." : "") + " Use short sentences, name " + place + ", and speak as the owner of " + name + " would speak to a new customer.";
+  }
+
+  function channelFor(slug, audit) {
+    const blob = publicLines(audit).join(" ") + " " + ((audit && audit.niche && audit.niche.addon) || "");
+    if (/cruise|software|pilot/i.test(blob) || slug === "general") return "LinkedIn and a short email, because the buyer wants a clear first note before a meeting.";
+    if (/hotel|restaurant|hair|massage|grooming|dentistry|physician|pharmacy/.test(slug || "")) return "Instagram and the local Google listing, because new customers look there before they book.";
+    if (/hvac|plumb|electric|roof|locksmith/.test(slug || "")) return "Google and a local Facebook page, because people search when the need is urgent or seasonal.";
+    if (/consult|agency|account|tax|wealth|insurance|bank|fund/.test(slug || "")) return "LinkedIn and a short email, because the buyer wants a clear first note before a meeting.";
+    return "The channel those customers already use, starting with one place you can keep each week.";
+  }
+
   function planFrom(audit, submission) {
     const answers = submission.answers;
-    const book = playbook(audit.niche && audit.niche.slug);
+    const book = bookFor(audit);
     const place = placeOf(answers, audit);
     const name = nameOf(answers, audit);
-    const niche = audit.niche ? audit.niche.addon : "this business";
     const supports = [];
     const challenges = [];
     if (goalAsksGrowth(answers.goals)) {
-      supports.push("Your goal asks for more customers or more revenue. That is the work this plan is for: winning the next customer for " + name + " in " + place + ".");
+      supports.push("Your goal asks for more customers or more revenue. This month’s plan is built to win those customers for " + name + " in " + place + ".");
     } else {
-      challenges.push("Your goal is “" + answers.goals + "”. This plan still aims at new customers and revenue, and it will say if that aim sits beside a different wish you wrote.");
+      challenges.push("Your goal is “" + answers.goals + "”. The plan still aims at new customers and revenue, and it keeps your wording in view.");
     }
     if (answers.geography && audit.geography && audit.geography.status === "SUPPORTED" && audit.geography.label) {
       const same = answers.geography.toLowerCase().indexOf(audit.geography.label.toLowerCase()) !== -1 || audit.geography.label.toLowerCase().indexOf(answers.geography.toLowerCase()) !== -1;
-      if (same) supports.push("You place the work in “" + answers.geography + "”. That agrees with the country named by the website address, " + audit.geography.label + ". The plan uses the place you named.");
-      else challenges.push("You place the work in “" + answers.geography + "”. The website address points to " + audit.geography.label + ". The plan keeps your place, and it does not treat the address as your service area.");
+      if (same) supports.push("You place the work in “" + answers.geography + "”. That agrees with the country named by the website address, " + audit.geography.label + ".");
+      else challenges.push("You place the work in “" + answers.geography + "”. The website address points to " + audit.geography.label + ". The plan keeps the place you named.");
     } else if (!answers.geography) {
-      challenges.push("The goal does not yet name the place. Add the towns or region so the plan can aim at customers there.");
+      challenges.push("The goal does not yet name the place. Add the towns or region so the month can aim at customers there.");
     } else {
       supports.push("You place the work in “" + answers.geography + "”. The plan uses that place.");
     }
     if (audit.noWebsite || !audit.url) {
-      supports.push("There is no website on this reading. The plan uses the kind of business you chose and the goals you wrote.");
-    } else if (audit.retrieved === false) {
+      supports.push("There is no website on this reading. The plan uses the kind of business you chose, your goals, and the place you named.");
+    } else if (!audit.pagesOpened) {
       challenges.push("The public pages were not opened. The plan uses your goals, the kind of business, and the place. It does not claim the website already shows this goal.");
     } else {
-      supports.push("The public pages were read first. This plan starts from your goals, not from a guessed offer.");
+      supports.push("The public pages were read first. The month starts from your goals and from what a new customer can already see.");
     }
     if (audit.niche && audit.niche.slug === "general") {
-      supports.push("CariFive does not yet cover this kind of business as a named specialism. The plan still uses your goals, the public reading, and unusual ways to win customers.");
+      supports.push("CariFive does not yet cover this kind of business as a named specialism. The plan still uses your goals, the public reading, and an unusual way to win customers.");
     }
-    const how = [
-      "Win " + book.customers + " in " + place + ".",
-      "Lead with " + book.offer + ".",
-      "Use this unusual approach for " + niche + ": " + book.unusual,
-      "Recommend social channels that those customers already use, then draft the posts in your voice.",
-      "Find people worth a first message, and draft that first contact separately from later follow-up.",
-      "Draft email sequences and offers that give a new customer a reason to enquire.",
-      "Draft landing-page and website copy that turns a visitor into an enquiry.",
-      "Ask happy customers for reviews, and turn approved stories into public proof.",
-      "Reply to community comments with drafts you approve before anything is sent.",
-      "Track ads only if you allow paid marketing, and recommend upgrades from the numbers you share.",
-      "Show new customers and revenue each month, so you can see whether the work is paying."
+    const quotes = quotedPhrases(audit);
+    const say = quotes.length
+      ? "Say what the public pages already say, starting with “" + quotes[0] + "”, then invite the first step."
+      : "Say who " + name + " helps in " + place + ", name " + book.offer + ", and ask for one next step.";
+    const month = [
+      "Week 1. Agree the voice, then publish the landing-page copy after you approve it. Put the unusual approach in front of " + book.customers + " in " + place + ".",
+      "Week 2. Send the first-contact notes to people worth reaching. Keep follow-up for anyone who already heard from " + name + ".",
+      "Week 3. Send the three emails and the offer. Ask recent happy customers for a review. Reply to community comments with drafts you approve.",
+      "Week 4. Count new customers and revenue. If you allowed paid marketing, read the ad figures and approve any upgrade before spend changes."
     ];
     return {
       title: "Marketing plan",
@@ -156,7 +242,11 @@
       supports: supports,
       challenges: challenges,
       unusual: book.unusual,
-      how: how,
+      who: "This month, " + name + " should reach " + book.customers + " in " + place + ".",
+      channels: channelFor(audit.niche && audit.niche.slug, audit),
+      message: say,
+      month: month,
+      how: ["Reach " + book.customers + " in " + place + ".", "Lead with " + book.offer + ".", say].concat(month),
       pagesNote: "This plan starts after your checklist. It uses your goals, the kind of business, and the place. Publishing, sending, and any spend wait for your approval.",
       noWebsite: !!(audit.noWebsite || !audit.url)
     };
@@ -168,29 +258,43 @@
 
   function kitFrom(audit, submission, brief, options) {
     const answers = (submission && submission.answers) || {};
-    const book = playbook(audit.niche && audit.niche.slug);
+    const book = bookFor(audit);
     const place = placeOf(answers, audit);
     const name = nameOf(answers, audit);
-    const voice = (options && options.voice) || ("Write as " + name + ": plain, specific, and close to how you already speak with customers in " + place + ".");
+    const voice = (options && options.voice) || voiceFrom(audit, answers);
     const paidAllowed = !!(options && options.paidAllowed);
+    const quotes = quotedPhrases(audit);
+    const invite = spokenInvite(book);
+    const offerLead = book.offer.charAt(0).toUpperCase() + book.offer.slice(1);
+    const audience = String(book.customers || "").replace(/^people looking for /i, "").replace(/^people who /i, "");
+    const publicLine = quotes[0] ? "\n\n" + quotes[0] : "";
+    const post = "Looking for " + audience + " in " + place + "?\n\n" + name + " can help with " + book.offer + "." + publicLine + "\n\n" + invite + "\n\nIf that is useful, send a message and we will confirm the first step.";
+    const first = "Hello,\n\nI am writing from " + name + " in " + place + ". We help " + book.customers + ".\n\n" + invite + "\n\nIf you would like " + book.offer + ", reply with a day that suits you and we will send the details.\n\nKind regards\n" + name;
+    const follow = "Hello again,\n\nI wrote last week about " + book.offer + " with " + name + " in " + place + ". If this is a better week, reply and we will hold a time for you.\n\nKind regards\n" + name;
+    const community = "Thank you for writing. " + name + " helps " + book.customers + " in " + place + ". We can start with " + book.offer + ". Send us a message and we will reply with the next step.";
+    const emails = "Email 1\nSubject: A first step with " + name + "\n\nHello,\n\nIf you need " + audience + " in " + place + ", " + name + " can start with " + book.offer + ". Reply to this email and we will confirm the next step.\n\n" + name + "\n\nEmail 2\nSubject: What happens first\n\nHello,\n\nThe first step is simple. Tell us what you need, and we will say whether " + book.offer + " is the right start. There is no obligation to book until you are ready.\n\n" + name + "\n\nEmail 3\nSubject: A time this month\n\nHello,\n\nWe still have room this month for people in " + place + " who want " + book.offer + ". Reply with a day that suits you and we will confirm it.\n\n" + name;
+    const offer = "This month, " + name + " is offering " + book.offer + " for new customers in " + place + ". " + invite + " Reply to this message and we will confirm the first appointment.";
+    const review = "Thank you for choosing " + name + ". If the work helped, would you leave a short review? A few honest sentences help the next customer in " + place + " decide.";
+    const page = name + " in " + place + "\n\n" + offerLead + "." + publicLine + "\n\n" + invite + "\n\nTell us what you need. We will reply with the first step and a time that works.";
+    const story = "A new customer in " + place + " came to " + name + " for " + book.offer + ". They wanted a clear first step and a time they could keep. After the work, they knew what had happened and what to do next. Publish this story only after that customer agrees to share it.";
     const drafts = [
       draft("voice-1", "voice", "Voice for posts, ads, emails, and replies", voice, "none"),
-      draft("social-1", "social", "Social recommendation", "Put " + name + " where " + book.customers + " in " + place + " already look. Start with one channel you can keep, and post the work you actually do.", "none"),
-      draft("social-2", "social", "Draft post", name + " helps " + book.customers + " in " + place + ". " + book.offer + ". Message us to book a first conversation.", "publish"),
-      draft("outreach-1", "outreach", "Who is worth a first message", "Look for " + book.customers + " in " + place + " who have not yet spoken with " + name + ". First contact is a new conversation, not a follow-up.", "none"),
-      draft("outreach-2", "outreach", "Draft first message", "Hello — I am writing from " + name + " in " + place + ". We help " + book.customers + ". If that is useful, I can send the first step. Nothing is sent until you approve this draft.", "send"),
-      draft("followup-1", "followup", "Draft follow-up", "Hello again — I wrote last week about " + book.offer + ". If the timing is better now, reply and we will take the next step.", "send"),
-      draft("community-1", "community", "Draft community reply", "Thank you for writing. " + name + " can help with " + book.offer + ". Send us a message and we will reply with the next step.", "send"),
-      draft("email-1", "email", "Draft email sequence", "Email 1: introduce " + book.offer + ". Email 2: answer the usual first question. Email 3: invite a booking. Each email stays a draft until you approve sending.", "send"),
-      draft("email-2", "email", "Draft offer", "This month, " + name + " is offering " + book.offer + " for customers in " + place + ". Reply to take the first step.", "send"),
-      draft("reviews-1", "reviews", "Draft review request", "Thank you for choosing " + name + ". If the work helped, would you leave a short review? Your words help the next customer decide.", "send"),
-      draft("pages-1", "pages", "Draft landing-page copy", name + " in " + place + ". " + book.offer + ". Tell us what you need and we will reply with the next step.", "publish"),
-      draft("stories-1", "stories", "Draft customer story", "A customer in " + place + " came to " + name + " for " + book.offer + ". Use only a story the customer has agreed to share.", "publish"),
-      draft("ads-1", "ads", "Ad tracking note", paidAllowed ? "Share the current ad numbers. The next upgrade will follow those figures, and any spend change stays a draft until you approve it." : "Paid marketing stays off until you allow it. No ad is drafted for spend until then.", paidAllowed ? "none" : "none"),
-      draft("month-1", "month", "Monthly new customers and revenue", "This month’s view will list new customers and revenue once you enter the figures, or once accounts are connected. Ad results sit beside that view, not in place of it.", "none")
+      draft("social-1", "social", "Social recommendation", channelFor(audit.niche && audit.niche.slug, audit) + " Post the unusual approach once a week, and keep the rest of the week for replies.", "none"),
+      draft("social-2", "social", "Draft post", post, "publish"),
+      draft("outreach-1", "outreach", "Who is worth a first message", "Write first to " + book.customers + " in " + place + " who have not yet spoken with " + name + ". A first message is a new conversation. Follow-up comes later, and only after that first note.", "none"),
+      draft("outreach-2", "outreach", "Draft first message", first, "send"),
+      draft("followup-1", "followup", "Draft follow-up", follow, "send"),
+      draft("community-1", "community", "Draft community reply", community, "send"),
+      draft("email-1", "email", "Three emails", emails, "send"),
+      draft("email-2", "email", "Draft offer", offer, "send"),
+      draft("reviews-1", "reviews", "Draft review request", review, "send"),
+      draft("pages-1", "pages", "Draft landing-page copy", page, "publish"),
+      draft("stories-1", "stories", "Draft customer story", story, "publish"),
+      draft("ads-1", "ads", "Ad tracking note", paidAllowed ? "Share this month’s spend, clicks, and enquiries. If enquiries are thin, the next draft can narrow the audience to " + book.customers + " in " + place + ". Spend stays unchanged until you approve a change." : "Paid marketing stays off until you allow it. No paid campaign is drafted until then.", "none"),
+      draft("month-1", "month", "Monthly new customers and revenue", "Enter this month’s new customers and revenue below. The view will sit beside any ad figures, so you can see whether the month paid.", "none")
     ];
     if (paidAllowed) {
-      drafts.push(draft("paid-1", "paid", "Draft paid campaign", "A small test aimed at " + book.customers + " in " + place + ", with " + book.offer + ". Spend does not change until you approve this draft.", "spend"));
+      drafts.push(draft("paid-1", "paid", "Draft paid campaign", "Headline: " + name + " in " + place + "\nText: " + offerLead + ". " + invite + "\nAudience: " + book.customers + " in " + place + ".\nSpend does not change until you approve this draft.", "spend"));
     }
     return {
       title: "Marketing kit",
@@ -231,13 +335,14 @@
     function list(title, rows) {
       return "<section><h2>" + title + "</h2>" + (rows || []).map(function (row) { return "<p>" + escapeHtml(row) + "</p>"; }).join("") + "</section>";
     }
-    return "<article class=\"document brief\"><header class=\"opening\"><p class=\"kicker\">After the checklist</p><h1>" + escapeHtml(brief.title || "Marketing plan") + "</h1><p class=\"meta\">" + escapeHtml((brief.niche && brief.niche.addon) || "") + " · " + escapeHtml(brief.geography || "Place not stated") + "</p><p>" + escapeHtml(brief.pagesNote || "") + "</p></header><section><h2>Your goal</h2><p>" + escapeHtml(brief.goals) + "</p>" + (brief.constraints ? "<p>Limits you named: " + escapeHtml(brief.constraints) + "</p>" : "") + "</section>" + list("Where the plan supports your goal", brief.supports) + list("Where the plan challenges your goal", brief.challenges) + "<section><h2>An unusual approach for this kind of business</h2><p>" + escapeHtml(brief.unusual || "") + "</p></section>" + list("How to win those customers", brief.how) + "</article>";
+    return "<article class=\"document brief\"><header class=\"opening\"><p class=\"kicker\">After the checklist</p><h1>" + escapeHtml(brief.title || "Marketing plan") + "</h1><p class=\"meta\">" + escapeHtml((brief.niche && brief.niche.addon) || "") + " · " + escapeHtml(brief.geography || "Place not stated") + "</p><p>" + escapeHtml(brief.pagesNote || "") + "</p></header><section><h2>Your goal</h2><p>" + escapeHtml(brief.goals) + "</p>" + (brief.constraints ? "<p>Limits you named: " + escapeHtml(brief.constraints) + "</p>" : "") + "</section>" + list("Where the plan supports your goal", brief.supports) + list("Where the plan challenges your goal", brief.challenges) + "<section><h2>Who to reach</h2><p>" + escapeHtml(brief.who || "") + "</p></section><section><h2>An unusual approach for this kind of business</h2><p>" + escapeHtml(brief.unusual || "") + "</p></section><section><h2>Channels</h2><p>" + escapeHtml(brief.channels || "") + "</p></section><section><h2>What to say</h2><p>" + escapeHtml(brief.message || "") + "</p></section>" + list("The order of the month", brief.month || brief.how) + "</article>";
   }
 
   function kitHtml(kit) {
     const drafts = (kit.drafts || []).map(function (item) {
       const state = item.status === "approved" ? "Approved. Still waiting for a connected account before anything goes live." : item.status === "held" ? "Held. Nothing was sent or published." : "Draft. Waiting for your approval.";
-      return "<article class=\"draft\" data-draft=\"" + escapeHtml(item.id) + "\"><h3>" + escapeHtml(item.title) + "</h3><p>" + escapeHtml(item.body) + "</p><p class=\"hint\">" + escapeHtml(state) + "</p></article>";
+      const body = escapeHtml(item.body).replace(/\n/g, "<br>");
+      return "<article class=\"draft\" data-draft=\"" + escapeHtml(item.id) + "\"><h3>" + escapeHtml(item.title) + "</h3><p>" + body + "</p><p class=\"hint\">" + escapeHtml(state) + "</p></article>";
     }).join("");
     return "<article class=\"document kit\"><header class=\"opening\"><p class=\"kicker\">Monthly marketing kit</p><h1>" + escapeHtml(kit.title) + "</h1><p class=\"meta\">" + escapeHtml(kit.businessName) + " · " + escapeHtml(kit.geography) + "</p><p>" + escapeHtml(kit.approvalNote) + "</p><p>" + escapeHtml(kit.connectionsNote) + "</p></header><section><h2>Your goal</h2><p>" + escapeHtml(kit.goals) + "</p></section><section><h2>Unusual approach</h2><p>" + escapeHtml(kit.unusual) + "</p></section><section><h2>Drafts for this month</h2>" + drafts + "</section></article>";
   }
@@ -246,6 +351,7 @@
     PLAYBOOKS: PLAYBOOKS,
     KIT_JOBS: KIT_JOBS,
     playbook: playbook,
+    bookFor: bookFor,
     planFrom: planFrom,
     kitFrom: kitFrom,
     approveDraft: approveDraft,
