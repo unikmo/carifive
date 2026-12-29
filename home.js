@@ -1,89 +1,62 @@
 "use strict";
 (function () {
-  const panel = document.querySelector("#campaign-preview");
   const kicker = document.querySelector("#campaign-kicker");
-  const title = document.querySelector("#campaign-title");
   const hook = document.querySelector("#campaign-hook");
-  const offer = document.querySelector("#campaign-offer");
   const draft = document.querySelector("#campaign-draft");
-  const pills = document.querySelector("#campaign-pills");
   const search = document.querySelector("#campaign-search");
-  const shuffle = document.querySelector("#campaign-shuffle");
-  const winning = document.querySelector("#winning-grid");
+  const next = document.querySelector("#campaign-next");
+  const list = document.querySelector("#campaign-trades");
   let book = null;
-  let current = null;
-  let category = "Local Services";
+  let index = 0;
+
+  function twoSentences(text) {
+    const parts = String(text || "").match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [];
+    return parts.slice(0, 2).join(" ").replace(/\s+/g, " ").trim();
+  }
 
   function show(playbook) {
     if (!playbook) return;
-    current = playbook;
-    category = playbook.category;
-    if (search && document.activeElement !== search) search.value = "";
-    kicker.textContent = playbook.name.toUpperCase() + " · " + playbook.angleTitle.toUpperCase();
-    title.textContent = playbook.angleTitle;
+    const all = CariFivePlaybooks.list(book);
+    index = Math.max(0, all.findIndex(function (item) { return item.slug === playbook.slug; }));
+    kicker.textContent = playbook.name;
     hook.textContent = playbook.hook;
-    offer.textContent = playbook.firstOffer;
-    draft.textContent = playbook.sampleDraft;
-    Array.from(pills.querySelectorAll("button")).forEach(function (button) {
-      button.setAttribute("aria-selected", button.getAttribute("data-category") === category ? "true" : "false");
-    });
+    draft.textContent = twoSentences(playbook.sampleDraft);
+    if (search && document.activeElement !== search) search.value = playbook.name;
   }
 
-  function inCategory(name) {
-    return CariFivePlaybooks.list(book).filter(function (item) { return item.category === name; });
-  }
-
-  function renderWinning() {
-    const featured = ["dentistry", "hvac", "boutique-hotels", "locksmith", "plumbing", "roofing", "accounting-firms", "mortgage-brokers", "transportation"];
-    winning.innerHTML = featured.map(function (slug) {
-      const item = CariFivePlaybooks.bySlug(book, slug);
-      if (!item) return "";
-      return '<button type="button" class="step winning-card" data-slug="' + item.slug + '"><small>' + CariFivePlaybooks.escapeHtml(item.name) + '</small><h3>' + CariFivePlaybooks.escapeHtml(item.angleTitle) + '</h3><p>' + CariFivePlaybooks.escapeHtml(item.hook) + "</p></button>";
-    }).join("");
-    winning.querySelectorAll("[data-slug]").forEach(function (button) {
-      button.addEventListener("click", function () {
-        show(CariFivePlaybooks.bySlug(book, button.getAttribute("data-slug")));
-        panel.scrollIntoView({ block: "nearest" });
-      });
-    });
-  }
-
-  function boot(payload) {
-    book = payload;
-    pills.innerHTML = book.categories.map(function (name) {
-      return '<button type="button" role="tab" data-category="' + CariFivePlaybooks.escapeHtml(name) + '">' + CariFivePlaybooks.escapeHtml(name) + "</button>";
-    }).join("");
-    pills.querySelectorAll("button").forEach(function (button) {
-      button.addEventListener("click", function () {
-        const group = inCategory(button.getAttribute("data-category"));
-        show(group[0]);
-      });
-    });
-    shuffle.addEventListener("click", function () {
-      const all = CariFivePlaybooks.list(book);
-      let next = all[Math.floor(Math.random() * all.length)];
-      if (current && all.length > 1) {
-        while (next.slug === current.slug) next = all[Math.floor(Math.random() * all.length)];
-      }
-      show(next);
-    });
-    search.addEventListener("input", function () {
-      const query = search.value.trim().toLowerCase();
-      if (!query) return;
-      const hit = CariFivePlaybooks.list(book).find(function (item) {
-        return (item.name + " " + item.angleTitle + " " + item.category).toLowerCase().indexOf(query) !== -1;
-      });
-      if (hit) show(hit);
-    });
-    renderWinning();
-    show(CariFivePlaybooks.bySlug(book, "dentistry"));
+  function findTrade(query) {
+    const needle = String(query || "").trim().toLowerCase();
+    if (!needle) return null;
+    const all = CariFivePlaybooks.list(book);
+    return all.find(function (item) { return item.name.toLowerCase() === needle; })
+      || all.find(function (item) { return (item.name + " " + item.angleTitle).toLowerCase().indexOf(needle) !== -1; })
+      || null;
   }
 
   fetch("/playbooks.json").then(function (response) {
     if (!response.ok) throw new Error("playbooks");
     return response.json();
-  }).then(boot).catch(function () {
-    hook.textContent = "Playbooks could not be loaded. Reload this page.";
+  }).then(function (payload) {
+    book = payload;
+    const all = CariFivePlaybooks.list(book);
+    list.innerHTML = all.map(function (item) {
+      return '<option value="' + CariFivePlaybooks.escapeHtml(item.name) + '"></option>';
+    }).join("");
+    show(CariFivePlaybooks.bySlug(book, "dentistry") || all[0]);
+    next.addEventListener("click", function () {
+      if (!all.length) return;
+      show(all[(index + 1) % all.length]);
+    });
+    search.addEventListener("input", function () {
+      const hit = findTrade(search.value);
+      if (hit) show(hit);
+    });
+    search.addEventListener("change", function () {
+      const hit = findTrade(search.value);
+      if (hit) show(hit);
+    });
+  }).catch(function () {
+    hook.textContent = "Campaign examples could not be loaded. Reload this page.";
   });
 
   const form = document.querySelector("#hero-audit");

@@ -222,16 +222,20 @@ test("onboarding sits after pricing and the homepage opens the audit", function 
   assert.ok(onboarding.indexOf('id="pricing-slot"') < onboarding.indexOf('id="onboarding"'));
   assert.match(onboarding, /Your details/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/intake\/"/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Fill empty hygiene chairs and quiet Tuesdays/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /without hiring an agency/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Nothing publishes or sends until you click approve/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Win more customers without hiring an agency\./);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Niche-specific campaigns, customer follow-ups, and social drafts built around how you actually work\. Nothing publishes or sends until you click approve\./);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /YOUR CAMPAIGN/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /See another trade/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Next trade/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Explore all 58 trades/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Growth Plan/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /No Website Yet/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, "index.html"), "utf8"), /BUILT FOR US LOCAL BUSINESSES/i);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, "index.html"), "utf8"), /campaign-pills/);
   assert.match(fs.readFileSync(path.join(root, "find-your-business/index.html"), "utf8"), /playbooks\.json/);
   assert.match(fs.readFileSync(path.join(root, "intake/intake.js"), "utf8"), /playbooks\.json/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/imprint\/"/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/privacy\/"/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/terms\/"/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/imprint"/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/privacy"/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/terms"/);
   assert.match(fs.readFileSync(path.join(root, "intake/index.html"), "utf8"), /no website/i);
   const product = [
     "journey/engine.js",
