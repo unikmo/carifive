@@ -10,6 +10,8 @@ Allow: /privacy
 Allow: /privacy/
 Allow: /terms
 Allow: /terms/
+Allow: /faq
+Allow: /faq/
 Allow: /styles.css
 Allow: /home.js
 Allow: /favicon.svg

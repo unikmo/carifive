@@ -62,11 +62,16 @@ test("homepage, legal pages, robots, inquiry intake, and admin auth", async func
     assert.match(home.text, /href="\/imprint"/);
     assert.match(home.text, /href="\/privacy"/);
     assert.match(home.text, /href="\/terms"/);
+    assert.match(home.text, /href="\/faq\/"/);
+    assert.match(home.text, /aria-label="CariFive"/);
+    assert.doesNotMatch(home.text, /CARI FIVE/);
+    assert.doesNotMatch(home.text, /CARI<span>FIVE<\/span>/);
     assert.doesNotMatch(home.text, /BUILT FOR US LOCAL BUSINESSES/i);
     assert.doesNotMatch(home.text, /campaign-pills/);
     assert.doesNotMatch(home.text, /Same aim\. Different customers/);
     assert.doesNotMatch(home.text, /Choose the work you do/);
     assert.doesNotMatch(home.text, /mailto:/i);
+    assert.doesNotMatch(home.text, /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
     const playbooks = await request(port, "GET", "/playbooks.json");
     assert.equal(playbooks.status, 200);
     assert.equal(playbooks.json.playbooks.length, 58);
@@ -123,12 +128,70 @@ test("homepage, legal pages, robots, inquiry intake, and admin auth", async func
     assert.match(terms.text, /\$299/);
     assert.match(terms.text, /bank transfer/i);
 
+    const faqSlash = await request(port, "GET", "/faq");
+    assert.equal(faqSlash.status, 301);
+    assert.equal(faqSlash.headers.get("location"), "/faq/");
+    const faq = await request(port, "GET", "/faq/");
+    assert.equal(faq.status, 200);
+    assert.match(faq.text, /aria-label="CariFive"/);
+    assert.doesNotMatch(faq.text, /CARI FIVE/);
+    assert.doesNotMatch(faq.text, /mailto:/i);
+    assert.doesNotMatch(faq.text, /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+    assert.match(faq.text, /href="\/faq\/"/);
+    assert.match(faq.text, /\$179/);
+    assert.match(faq.text, /\$1,611/);
+    assert.match(faq.text, /\$490/);
+    assert.match(faq.text, /\$299–\$499/);
+    const questions = [
+      "How is CariFive different from hiring a marketing agency or using a generic AI tool?",
+      "Will the drafts sound like generic AI, or like my actual business?",
+      "Does anything ever publish or send without my approval?",
+      "Which industries do you cover, and what if my niche isn't among the 58?",
+      "Which countries do you serve?",
+      "What if I don't have a website or social profiles yet?",
+      "Do I need technical skills or complex integrations to start?",
+      "Is CariFive safe for regulated professions like healthcare, finance, or legal?",
+      "How fast do I see my first campaigns, and how much time does it take each week?",
+      "How does pricing work, and am I locked into a long-term contract?"
+    ];
+    questions.forEach(function (question) {
+      assert.match(faq.text, new RegExp("<summary>" + question.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "</summary>"));
+    });
+    assert.equal((faq.text.match(/<details>/g) || []).length, 10);
+    assert.match(faq.text, /Nothing publishes or sends until you click approve/);
+    assert.match(faq.text, /58 industry playbooks across 6 sectors/);
+    assert.match(faq.text, /href="\/intake\/"/);
+    assert.match(faq.text, /href="\/start\/"/);
+    assert.match(faq.text, /globally, not only in the United States/);
+    assert.match(faq.text, /Digital Foundation Pack/);
+
+    const headerPages = [
+      "/", "/imprint/", "/privacy/", "/terms/", "/faq/", "/find-your-business/",
+      "/intake/", "/start/", "/audit/", "/chat/", "/admin/",
+      "/industries/local-services/", "/industries/local-services/trades/hvac/",
+      "/industries/local-services/health-medical/dentistry/"
+    ];
+    for (const page of headerPages) {
+      const headers = page === "/admin/" ? auth : {};
+      const rendered = await request(port, "GET", page, null, headers);
+      assert.equal(rendered.status, 200, page);
+      assert.match(rendered.text, /aria-label="CariFive"/, page);
+      assert.match(rendered.text, /class="brand" href="\/"/, page);
+      assert.doesNotMatch(rendered.text, /CARI FIVE/, page);
+      assert.doesNotMatch(rendered.text, /CARI<span>FIVE<\/span>/, page);
+      assert.doesNotMatch(rendered.text, />CARIFIVE</, page);
+    }
+
     const robots = await request(port, "GET", "/robots.txt");
     assert.equal(robots.status, 200);
     assert.match(robots.text, /Allow: \/imprint\//);
+    assert.match(robots.text, /Allow: \/faq\//);
     assert.match(robots.text, /Disallow: \/admin/);
     assert.match(robots.text, /Disallow: \/api/);
     assert.doesNotMatch(robots.text, /^Allow: \/$/m);
+    const sitemap = await request(port, "GET", "/sitemap.xml");
+    assert.equal(sitemap.status, 200);
+    assert.match(sitemap.text, /https:\/\/carifive.de\/faq\//);
 
     const created = await request(port, "POST", "/api/inquiries", {
       website: "https://austindental.example",

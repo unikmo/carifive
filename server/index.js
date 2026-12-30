@@ -531,7 +531,7 @@ function createApp(options) {
         res.end();
         return;
       }
-      if ((url.pathname === "/imprint" || url.pathname === "/privacy" || url.pathname === "/terms" || url.pathname === "/admin") && req.method === "GET") {
+      if ((url.pathname === "/imprint" || url.pathname === "/privacy" || url.pathname === "/terms" || url.pathname === "/faq" || url.pathname === "/admin") && req.method === "GET") {
         res.writeHead(301, { location: url.pathname + "/" + url.search, "cache-control": "no-store" });
         res.end();
         return;

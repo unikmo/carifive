@@ -236,6 +236,35 @@ test("onboarding sits after pricing and the homepage opens the audit", function 
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/imprint"/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/privacy"/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/terms"/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/faq\/"/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /aria-label="CariFive"/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, "index.html"), "utf8"), /CARI FIVE/);
+  const headerFiles = [];
+  function collect(dir) {
+    fs.readdirSync(dir, { withFileTypes: true }).forEach(function (entry) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory() && entry.name.charAt(0) !== ".") collect(full);
+      else if (entry.name.endsWith(".html")) headerFiles.push(full);
+    });
+  }
+  collect(root);
+  headerFiles.forEach(function (file) {
+    const html = fs.readFileSync(file, "utf8");
+    if (html.indexOf('class="brand"') === -1) return;
+    assert.match(html, /aria-label="CariFive"/, file);
+    assert.doesNotMatch(html, /CARI FIVE/, file);
+    assert.doesNotMatch(html, /CARI<span>FIVE<\/span>/, file);
+    assert.doesNotMatch(html, />CARIFIVE</, file);
+  });
+  const faqHtml = fs.readFileSync(path.join(root, "faq/index.html"), "utf8");
+  assert.match(faqHtml, /<details>/);
+  assert.equal((faqHtml.match(/<details>/g) || []).length, 10);
+  assert.match(faqHtml, /\$179/);
+  assert.match(faqHtml, /\$1,611/);
+  assert.match(faqHtml, /\$299–\$499/);
+  assert.doesNotMatch(faqHtml, /mailto:/i);
+  assert.match(fs.readFileSync(path.join(root, "robots.txt"), "utf8"), /Allow: \/faq\//);
+  assert.match(fs.readFileSync(path.join(root, "sitemap.xml"), "utf8"), /https:\/\/carifive.de\/faq\//);
   assert.match(fs.readFileSync(path.join(root, "intake/index.html"), "utf8"), /no website/i);
   const product = [
     "journey/engine.js",

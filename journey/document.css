@@ -14,12 +14,20 @@ a { color: inherit; }
 
 @media screen {
   body { background: #f6f6f4; }
-  .top { max-width: 42rem; margin: 0 auto; padding: 28px 24px 0; display: flex; justify-content: space-between; gap: 24px; align-items: baseline; }
-  .brand { font: 700 .95rem/1 sans-serif; letter-spacing: .14em; text-decoration: none; }
+  .top { max-width: 42rem; margin: 0 auto; padding: 28px 24px 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 24px; align-items: baseline; }
+  .top > a[href="/faq/"] { font: 600 .78rem/1.4 sans-serif; text-decoration: none; color: #444; }
+  .brand { display: inline-flex; align-items: center; gap: .14em; text-decoration: none; letter-spacing: 0; color: #161616; }
+  .brand-cari { font: 500 1.48rem/1 Georgia, "Times New Roman", serif; letter-spacing: -.03em; }
+  .brand-five { font: 650 1.08rem/1 sans-serif; letter-spacing: -.015em; }
+  .brand-dot { width: .4rem; height: .4rem; border-radius: 50%; background: #c4a574; margin: 0 0 0 .08rem; flex: 0 0 auto; }
+  .journey-links { display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: baseline; }
+  .journey-links a { font: 600 .78rem/1.4 sans-serif; text-decoration: none; color: #444; }
   .stages { display: flex; flex-wrap: wrap; gap: 14px 18px; margin: 0; padding: 0; list-style: none; font: 600 .78rem/1.4 sans-serif; }
   .stages a { text-decoration: none; color: #444; }
   .stages [aria-current="step"] { color: #161616; border-bottom: 1px solid #161616; }
   .sheet { max-width: 42rem; margin: 0 auto; padding: 8vh 24px 80px; }
+  footer.sheet { padding-top: 0; padding-bottom: 48px; }
+  footer.sheet a { color: #444; }
   .lede { max-width: 38em; color: #333; }
   form, .checklist { display: grid; gap: 22px; margin-top: 36px; }
   .field { display: grid; gap: 8px; font: 600 .95rem/1.4 sans-serif; }
