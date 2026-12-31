@@ -55,7 +55,6 @@
         confirmation.innerHTML="<h2>"+heading+"</h2><p>"+CariFive.escapeHtml(amount)+"</p><p>No card payment was collected. "+(session.mode==="quote"?"Your team scope needs confirmation before payment.":"Your subscription is not active.")+"</p>";
         status.textContent="Saved. No payment collected.";
         if(session.mode==="demo") {
-          showModelAccess(record.id);
           const link=document.createElement("p");
           link.innerHTML='<a class="button" href="/kit/?id='+encodeURIComponent(record.id)+'">Open demo marketing kit</a>';
           confirmation.appendChild(link);
@@ -87,7 +86,6 @@
       return;
     }
     showPricing(record, pair[1], pair[2] || {});
-    if (record.onboarding && record.onboarding.paid && record.onboarding.paymentCollected) showModelAccess(record.id);
     if (record.onboarding && record.onboarding.business) {
       const saved = record.onboarding;
       form.elements.contact.value = saved.contact || "";
@@ -108,63 +106,4 @@
     document.querySelector("#onboarding").hidden = true;
   });
 
-  const models = { openai: "gpt-4o-mini", anthropic: "claude-sonnet-4-5", xai: "grok-3", custom: "" };
-  function showModelAccess(auditId) {
-    const section = document.querySelector("#model-access");
-    const form = document.querySelector("#model-form");
-    const status = document.querySelector("#model-status");
-    const endpointField = document.querySelector("#endpoint-field");
-    section.hidden = false;
-    function paint(connection) {
-      if (!connection || !connection.connected) {
-        status.textContent = "No key saved yet.";
-        return;
-      }
-      const checked = connection.verified ? "Checked and working." : "Saved. Not checked yet.";
-      status.textContent = connection.providerLabel + ", model " + connection.model + ", key ending " + connection.last4 + ". " + checked;
-    }
-    function syncProvider() {
-      const provider = form.elements.provider.value;
-      endpointField.hidden = provider !== "custom";
-      if (!form.elements.model.value || Object.values(models).indexOf(form.elements.model.value) !== -1) {
-        form.elements.model.value = models[provider];
-      }
-    }
-    form.elements.provider.addEventListener("change", syncProvider);
-    syncProvider();
-    fetch("/api/byot/" + encodeURIComponent(auditId)).then(function (response) { return response.json(); }).then(paint).catch(function () { status.textContent = "We could not load the connection."; });
-    form.addEventListener("submit", function (event) {
-      event.preventDefault();
-      fetch("/api/byot", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          auditId: auditId,
-          provider: form.elements.provider.value,
-          model: form.elements.model.value,
-          endpoint: form.elements.endpoint.value,
-          apiKey: form.elements.apiKey.value
-        })
-      }).then(function (response) { return response.json().then(function (body) { return { ok: response.ok, body: body }; }); }).then(function (result) {
-        if (!result.ok) { status.textContent = result.body.message || "We could not save that key."; return; }
-        form.elements.apiKey.value = "";
-        paint(result.body);
-      }).catch(function () { status.textContent = "We could not save that key."; });
-    });
-    document.querySelector("#test-key").addEventListener("click", function () {
-      fetch("/api/byot/" + encodeURIComponent(auditId) + "/test", { method: "POST" }).then(function (response) {
-        return response.json().then(function (body) { return { ok: response.ok, body: body }; });
-      }).then(function (result) {
-        const detail = result.body.message || (result.ok ? "The key works." : "That key was not accepted.");
-        if (result.body.connection) paint(result.body.connection);
-        if (!result.ok) status.textContent = detail;
-      }).catch(function () { status.textContent = "We could not reach that model service."; });
-    });
-    document.querySelector("#remove-key").addEventListener("click", function () {
-      fetch("/api/byot/" + encodeURIComponent(auditId), { method: "DELETE" }).then(function (response) { return response.json(); }).then(function () {
-        form.elements.apiKey.value = "";
-        paint({ connected: false });
-      }).catch(function () { status.textContent = "We could not remove the key."; });
-    });
-  }
 })();

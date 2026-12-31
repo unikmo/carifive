@@ -40,17 +40,9 @@
   }
 
   function offerChecklist(payload) {
-    document.querySelector("#offline-campaigns").innerHTML = CariFiveMarketing.sampleHtml(payload.audit);
-    const state = { version: 2, id: payload.id, audit: payload.audit, submission: null, brief: null, fetchError: payload.fetchError || "" };
-    CariFiveStore.save(state);
-    const model = payload.audit.checklist || CariFive.checklistFromAudit(payload.audit);
-    const html = "<!doctype html><html><head><meta charset=\"utf-8\"><title>Checklist</title></head><body>" + CariFive.checklistHtml(model) + "</body></html>";
-    const htmlLink = document.querySelector("#download-html");
-    const jsonLink = document.querySelector("#download-json");
-    htmlLink.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-    jsonLink.href = URL.createObjectURL(new Blob([CariFive.checklistFile(payload.audit, CariFive.checklistAnswers(payload.audit))], { type: "application/json" }));
-    document.querySelector("#upload-next").href = "/checklist/?id=" + encodeURIComponent(payload.id);
-    show("ready");
+    // The explicit no-website checklist-only path goes to the same smart setup.
+    CariFiveStore.save({version:2,id:payload.id,audit:payload.audit,submission:null,brief:null,fetchError:payload.fetchError||""});
+    location.href="/checklist/?id="+encodeURIComponent(payload.id);
   }
 
   function startAudit(body, status) {
@@ -62,15 +54,26 @@
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body)
-    }).then(function (response) {
-      return response.json().then(function (payload) { return { ok: response.ok, payload: payload }; });
+    }).then(async function (response) {
+      let payload=await response.json();
+      const jobId=payload.jobId;
+      if(response.status===202&&jobId) {
+        status.textContent="Reviewing your services, checking independent competitors and preparing your campaigns…";
+        for(let i=0;i<180;i++){
+          await new Promise(resolve=>setTimeout(resolve,3000));
+          response=await fetch("/api/audit-jobs/"+encodeURIComponent(jobId));
+          payload=await response.json();
+          if(response.status!==202)break;
+        }
+      }
+      return {ok:response.ok&&response.status!==202,payload};
     }).then(function (result) {
       if (!result.ok && result.payload.error === "bad-url") {
         status.textContent = "Enter a website address.";
         return null;
       }
       if (!result.ok) {
-        status.textContent = "We could not start the reading. Try again.";
+        status.textContent = result.payload.message || "We could not complete a reliable audit. Please try again later.";
         return null;
       }
       return result.payload;
@@ -101,15 +104,15 @@
     });
   });
 
-  function startOffline() {
+  function startOffline(checklistOnly=false) {
     if (!business.value) {
       offlineStatus.textContent = "Choose the kind of business.";
       business.focus();
       return;
     }
     if (!city.value.trim()) { offlineStatus.textContent = "Enter the city or area you serve."; city.focus(); return; }
-    startAudit({ url: "", noWebsite: true, businessType: business.value, city: city.value.trim() }, offlineStatus).then(function (payload) {
-      if (payload) offerChecklist(payload);
+    startAudit({ url: "", noWebsite: true, businessType: business.value, city: city.value.trim(), checklistOnly }, offlineStatus).then(function (payload) {
+      if (payload && payload.audit.managed) {CariFiveStore.save({version:2,id:payload.id,audit:payload.audit});location.href="/audit/?id="+encodeURIComponent(payload.id);} else if (payload) offerChecklist(payload);
     });
   }
 
@@ -117,6 +120,7 @@
     event.preventDefault();
     startOffline();
   });
+  document.querySelector("#checklist-only").addEventListener("click",()=>startOffline(true));
   if (params.get("mode") === "no-website") { show("offline"); business.focus(); }
   if (params.get("url")) { show("site"); siteForm.requestSubmit(); }
 

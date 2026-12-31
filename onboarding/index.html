@@ -11,19 +11,11 @@
 <script src="/journey/engine.js" defer></script>
 <script src="/journey/store.js" defer></script>
 <script src="/onboarding/onboarding.js" defer></script>
+<link rel="stylesheet" href="/site-shell.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="top">
-<a class="brand" href="/">CARIFIVE</a>
-<ol class="stages" aria-label="Customer journey">
-<li><a href="/audit/">1 Audit</a></li>
-<li><a href="/checklist/">2 Checklist</a></li>
-<li><a href="/consulting-brief/">3 Plan</a></li>
-<li><a href="/onboarding/" aria-current="step">4 Pricing</a></li>
-<li><a href="/kit/">5 Kit</a></li>
-</ol>
-</header>
+<header class="site-header"><nav class="container nav" aria-label="Main navigation"><a class="brand" href="/" aria-label="CariFive"><span class="brand-cari">Cari</span><span class="brand-five">Five</span><span class="brand-dot" aria-hidden="true"></span></a><div class="nav-links"><a href="/#executive-report">Free Report</a><a href="/#pricing">Pricing</a><a href="/faq/">FAQ</a></div></nav></header>
 <main class="sheet" id="main">
 <div id="pricing-slot"></div>
 <section id="onboarding">
@@ -41,36 +33,14 @@
 </fieldset>
 <label class="field" id="locations-field" hidden>Number of locations under the same brand<input type="number" name="locations" min="1" max="1000" step="1" value="3"></label>
 <p id="order-total" role="status" class="price"></p>
-<label class="check"><input name="modelAccess" type="checkbox" required> I will bring my own model access. Tokens are not included.</label>
+<p class="hint">No customer API key is required. Managed AI usage will be included when the growth engine is activated.</p>
 <label class="check"><input name="cancel" type="checkbox" required> I understand the selected billing interval and that payment is collected upfront. I can cancel before renewal.</label>
 <p id="onboard-status" class="status" role="status"></p>
 <button class="button" type="submit">Continue</button>
 </form>
 <section id="confirmation" hidden></section>
-<section id="model-access" hidden>
-<h2>Connect your model access</h2>
-<p>Ongoing work runs on your own key. The free reading and the chat on this website do not use it. We keep the key private and only show the last four characters.</p>
-<form id="model-form">
-<label class="field">Provider
-<select name="provider">
-<option value="openai">OpenAI</option>
-<option value="anthropic">Anthropic</option>
-<option value="xai">xAI</option>
-<option value="custom">Another compatible service</option>
-</select>
-</label>
-<label class="field">Model<input name="model" required autocomplete="off"></label>
-<label class="field" id="endpoint-field" hidden>Service address<input name="endpoint" autocomplete="off" placeholder="https://example.com/v1"></label>
-<label class="field">Key<input name="apiKey" type="password" autocomplete="off" required></label>
-<p id="model-status" class="status" role="status"></p>
-<div class="actions">
-<button class="button" type="submit">Save key</button>
-<button class="button quiet" id="test-key" type="button">Check key</button>
-<button class="button quiet" id="remove-key" type="button">Remove key</button>
-</div>
-</form>
-</section>
+
 </section>
 </main>
-</body>
+<footer class="footer"><div class="container footer-inner"><span>© CariFive</span><nav class="footer-links" aria-label="Site"><a href="/faq/">FAQ</a><a href="/imprint/">Imprint</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></div></footer></body>
 </html>

@@ -34,8 +34,8 @@ test("pricing is the introductory yearly support price", function () {
   assert.match(html, /€179 per month/);
   assert.match(html, /€1,611 per year/);
   assert.match(html, /Cancel before your next renewal/);
-  assert.match(html, /own model access/);
-  assert.match(html, /Tokens are not included/);
+  assert.match(html, /manages the AI/);
+  assert.match(html, /paid activation remains disabled/);
   const dental = CariFive.pricingHtml(pricing, { addon: "Dentistry", slug: "dentistry" });
   assert.match(dental, /for Dentistry/);
   assert.match(dental, /€179/);
@@ -221,12 +221,13 @@ test("onboarding sits after pricing and the homepage opens the audit", function 
   const onboarding = fs.readFileSync(path.join(root, "onboarding/index.html"), "utf8");
   assert.ok(onboarding.indexOf('id="pricing-slot"') < onboarding.indexOf('id="onboarding"'));
   assert.match(onboarding, /Your details/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/intake\/"/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /id="website-report"/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Your next customer is out there/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /empty hygiene hour/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /quiet Tuesday/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /stay already sold/);
-  assert.match(fs.readFileSync(path.join(root, "intake/index.html"), "utf8"), /no website/i);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /no website yet/i);
+  assert.match(fs.readFileSync(path.join(root,"intake/index.html"),"utf8"),/url=\//);
   const product = [
     "journey/engine.js",
     "index.html",
@@ -255,11 +256,9 @@ function pdfPages(file) {
   return matches ? matches.length : 0;
 }
 
-test("printed summary is 5–6 pages and the detailed audit is 14–18", { timeout: 90000 }, function (t) {
-  if (!fs.existsSync("/usr/bin/google-chrome") && !fs.existsSync("/usr/bin/chromium")) {
-    t.skip("Chrome is not installed");
-    return;
-  }
+test("legacy printable reports retain measured pagination", { timeout: 90000 }, function (t) {
+  const chrome=["/usr/bin/google-chrome","/usr/bin/chromium"].find(file=>fs.existsSync(file)&&spawnSync(file,["--version"],{encoding:"utf8"}).status===0);
+  if(!chrome){t.skip("Full Chrome executable is not installed; executive layout tested separately");return;}
   const audit = auditFor({ url: "https://leipzig-heizung.de" });
   const css = fs.readFileSync(path.join(root, "journey/document.css"), "utf8");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "carifive-audit-"));
@@ -269,7 +268,7 @@ test("printed summary is 5–6 pages and the detailed audit is 14–18", { timeo
     const html = "<!doctype html><html><head><meta charset=\"utf-8\"><style>" + css + "</style></head><body>" + CariFive.documentHtml(doc) + "</body></html>";
     fs.writeFileSync(htmlPath, html);
     spawnSync("timeout", [
-      "25", "google-chrome", "--headless", "--disable-gpu", "--no-sandbox",
+      "25", chrome, "--headless", "--disable-gpu", "--no-sandbox",
       "--user-data-dir=" + path.join(dir, name + "-profile"),
       "--no-pdf-header-footer", "--print-to-pdf=" + pdfPath, htmlPath
     ], { encoding: "utf8" });
