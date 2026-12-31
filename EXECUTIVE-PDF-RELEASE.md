@@ -1,0 +1,8 @@
+# Executive Growth Report release
+- Homepage accepts only a public website URL or a free-text business description.
+- New PDF path uses a versioned, evidence-reviewed model contract and server-side PDFKit; no browser-print or raw on-screen report. Public website results cache for seven days; descriptions do not enter the shared cache. Report capabilities expire after 30 days.
+- New format is delivered only after name/email submission. SMTP must accept the message before reporting email success. Download remains available if SMTP fails.
+- Activation links record a USD plan request; no credit card or payment is charged by the new flow. Existing EUR Stripe billing and paid account records are unchanged. Confirm USD billing before enabling payment.
+- Legacy public intake/audit/checklist/brief/chat/start URLs redirect to homepage, while historical internal records and paid kit APIs remain intact.
+- Setup: Node 22+, npm ci --omit=dev, configured managed AI API key and SMTP TLS from environment. SMTP environment keys are in deploy/hosteurope/.env.example. Do not copy example environment over live secrets.
+- Host Europe /var/www/carifive: inspect actual deployed revision and app entry first; preserve existing inquiry/playbook integrations, data, environment, existing paid account records and service settings. Stage/apply source changes surgically; do not rsync --delete. Test the actual reconciled tree with node --test test/launch.test.js test/journey.test.js and npm test. Confirm test SMTP attachment and two genuine model quality reports (website and description) with a real controlled address before release. Then restart carifive.service; confirm active, homepage HTTP 200, intake 302 to /, and real end-to-end report delivery.

@@ -23,7 +23,7 @@ def release_files():
     files=set()
     for name in ("index.html","styles.css","favicon.svg","sitemap.xml","robots.txt","catalogue.json","pricing.json"):
         if (ROOT/name).is_file(): files.add(name)
-    for folder in ("industries","start","find-your-business","intake","audit","checklist","consulting-brief","onboarding","kit","journey","chat"):
+    for folder in ("industries","start","find-your-business","intake","audit","checklist","consulting-brief","onboarding","kit","journey","chat","activate"):
         for p in (ROOT/folder).rglob("*"):
             if p.is_file() and p.suffix.lower() in {".html",".css",".js",".svg",".png",".jpg",".jpeg",".webp",".ico",".woff2"} and not any(x.startswith(".") for x in p.relative_to(ROOT).parts):
                 if p.is_symlink(): raise RuntimeError("Symlink in release")

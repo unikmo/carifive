@@ -59,7 +59,7 @@ function validateProfile(p,evidence,allowed,noWebsite){
     (p.location&&!p.locationEvidence.some(r=>r.quote.toLowerCase().includes(p.location.toLowerCase())))))return false;
   return true;
 }
-function validateReport(r,evidence,competitors,profile,noWebsite){
+function validateReport(r,evidence,competitors,profile,noWebsite,descriptionProvided=false){
   if(!r||!r.executive||!text(r.limitations,1500)||!Array.isArray(r.matrix)||!Array.isArray(r.strengths)||!Array.isArray(r.gaps)||!Array.isArray(r.icp)||!Array.isArray(r.roadmap)||!Array.isArray(r.samples)||!Array.isArray(r.comparisons))return false;
   const seen=new Set();
   const validText=v=>text(v,1500)&&(!["b2b","ecommerce"].includes(profile.archetype)||!RETAIL.test(v))&&(!["local","regulated"].includes(profile.archetype)||!INVALID_LOCAL_SAAS.test(v));
@@ -72,7 +72,7 @@ function validateReport(r,evidence,competitors,profile,noWebsite){
   if(r.strengths.length>3||r.gaps.length>3||(!noWebsite&&(r.strengths.length<1||r.gaps.length<1))||
      !r.strengths.every(x=>validClaim(x,!noWebsite))||
      !r.gaps.every(x=>fields(x,["title","issue","impact","fix","detail"])&&refsValid(x.evidenceQuotes,evidence,!noWebsite)&&distinct(x.title)))return false;
-  if(noWebsite&&r.strengths.length) return false; // no site = no website strengths
+  if(noWebsite&&!descriptionProvided&&r.strengths.length) return false; // no site = no website strengths
   if(r.icp.length<1||r.icp.length>3||!r.icp.every(x=>fields(x,["buyer","channel","hook","rationale","detail"])&&refsValid(x.evidenceQuotes,evidence,false)&&distinct(x.hook)))return false;
   if(r.roadmap.length!==3||!["week1","weeks2to3","week4"].every((p,i)=>r.roadmap[i].phase===p&&fields(r.roadmap[i],["deliverables","owner","kpi","testTarget"])))return false;
   if(r.comparisons.length>competitors.length||new Set(r.comparisons.map(c=>c.competitorId)).size!==competitors.length||
@@ -119,10 +119,10 @@ function toDocument(r,kind,profile,evidence,noWebsite){
     ])
   ];
   sec.push(section("campaigns","Three tailored campaign examples",r.samples.map(x=>card(x.channel,x.title,["Audience: "+x.audience+" · Objective: "+x.objective,"Proposed offer: "+x.offer,x.post,"Visual: "+x.visual+" · CTA: "+x.cta,"Confirm before publishing: "+x.checks.join("; ")+cite(x.evidenceIds)]))));
-  const sources=evidence.flatMap((e,i)=>used.has(e.id)?[{id:"E"+(i+1),label:e.name||e.title||new URL(e.url).hostname,url:e.url}]:[]);
+  const sources=evidence.flatMap((e,i)=>used.has(e.id)?[{id:"E"+(i+1),label:e.name||e.title||(e.url?new URL(e.url).hostname:"Requester description"),url:e.url}]:[]);
   return {kind,executiveVersion:VERSION,kicker:noWebsite?"Market opportunity brief":"Executive marketing & conversion audit",title:noWebsite?"Market entry strategy — "+profile.businessType:profile.name+" | Executive growth audit",meta:ARCHETYPES[profile.archetype]+" · "+(detail?"Detailed strategic assessment":"Decision brief"),sections:sec,sources,language:profile.language};
 }
-const PROFILE_PROMPT="Classify the business archetype BEFORE selecting a catalogue niche: local appointment, B2B SaaS/platform/enterprise service, hospitality/travel/aviation (buyer distinction), online commerce, regulated practice, other. Use exact service and classification quotes from the own-site sources. Identify the actual entity and business model, never substitute the industry of its customers (a hotel supplier is B2B). Match a niche only when evidence supports it; otherwise use general. Set scope and location only when explicitly evidenced; no inferred geography from a TLD or headquarters. For no-website only classify the stated trade and city, not invented facts.";
+const PROFILE_PROMPT="Classify the business archetype BEFORE selecting a catalogue niche: local appointment, B2B SaaS/platform/enterprise service, hospitality/travel/aviation (buyer distinction), online commerce, regulated practice, other. Use exact service and classification quotes from the own-site sources. Identify the actual entity and business model, never substitute the industry of its customers (a hotel supplier is B2B). Match a niche only when evidence supports it; otherwise use general. Set scope and location only when explicitly evidenced; no inferred geography from a TLD or headquarters. For no-website classify the supplied business description or trade and city; use exact requester-stated evidence if supplied. Never invent business facts or location.";
 function reportPrompt(profile,noWebsite){
   return "You are a senior strategy consultant. Produce an executive-grade marketing and conversion audit using the five mandatory sections in the output schema. "+CRITERIA[profile.archetype]+" "+
   "1. Situation: one sharp sentence on what is sold, whom to, and pricing or explicitly unknown. Complication: single highest-leverage bottleneck supported by public evidence, not a crawl dump. Resolution: prioritized fix, commercial mechanism, no predicted lift without data. Use descriptive action titles and detailed concise analysis. "+
@@ -131,6 +131,6 @@ function reportPrompt(profile,noWebsite){
   "4. ICP: actual decision-maker title or segment, best channel to test, plausible why, precise non-spammy hook; label hypotheses. "+
   "5. Three ordered phases week1, weeks2to3, week4 with accountable owner, deliverable and measurable KPI including a proposed test target or baseline method. Quantify commercial logic only from stated price/volume or explicitly hypothetical math; never invent performance, ROI, budget, rankings or testimonials. "+
   "Include three different, tailored campaign examples with realistic copy, visual, CTA, and verify-before-use checks. Comparisons only for genuinely comparable offers in the supplied verified candidate records; omit candidates that are not comparable and state the limitation. Use site language, concise action-title headings. No HTML, cookie text, navigation lists, raw metadata, repeated quotes or URL strings in prose; citations are evidence IDs and short exact copied quotes in evidence fields only. "+
-  (noWebsite?"This is a market opportunity brief; do not pretend to have audited a website, no site strengths or verified business-specific claims. All offers and campaigns are proposals.":"Every own-site observation must cite exact own-site wording. Use only criteria relevant to the detected archetype.");
+  (noWebsite?"This is a market opportunity brief; do not pretend to have audited a website. Do not invent site strengths or verified business-specific claims. All offers and campaigns are proposals.":"Every own-site observation must cite exact own-site wording. Use only criteria relevant to the detected archetype.");
 }
 module.exports={VERSION,ARCHETYPES,CRITERIA,PROFILE,REPORT,PROFILE_PROMPT,reportPrompt,validateProfile,validateReport,toDocument};

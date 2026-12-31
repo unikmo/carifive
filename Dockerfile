@@ -1,6 +1,7 @@
 FROM node:22-bookworm-slim
 WORKDIR /app
-COPY package.json ./
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
 COPY server ./server
 COPY journey ./journey
 COPY content ./content
@@ -16,6 +17,7 @@ COPY onboarding ./onboarding
 COPY kit ./kit
 COPY find-your-business ./find-your-business
 COPY start ./start
+COPY activate ./activate
 ENV NODE_ENV=production PORT=8080 HOST=0.0.0.0
 EXPOSE 8080
 CMD ["node", "server/index.js"]

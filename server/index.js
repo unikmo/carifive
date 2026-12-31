@@ -11,6 +11,7 @@ const { createCheckoutSession, verifyWebhook, stripeReady } = require("./stripe"
 const { maybeEnrich, writeAuditDocuments } = require("./carifive-llm");
 const byot = require("./byot");
 const Managed = require("./managed-audit");
+const {createReportFlow}=require("./report-flow");
 const net = require("node:net");
 const libre = require("./librechat");
 const CariFive = require("../journey/engine.js");
@@ -299,10 +300,10 @@ function contentType(file) {
 function staticFile(urlPath) {
   const pathname = decodeURIComponent(urlPath.split("?")[0]);
   if (pathname.indexOf("\0") !== -1) return null;
-  const blocked = ["/data/", "/server/", "/test/", "/.git", "/content/", "/deploy/"];
-  if (blocked.some(function (prefix) { return pathname === prefix.slice(0, -1) || pathname.startsWith(prefix); })) return null;
   const relative = path.normalize(pathname).replace(/^[/\\]+/, "");
   if(relative.split(/[/\\]/).some(part=>part.startsWith(".")))return null;
+  const publicRoots=new Set(["index.html","styles.css","favicon.svg","robots.txt","sitemap.xml","catalogue.json","pricing.json","industries","find-your-business","journey","onboarding","kit","activate"]);
+  if(!publicRoots.has(relative.split(/[/\\]/)[0]))return null;
   const file = path.resolve(root, relative);
   if (file !== root && !file.startsWith(root + path.sep)) return null;
   let target = file;
@@ -403,14 +404,17 @@ function createApp(options) {
   const priceBook = (options && options.pricing) || pricing;
   const activeAudits=new Map();
   const auditOptions=options||{};
+  const reportFlow=createReportFlow({store,options:auditOptions,catalogue,openSite,reserveAudit,readJson,send});
   const server = http.createServer(async function (req, res) {
     try {
       const url = new URL(req.url, "http://127.0.0.1");
+      if(await reportFlow.handle(req,res,url))return;
       if (req.method === "GET" && url.pathname === "/api/health") {
         send(res, 200, { ok: true, stripe: stripeReady() });
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/audits") {
+        if(process.env.NODE_ENV!=="test"){send(res,410,{error:"use-executive-report",message:"Generate your Executive Growth Report from the homepage."});return;}
         const body = await readJson(req, 100000);
         if(body.checklistOnly===true && body.noWebsite===true) {
           const result=await createAudit(store,{noWebsite:true,businessType:body.businessType,city:body.city},{checklistOnly:true});

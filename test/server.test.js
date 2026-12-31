@@ -224,20 +224,14 @@ test("a website without a niche word still starts, and intake asks one question 
     const checklist = CariFive.checklistFromAudit(created.json.audit);
     assert.ok(checklist);
     const page = await request(port, "GET", "/intake/");
-    assert.match(page.text, /Start your free growth diagnostic/);
-    assert.match(page.text, /Yes, we have a website/);
-    assert.match(page.text, /No website yet/);
-    assert.match(page.text, /id="site-form" hidden/);
-    assert.match(page.text, /id="offline-form" hidden/);
-    assert.match(page.text, /id="url"/);
-    assert.match(page.text, /id="business"/);
-    assert.doesNotMatch(page.text, /Kind of business, if the address/);
-    const script = await request(port, "GET", "/intake/intake.js");
-    assert.match(script.text, /show\("site"\)/);
-    assert.match(script.text, /show\("offline"\)/);
-    assert.match(script.text, /offerChecklist/);
-    assert.match(script.text, /noWebsite: false/);
-    assert.doesNotMatch(script.text, /businessType: business\.value \}\)[\s\S]*noWebsite: false/);
+    assert.equal(page.status,200); // fetch follows the redirect
+    assert.match(page.text,/I have a website/);
+    assert.match(page.text,/No website yet/);
+    assert.match(page.text,/id="website-url"/);
+    assert.match(page.text,/id="business-description"/);
+    assert.doesNotMatch(page.text,/mode=no-website|Download\/Upload checklist|id="business"/);
+    const redirect=await fetch("http://127.0.0.1:"+port+"/intake/?mode=no-website",{redirect:"manual"});
+    assert.equal(redirect.status,302);assert.equal(redirect.headers.get("location"),"/");
   } finally {
     await close(app);
     await close(fixture);
@@ -315,7 +309,7 @@ test("tisonik is read as cruise software from its sitemap pages", async function
     assert.equal(JSON.stringify(answers).includes("E-001"), false);
     assert.match(CariFive.documentFile(audit.summary, "body{color:#161616}"), /<style>/);
     const page = await request(port, "GET", "/audit/");
-    assert.match(page.text, /href="\/audit\/"/);
+    assert.match(page.text, /Generate Free Executive Report \(PDF\)/);
   } finally {
     await close(app);
     await close(fixture);
