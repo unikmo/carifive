@@ -43,6 +43,21 @@ test("production never serves a raw-evidence report when the quality provider is
  }finally{await new Promise(r=>app.close(r));app.store.close();fs.rmSync(dir,{recursive:true,force:true});for(const [k,v] of Object.entries(prev)){if(v===undefined)delete process.env[k];else process.env[k]=v;}}
 });
 
+test("first-principles payer, mechanism and playbook evidence cannot be substituted",()=>{
+ const quote="Custom welcome cards for boutique hotel operators";const evidence=[{id:"B1",text:quote}];
+ const model={buyerType:"b2b",businessRole:"vendor-or-platform",economicBuyer:"Hotel operators",endUser:"Hotel guests",productMechanism:"Custom welcome cards",revenueMechanism:"Pricing not established",payerEvidence:[{id:"B1",quote}],mechanismEvidence:[{id:"B1",quote}],playbookFit:"mismatch",playbookRationale:"The buyer is the operator rather than the guest"};
+ const profile={archetype:"b2b",nicheSlug:"hotels-accommodation",businessModel:model};
+ assert.equal(E.validateBusinessModel(profile,evidence),true);
+ assert.equal(E.validateBusinessModel({...profile,archetype:"hospitality"},evidence),false);
+ assert.equal(E.validateBusinessModel({...profile,businessModel:{...model,payerEvidence:[]}},evidence),false);
+ assert.equal(E.validateBusinessModel({...profile,businessModel:{...model,mechanismEvidence:[{id:"B1",quote:"Invented claim"}]}},evidence),false);
+ assert.equal(E.validateBusinessModel({...profile,businessModel:{...model,buyerType:"unknown",playbookFit:"aligned"}},evidence),false);
+ assert.equal(E.validateBuyerAlignment({matrix:[{segment:"Hotel operators"}],icp:[{buyer:"Hotel general manager"}],samples:[{audience:"Hotel operators"}]},profile),true);
+ assert.equal(E.validateBuyerAlignment({matrix:[{segment:"Hotel operators"}],samples:[{audience:"Hotel guests"}]},profile),false);
+ const {EDITORIAL}=require("../server/executive-pdf");
+ assert.deepEqual([EDITORIAL.margin,EDITORIAL.body,EDITORIAL.leading,EDITORIAL.sectionGap,EDITORIAL.blockGap,EDITORIAL.heading,EDITORIAL.bodyColor,EDITORIAL.meta,EDITORIAL.teal,EDITORIAL.ruleWeight],[64.8,10,17.2,24,26,"#0F172A","#334155","#64748B","#0D9488",0.5]);
+});
+
 test("PDF-first website and description journeys: verified report, minimal gate, actual PDF attachment and activation",async()=>{
  const previous=process.env.NODE_ENV;process.env.NODE_ENV="test";
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),"cf-pdf-launch-"));
@@ -54,7 +69,7 @@ test("PDF-first website and description journeys: verified report, minimal gate,
   calls.push(request);
   const stage=request.text.format.name,data=JSON.parse(request.input[1].content);
   let value;
-  if(stage==="audit_profile")value={name:data.noWebsite?"":"Example Vendor",nicheSlug:"general",businessType:"Hotel welcome card platform",archetype:"b2b",scope:"international",location:"",language:"English",serviceEvidence:[{id:"B1",quote}],locationEvidence:[],classificationEvidence:[{id:"B1",quote}],reviewNeeded:false};
+  if(stage==="audit_profile")value={name:data.noWebsite?"":"Example Vendor",nicheSlug:"hotels-accommodation",businessType:"Hotel welcome card platform",archetype:"b2b",scope:"international",location:"",language:"English",serviceEvidence:[{id:"B1",quote}],locationEvidence:[],classificationEvidence:[{id:"B1",quote}],reviewNeeded:false,businessModel:{buyerType:"b2b",businessRole:"vendor-or-platform",economicBuyer:"Boutique hotel operators",endUser:"Hotel guests",productMechanism:"Hotel welcome cards with private video greetings",revenueMechanism:"Pricing and billing terms not established",payerEvidence:[{id:"B1",quote}],mechanismEvidence:[{id:"B1",quote}],playbookFit:"aligned",playbookRationale:"Keywords match a hotel industry label"}};
   else if(stage==="audit_search")value={candidates:[]};
   else if(stage==="audit_report")value={
    executive:{situation:claim("Focus on boutique hotel operators","The offer is hotel welcome cards with private video greetings for boutique hotels; pricing is not established."),complication:claim("Make deployment concrete","The welcome-card concept is described, but the reviewed evidence does not establish a pilot workflow."),resolution:claim("Lead with a concierge pilot","Demonstrate the sample card and test the number of qualified hotel enquiries.")},
@@ -94,6 +109,17 @@ test("PDF-first website and description journeys: verified report, minimal gate,
    const delivered=await request("POST",endpoint+"/delivery",contact);assert.equal(delivered.status,200);
    assert.equal(delivered.data.emailSent,!i);
    const download=await request("GET",delivered.data.downloadUrl);assert.equal(download.status,200);assert.equal(download.headers.get("content-type"),"application/pdf");assert.equal(download.data.subarray(0,5).toString(),"%PDF-");assert.ok(download.data.length>5000);
+   const pdfFile=path.join(dir,"editorial-"+i+".pdf");fs.writeFileSync(pdfFile,download.data);
+   const extract=require("node:child_process").spawnSync("pdftotext",["-layout",pdfFile,"-"],{encoding:"utf8"});
+   if(extract.status===0){
+    const pages=extract.stdout.split("\f").filter(t=>t.trim());
+    assert.ok(pages.length>=5&&pages.every(t=>t.trim().length>180),"No blank or CTA-only pages");
+    assert.match(extract.stdout,/Economic buyer: Boutique hotel operators/);
+    assert.match(extract.stdout,/End user: Hotel guests/);
+    assert.match(extract.stdout,/Product mechanism: Hotel welcome cards/);
+    assert.match(pages.at(-1),/\$179 \/ month/);assert.match(pages.at(-1),/\$1,611\/year/);assert.match(pages.at(-1),/Activate your Growth Plan/);
+    assert.doesNotMatch(extract.stdout,/McKinsey|Bain & Company|Boston Consulting Group/);
+   }
    assert.deepEqual(mail[i].attachments[0].content,download.data);assert.equal(mail[i].to,email);assert.match(mail[i].subject,/Executive Growth Report/);
    if(process.env.CARIFIVE_QA_DIR){fs.mkdirSync(process.env.CARIFIVE_QA_DIR,{recursive:true});fs.writeFileSync(path.join(process.env.CARIFIVE_QA_DIR,(i?"description":"website")+".pdf"),download.data);}
    if(!i){await request("POST",endpoint+"/delivery",contact);assert.equal(mail.length,1);}
@@ -105,7 +131,32 @@ test("PDF-first website and description journeys: verified report, minimal gate,
   assert.equal(mail.length,2);
   assert.ok(calls.every(c=>!JSON.stringify(c).includes("reader@example.test")&&!JSON.stringify(c).includes("Test Reader")));
   assert.ok(calls.some(c=>JSON.parse(c.input[1].content).ownerDescription?.includes("We serve independent properties")));
+  const profileRequests=calls.filter(c=>c.text.format.name==="audit_profile");
+  assert.ok(profileRequests.every(c=>c.text.format.schema.properties.businessModel&&/who actually pays/i.test(c.input[0].content)));
+  for(const req of calls.filter(c=>c.text.format.name==="audit_report")){
+   const data=JSON.parse(req.input[1].content);
+   assert.equal(data.playbook,null);assert.equal(data.profile.nicheSlug,"general");assert.equal(data.profile.businessModel.playbookFit,"mismatch");assert.equal(data.profile.businessModel.buyerType,"b2b");assert.equal(data.profile.businessModel.endUser,"Hotel guests");
+   assert.match(req.input[0].content,/paying customer/);
+  }
   assert.equal((await request("POST","/api/executive-reports",{url:"https://another.example/"})).status,429);
+  // Render a deliberately long two-track report (hotel and airline buyers),
+  // exercising wrapped table cells and multi-page draft content.
+  const source=(await transport({text:{format:{name:"audit_report"}},input:[{},{content:JSON.stringify({noWebsite:false})}]})).output[0].content[0].text;
+  const longReport=JSON.parse(source);
+  longReport.matrix.push({...longReport.matrix[0],segment:"Airline customer experience and baggage directors",pain:"A delayed baggage update should communicate an honest next step without promising an unsupported recovery time.",mechanism:"Personal video and a printed QR keepsake card. ".repeat(18),conversion:"Request a single-station pilot"});
+  longReport.samples[1].post+=" "+("The airport recovery team can review the greeting in a browser before it is sent to the passenger; verify the delivery workflow and permission for each message. ").repeat(8)+" END OF LONG SAMPLE.";
+  const {renderExecutivePdf}=require("../server/executive-pdf");
+  const stressBytes=await renderExecutivePdf({reviewed:true,report:longReport,profile:{name:"Two-track QA vendor",businessType:"Guest and passenger recovery vendor",archetype:"b2b",nicheSlug:"general"},sources:[{id:"B1",title:"Fixture source",url:"https://vendor.example/"}]},{reportId:"report_"+"a".repeat(32),noWebsite:false});
+  assert.equal(stressBytes.subarray(0,5).toString(),"%PDF-");
+  const stressFile=path.join(dir,"multi-track.pdf");fs.writeFileSync(stressFile,stressBytes);
+  if(process.env.CARIFIVE_QA_DIR)fs.writeFileSync(path.join(process.env.CARIFIVE_QA_DIR,"multi-track.pdf"),stressBytes);
+  const stressText=require("node:child_process").spawnSync("pdftotext",["-layout",stressFile,"-"],{encoding:"utf8"});
+  if(stressText.status===0){
+   const pages=stressText.stdout.split("\f").filter(t=>t.trim());
+   assert.match(stressText.stdout,/END OF LONG SAMPLE/);
+   assert.match(pages.at(-1),/Activate your Growth Plan/);
+   assert.match(pages.at(-1),/\$179 \/ month/);
+  }
   // Optional native browser QA with real Chromium and fixture-only AI/SMTP.
   if(process.env.CARIFIVE_BROWSER_QA_DIR){
    const qa=process.env.CARIFIVE_BROWSER_QA_DIR;

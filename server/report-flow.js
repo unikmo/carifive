@@ -35,7 +35,7 @@ function createReportFlow({store,options,catalogue,openSite,reserveAudit,readJso
  const getBytes=r=>{const file=store.readUpload(r.fileId);return file&&Buffer.from(file.bytes);};
  async function produce(id,body){
    try{
-     const cacheKey=body.noWebsite?null:crypto.createHash("sha256").update("executive-pdf-v1|"+Managed.cacheKey(body)).digest("hex");
+     const cacheKey=body.noWebsite?null:crypto.createHash("sha256").update("executive-pdf-editorial-v2|"+Managed.cacheKey(body)).digest("hex");
      const cached=cacheKey&&store.load("executive-report-cache",cacheKey);
      let result=cached&&Date.now()-cached.createdAt<WEEK?cached.result:null;
      if(!result){

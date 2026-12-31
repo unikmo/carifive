@@ -30,6 +30,28 @@ const PROFILE = obj({
   name:str,nicheSlug:str,businessType:str,archetype:en(...Object.keys(ARCHETYPES)),scope:en("local","regional","national","international","unknown"),
   location:str,language:str,serviceEvidence:refs,locationEvidence:refs,classificationEvidence:refs,reviewNeeded:{type:"boolean"}
 });
+// Executive report classification must explain the real buyer and product
+// before exposing any industry playbook to the report model.
+const BUSINESS_MODEL = obj({
+  buyerType:en("b2b","b2c","mixed","unknown"),
+  businessRole:en("vendor-or-platform","venue-or-carrier","retailer","practice","other","unknown"),
+  economicBuyer:str,endUser:str,productMechanism:str,revenueMechanism:str,
+  payerEvidence:refs,mechanismEvidence:refs,
+  playbookFit:en("aligned","mismatch","unknown"),playbookRationale:str
+});
+const PDF_PROFILE=obj({...PROFILE.properties,businessModel:BUSINESS_MODEL});
+const FIRST_PRINCIPLES_PROMPT="Before considering a niche or campaign, establish the business model from the supplied evidence: who actually pays (economic buyer), who uses or benefits from the service (end user), the precise product/service mechanism and how it is sold or funded. Evidence must distinguish the seller from its customer's industry. A hotel/airline technology, welcome-card or recovery vendor selling to operators is B2B, not a hotel or airline selling bookings to travelers. A firm selling software to dentists is not a dental practice. A marketplace may have mixed payers: distinguish each only when evidenced. Cite exact source quotes separately for payer and product mechanism. If the payer or revenue model is not explicit, state that it is not established; identify likely hypotheses as such, never infer certainty. Only after that, classify the business and consider the catalogue. The 58 playbooks are inspiration, not rules. Mark fit aligned only when buyer, mechanism and commercial motion genuinely match; otherwise mark mismatch or unknown and use custom first-principles strategy. Never select a playbook by customer-industry keywords alone.";
+function validateBusinessModel(profile,evidence){
+  const m=profile?.businessModel;
+  if(!m||!["b2b","b2c","mixed","unknown"].includes(m.buyerType)||!["vendor-or-platform","venue-or-carrier","retailer","practice","other","unknown"].includes(m.businessRole)||
+    !["aligned","mismatch","unknown"].includes(m.playbookFit)||!["economicBuyer","endUser","productMechanism","revenueMechanism","playbookRationale"].every(k=>text(m[k],450)))return false;
+  if(!refsValid(m.payerEvidence,evidence,m.buyerType!=="unknown")||!refsValid(m.mechanismEvidence,evidence,true))return false;
+  if(m.buyerType==="unknown"&&m.playbookFit==="aligned")return false;
+  if(m.playbookFit==="aligned"&&profile.nicheSlug==="general")return false;
+  // A B2B vendor is not the local storefront or hospitality operator it serves.
+  if(m.buyerType==="b2b"&&m.businessRole==="vendor-or-platform"&&["local","hospitality"].includes(profile.archetype))return false;
+  return true;
+}
 const campaign=obj({title:str,objective:str,channel:str,audience:str,offer:str,post:str,visual:str,cta:str,checks:arr(str),evidenceIds:arr(str)});
 const REPORT = obj({
   executive:obj({situation:claim,complication:claim,resolution:claim}),
@@ -58,6 +80,28 @@ function validateProfile(p,evidence,allowed,noWebsite){
   if(!noWebsite&&(!p.name.trim()||!evidence.some(e=>e.text.toLowerCase().includes(p.name.toLowerCase()))||
     (p.location&&!p.locationEvidence.some(r=>r.quote.toLowerCase().includes(p.location.toLowerCase())))))return false;
   return true;
+}
+function validateEditorialLengths(r){
+  const max=(v,n)=>typeof v==="string"&&v.length<=n;
+  // Bound table cells and headings so they remain readable at 10pt, rather
+  // than automatically downscaling or producing pages of generic prose.
+  return r.matrix.every(v=>max(v.segment,160)&&["pain","mechanism","pricing","conversion"].every(k=>max(v[k],500)))&&
+    Object.values(r.executive).every(v=>max(v.title,160)&&max(v.statement,1100))&&
+    r.strengths.every(v=>max(v.title,160)&&max(v.statement,650))&&
+    r.gaps.every(v=>max(v.title,160)&&["issue","impact","fix"].every(k=>max(v[k],500)))&&
+    r.icp.every(v=>max(v.buyer,160)&&max(v.channel,240)&&max(v.hook,500))&&
+    r.samples.every(v=>max(v.title,160)&&max(v.audience,280)&&max(v.objective,280)&&max(v.offer,380)&&v.checks.length<=5);
+}
+function validateBuyerAlignment(report,profile){
+  const m=profile?.businessModel;
+  if(!m||m.buyerType!=="b2b"||m.businessRole!=="vendor-or-platform")return true;
+  const normalize=v=>String(v||"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
+  const end=normalize(m.endUser),payer=normalize(m.economicBuyer);
+  if(!end||end===payer)return true;
+  // Reject the clearest structural buyer substitution. The independent
+  // reviewer additionally checks semantic mismatches, including paraphrases.
+  const audience=[...(report.matrix||[]).map(v=>v.segment),...(report.icp||[]).map(v=>v.buyer),...(report.samples||[]).map(v=>v.audience)];
+  return !audience.some(v=>normalize(v)===end);
 }
 function validateReport(r,evidence,competitors,profile,noWebsite,descriptionProvided=false){
   if(!r||!r.executive||!text(r.limitations,1500)||!Array.isArray(r.matrix)||!Array.isArray(r.strengths)||!Array.isArray(r.gaps)||!Array.isArray(r.icp)||!Array.isArray(r.roadmap)||!Array.isArray(r.samples)||!Array.isArray(r.comparisons))return false;
@@ -133,4 +177,4 @@ function reportPrompt(profile,noWebsite){
   "Include three different, tailored campaign examples with realistic copy, visual, CTA, and verify-before-use checks. Comparisons only for genuinely comparable offers in the supplied verified candidate records; omit candidates that are not comparable and state the limitation. Use site language, concise action-title headings. No HTML, cookie text, navigation lists, raw metadata, repeated quotes or URL strings in prose; citations are evidence IDs and short exact copied quotes in evidence fields only. "+
   (noWebsite?"This is a market opportunity brief; do not pretend to have audited a website. Do not invent site strengths or verified business-specific claims. All offers and campaigns are proposals.":"Every own-site observation must cite exact own-site wording. Use only criteria relevant to the detected archetype.");
 }
-module.exports={VERSION,ARCHETYPES,CRITERIA,PROFILE,REPORT,PROFILE_PROMPT,reportPrompt,validateProfile,validateReport,toDocument};
+module.exports={VERSION,ARCHETYPES,CRITERIA,PROFILE,PDF_PROFILE,BUSINESS_MODEL,FIRST_PRINCIPLES_PROMPT,validateBusinessModel,validateBuyerAlignment,validateEditorialLengths,REPORT,PROFILE_PROMPT,reportPrompt,validateProfile,validateReport,toDocument};

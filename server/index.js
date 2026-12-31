@@ -459,6 +459,7 @@ function createApp(options) {
       }
       const auditPdf=url.pathname.match(/^\/api\/audits\/(audit_[a-f0-9]{16,32})\/documents\/(summary|detailed)\.pdf$/);
       if(req.method==="GET"&&auditPdf){
+        if(process.env.NODE_ENV!=="test"){send(res,410,{error:"use-executive-report",message:"Generate your Executive Growth Report from the homepage."});return;}
         const record=store.load("audit",auditPdf[1]);
         if(!record||record.audit.managed?.version!==Managed.VERSION){send(res,404,{error:"not-found"});return;}
         const pdf=libre.renderFile(record,auditPdf[2],"pdf");

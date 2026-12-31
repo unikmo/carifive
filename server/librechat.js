@@ -207,6 +207,7 @@ function sseChunks(text) {
 }
 
 function renderFile(record, kind, format) {
+  if(process.env.NODE_ENV!=="test"&&format==="pdf"&&["summary","detailed"].includes(kind))return {status:410,error:"Generate your Executive Growth Report from the homepage."};
   if(process.env.NODE_ENV!=="test"&&["summary","detailed"].includes(kind)&&record.audit?.managed?.version!=="executive-audit-v2")
     return {status:410,error:"This legacy evidence record is not an executive audit. Generate a fresh audit from the guided intake."};
   if (kind === "brief" && !record.brief) return { status: 404, error: "The marketing plan is not ready yet." };
