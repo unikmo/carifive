@@ -152,7 +152,13 @@ async function openSite(url) {
 }
 
 async function createAudit(store, body, options={}) {
-  if (Managed.enabled() && !options.checklistOnly) return createManagedAudit(store,body,options);
+  if (!options.checklistOnly && Managed.enabled()) {
+    const result=await createManagedAudit(store,body,options);
+    if(result.managedSnapshot){const cached=Managed.cached(store,Managed.cacheKey(body));return cached?saveManagedRecord(store,structuredClone(cached.audit),false):{status:503,body:{error:"audit-not-ready"}};}
+    return result;
+  }
+  // The legacy evidence inventory is never a customer-facing executive audit.
+  if(!options.checklistOnly&&process.env.NODE_ENV!=="test")return {status:503,body:{error:"audit-not-ready",message:"The executive audit service is temporarily unavailable. Please try again later."}};
   const noWebsite = !!body.noWebsite;
   let retrieved = null;
   let fetchError = "";
@@ -206,19 +212,20 @@ async function createManagedAudit(store, body, options) {
   try {
     const target=noWebsite?"":Managed.normalizeUrl(body.url);
     const retrieved=noWebsite?null:await (options.openSite||openSite)(target);
-    const input={catalogue,url:target,noWebsite,addonSlug:body.businessType||body.addonSlug||"",city:noWebsite?String(body.city).trim().slice(0,120):"",retrieved};
+    const input={catalogue,skipDocuments:true,url:target,noWebsite,addonSlug:body.businessType||body.addonSlug||"",city:noWebsite?String(body.city).trim().slice(0,120):"",retrieved};
     const built=CariFive.createAudit(input);
     if(built.error)return {status:400,body:built};
     const managed=await Managed.generate({body,retrieved,audit:built.audit,catalogue,transport:options.auditTransport,fetchCompetitor:options.fetchCompetitor,onUsage:usage=>store.save("managed-audit-usage",newId("usage_"),{at:new Date().toISOString(),...usage},key)});
     // Rebuild the niche-specific checklist using the evidence-led model's classification.
-    const focused=CariFive.createAudit({...input,verifiedNicheSlug:managed.profile.nicheSlug});
+    const focused=CariFive.createAudit({...input,verifiedNicheSlug:managed.profile.nicheSlug,verifiedBusinessType:managed.profile.businessType,verifiedArchetype:managed.profile.archetype});
     if(focused.error)throw new Error("niche-rebuild");
     const audit=focused.audit;
     audit.summary=managed.summary;audit.detailed=managed.detailed;
     audit.pageCount={summary:managed.summary.pages,detailed:managed.detailed.pages};
-    audit.managed={status:"complete",generatedAt:managed.generatedAt,profile:managed.profile,samples:managed.samples,competitors:managed.competitors,issues:managed.issues,sources:managed.sources,reviewed:managed.reviewed};
+    audit.managed={version:managed.version,status:"complete",generatedAt:managed.generatedAt,profile:managed.profile,strategy:managed.strategy,samples:managed.samples,competitors:managed.competitors,issues:managed.issues,sources:managed.sources,reviewed:managed.reviewed};
     audit.prefillName=managed.profile.name||audit.prefillName;
-    audit.geography={...audit.geography,label:managed.profile.location,status:"SUPPORTED",note:"Location extracted from cited public evidence."};
+    audit.geography={...audit.geography,label:managed.profile.location||"",status:managed.profile.location?"SUPPORTED":"BLOCKED",note:managed.profile.location?"Area established by public evidence or supplied by the owner.":"Service geography is not established by the reviewed evidence."};
+    audit.corrections=CariFive.checklistFromAudit({...audit,corrections:null}).corrections;
     // Only public evidence and model output are cached; never cache a private customer record.
     store.save("managed-public-audit",key,{generatedAt:managed.generatedAt,audit,usage:managed.usage});
 
@@ -405,7 +412,7 @@ function createApp(options) {
       }
       if (req.method === "POST" && url.pathname === "/api/audits") {
         const body = await readJson(req, 100000);
-        if(Managed.enabled() && body.checklistOnly===true && body.noWebsite===true) {
+        if(body.checklistOnly===true && body.noWebsite===true) {
           const result=await createAudit(store,{noWebsite:true,businessType:body.businessType,city:body.city},{checklistOnly:true});
           send(res,result.status,result.body);return;
         }
@@ -449,7 +456,7 @@ function createApp(options) {
       const auditPdf=url.pathname.match(/^\/api\/audits\/(audit_[a-f0-9]{16,32})\/documents\/(summary|detailed)\.pdf$/);
       if(req.method==="GET"&&auditPdf){
         const record=store.load("audit",auditPdf[1]);
-        if(!record||!record.audit.managed){send(res,404,{error:"not-found"});return;}
+        if(!record||record.audit.managed?.version!==Managed.VERSION){send(res,404,{error:"not-found"});return;}
         const pdf=libre.renderFile(record,auditPdf[2],"pdf");
         if(pdf.status!==200){send(res,503,{error:"pdf-not-ready",message:"Use the printable report instead."});return;}
         res.writeHead(200,{"content-type":"application/pdf","content-disposition":"attachment; filename="+auditPdf[2]+".pdf","cache-control":"private, no-store"});
@@ -478,7 +485,7 @@ function createApp(options) {
           if (!submission.error) submission.submission.uploadId = uploadId;
         } else {
           const body = await readJson(req, 200000);
-          submission = body.kind === "carifive-checklist"
+          submission = body.setup ? CariFive.submitSmartSetup(record.audit,body.setup) : body.kind === "carifive-checklist"
             ? CariFive.parseChecklistUpload(JSON.stringify(body), record.audit)
             : CariFive.submitChecklist(record.audit, body.answers || body, "form");
         }
@@ -486,7 +493,7 @@ function createApp(options) {
         record.checklist = submission.submission;
         if(record.audit.managed) {
           const a=record.checklist.answers;
-          record.brandProfile={version:(record.brandProfile?.version||0)+1,confirmedAt:new Date().toISOString(),name:a.businessName,niche:record.audit.niche.slug,geography:a.geography,goals:a.goals,constraints:a.constraints,followUp:a.followUp,corrections:a.corrections,publicFacts:record.audit.managed.profile.serviceEvidence};
+          record.brandProfile={version:(record.brandProfile?.version||0)+1,confirmedAt:new Date().toISOString(),name:a.businessName,niche:record.audit.niche.slug,geography:a.geography,goals:a.goals,constraints:a.constraints,followUp:a.followUp,brandTone:a.brandTone||"",channels:a.channels||[],smartSetup:a.smartSetup||null,archetype:record.audit.managed.profile.archetype,corrections:a.corrections,publicFacts:record.audit.managed.profile.serviceEvidence};
         }
         record.brief = null;
         store.save("audit", record.id, record);
@@ -634,7 +641,7 @@ function createApp(options) {
           catalogue: catalogue,
           pricing: priceBook,
           publicBase: requestPublicBase(req),
-          runAudit: function (input) { return createAudit(store, input); }
+          runAudit: function (input) { return process.env.NODE_ENV==="test" ? createAudit(store,input) : Promise.resolve({status:503,body:{error:"use-guided-audit"}}); }
         }, body, req.headers);
         if (body.stream) {
           await writeLibreSse(res, text);

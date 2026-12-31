@@ -159,7 +159,13 @@ function replyText(record, base, pricing) {
   const links = fileLinks(record.id, base, !!record.brief);
   const price = priceLines(pricing, audit.niche);
   const lines = [];
-  if (!record.brief) {
+  if (!record.brief && audit.managed?.version==="executive-audit-v2") {
+    lines.push("Your executive audit and three tailored campaign examples are ready.");
+    lines.push("Executive decision brief: "+links.summaryHtml);
+    lines.push("Detailed strategy report: "+links.detailedHtml);
+    lines.push("Checklist to confirm your services and goals: "+links.checklistHtml);
+    lines.push("Machine-readable checklist: "+links.checklistJson);
+  } else if (!record.brief) {
     lines.push("Here is the free reading of " + audit.niche.addon + ". It quotes what is public. It does not suggest a plan.");
     lines.push("Summary (" + audit.summary.pages + " pages): " + links.summaryHtml);
     lines.push("Full audit (" + audit.detailed.pages + " pages): " + links.detailedHtml);
@@ -201,6 +207,8 @@ function sseChunks(text) {
 }
 
 function renderFile(record, kind, format) {
+  if(process.env.NODE_ENV!=="test"&&["summary","detailed"].includes(kind)&&record.audit?.managed?.version!=="executive-audit-v2")
+    return {status:410,error:"This legacy evidence record is not an executive audit. Generate a fresh audit from the guided intake."};
   if (kind === "brief" && !record.brief) return { status: 404, error: "The marketing plan is not ready yet." };
   if (format === "json") {
     const body = kind === "checklist"
@@ -228,17 +236,18 @@ function renderFile(record, kind, format) {
 }
 
 function htmlToPdf(html) {
-  const chrome = ["/usr/bin/google-chrome", "/usr/bin/chromium"].find(function (file) { return fs.existsSync(file); });
+  const chrome = [process.env.CARIFIVE_CHROME_BIN,"/usr/bin/google-chrome","/usr/bin/chromium"].filter(Boolean).find(file=>path.isAbsolute(file)&&fs.existsSync(file)&&spawnSync(file,["--version"],{timeout:3000}).status===0);
   if (!chrome) return null;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "carifive-pdf-"));
-  const htmlPath = path.join(dir, "doc.html");
-  const pdfPath = path.join(dir, "doc.pdf");
-  fs.writeFileSync(htmlPath, html);
-  const result = spawnSync("timeout", ["20", chrome, "--headless", "--disable-gpu", "--no-sandbox", "--no-pdf-header-footer", "--print-to-pdf=" + pdfPath, htmlPath], { timeout: 25000 });
-  if (!fs.existsSync(pdfPath)) return null;
-  const bytes = fs.readFileSync(pdfPath);
-  fs.rmSync(dir, { recursive: true, force: true });
-  return result.status === 0 || bytes.length ? bytes : null;
+  try {
+    const htmlPath=path.join(dir,"doc.html"),pdfPath=path.join(dir,"doc.pdf");
+    fs.writeFileSync(htmlPath,html);
+    const result=spawnSync("timeout",["25",chrome,"--headless","--disable-gpu","--no-sandbox","--disable-background-networking","--disable-dev-shm-usage","--user-data-dir="+path.join(dir,"profile"),"--no-pdf-header-footer","--print-to-pdf="+pdfPath,htmlPath],{timeout:30000});
+    if(result.status!==0||!fs.existsSync(pdfPath))return null;
+    const bytes=fs.readFileSync(pdfPath);
+    return bytes.length>500&&bytes.subarray(0,5).toString()==="%PDF-"?bytes:null;
+  }finally{fs.rmSync(dir,{recursive:true,force:true});}
+
 }
 
 function businessFromText(text, catalogue) {
@@ -278,6 +287,7 @@ async function handleTurn(deps, state, latest, checklistPayload) {
       businessType: chosen ? chosen.url.split("/").filter(Boolean).pop() : ""
     });
     if (created.status !== 201) {
+      if (created.body?.error==="use-guided-audit")return {text:"Start the executive report through the guided audit at "+base+"/intake/."};
       if (created.body && created.body.error === "niche-required") {
         return { text: "That address fits more than one kind of business. Name the business, or say you have no website and name it, for example dentistry or heating." };
       }

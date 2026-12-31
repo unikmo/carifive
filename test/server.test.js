@@ -199,22 +199,28 @@ test("every business can be read, priced, and reached from its page", function (
 });
 
 test("a website without a niche word still starts, and intake asks one question first", async function () {
+  process.env.CARIFIVE_FETCH_ALLOW_LOOPBACK="1";
+  const fixture=http.createServer((req,res)=>{
+    res.writeHead(200,{"content-type":"text/html"});
+    res.end(req.url==="/imprint"?'<title>PlanetHike Imprint</title><p>PlanetHike is the organizer of the Chaos Walk.</p>':'<title>PlanetHike | Chaos Walk</title><meta name="description" content="A community walking event, the Chaos Walk."><main><h1>Different Together</h1><p>PlanetHike invites people to join a community walking event.</p><a href="/imprint">Imprint</a><a href="/contact">Contact</a></main>');
+  });
+  const fixturePort=await listen(fixture);
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "carifive-intake-"));
   const app = createApp({ dataDir: dataDir });
   const port = await listen(app);
   try {
-    const created = await request(port, "POST", "/api/audits", { url: "https://planethike.org" });
+    const created = await request(port, "POST", "/api/audits", { url: "http://127.0.0.1:"+fixturePort+"/" });
     assert.equal(created.status, 201, created.text);
     assert.ok(created.json.audit);
     assert.ok(created.json.audit.summary);
     assert.ok(created.json.id);
     const planet = CariFive.auditPlainText(created.json.audit);
     assert.match(planet, /PlanetHike|Chaos Walk/);
-    assert.match(planet, /planethike\.org\/imprint|planethike\.org\/contact/);
+    assert.match(planet, /127\.0\.0\.1:\d+\/(imprint|contact)/);
     assert.match(created.json.audit.niche.addon, /Walking event site/);
     assert.match(planet, /does not yet cover this kind of business/);
     assert.doesNotMatch(planet, /\bE-\d{3}\b|\b(?:VERIFIED|SUPPORTED|BLOCKED)\b|\bS-\d+\b|Which website address was supplied|How to read this brief|General business/);
-    assert.match(CariFive.documentHtml(created.json.audit.summary), /<a href="https:\/\/planethike\.org/);
+    assert.match(CariFive.documentHtml(created.json.audit.summary), /<a href="http:\/\/127\.0\.0\.1/);
     const checklist = CariFive.checklistFromAudit(created.json.audit);
     assert.ok(checklist);
     const page = await request(port, "GET", "/intake/");
@@ -234,6 +240,7 @@ test("a website without a niche word still starts, and intake asks one question 
     assert.doesNotMatch(script.text, /businessType: business\.value \}\)[\s\S]*noWebsite: false/);
   } finally {
     await close(app);
+    await close(fixture);
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });
@@ -276,11 +283,20 @@ test("a news site is read from its own pages, not from audit boilerplate", async
 });
 
 test("tisonik is read as cruise software from its sitemap pages", async function () {
+  process.env.CARIFIVE_FETCH_ALLOW_LOOPBACK="1";
+  let fixturePort;
+  const fixture=http.createServer((req,res)=>{
+    if(req.url==="/sitemap.xml"){res.writeHead(200,{"content-type":"text/xml"});res.end('<urlset><url><loc>http://127.0.0.1:'+fixturePort+'/pilot</loc></url><url><loc>http://127.0.0.1:'+fixturePort+'/imprint</loc></url></urlset>');return;}
+    res.writeHead(200,{"content-type":"text/html"});
+    const pages={"/pilot":'<title>Tisonik Pilot</title><p>QR service recovery and crew recognition on a single ship is the proposed pilot.</p>',"/imprint":'<title>Tisonik Imprint</title><p>Tisonik is operated by PlanetHike OÜ.</p>'};
+    res.end(pages[req.url]||'<title>Tisonik | Cruise guest-experience software</title><meta name="description" content="Cruise passenger-experience software, service recovery and crew recognition."><main><h1>Tisonik</h1><p>Passenger-experience software for cruise operators. Guests use browser-based QR feedback.</p><a href="/pilot">Pilot</a></main>');
+  });
+  fixturePort=await listen(fixture);
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), "carifive-tisonik-"));
   const app = createApp({ dataDir: dataDir });
   const port = await listen(app);
   try {
-    const created = await request(port, "POST", "/api/audits", { url: "https://www.tisonik.com/" });
+    const created = await request(port, "POST", "/api/audits", { url: "http://127.0.0.1:"+fixturePort+"/" });
     assert.equal(created.status, 201, created.text);
     const audit = created.json.audit;
     const text = CariFive.auditPlainText(audit);
@@ -288,7 +304,7 @@ test("tisonik is read as cruise software from its sitemap pages", async function
     assert.doesNotMatch(audit.niche.addon, /Hotels & Accommodation/);
     assert.match(text, /does not yet cover this kind of business/);
     assert.match(text, /passenger-experience/);
-    assert.match(text, /face-and-name-badge/);
+    assert.match(text, /crew recognition/);
     assert.match(text, /PlanetHike OÜ|PlanetHike/);
     assert.doesNotMatch(text, /@context|@graph|&amp;|do not state hours|pages at the length|do not state a price/);
     assert.doesNotMatch(text, /\bE-\d{3}\b|\b(?:VERIFIED|SUPPORTED|BLOCKED)\b|\bS-\d+\b/);
@@ -302,6 +318,7 @@ test("tisonik is read as cruise software from its sitemap pages", async function
     assert.match(page.text, /href="\/audit\/"/);
   } finally {
     await close(app);
+    await close(fixture);
     fs.rmSync(dataDir, { recursive: true, force: true });
   }
 });

@@ -403,7 +403,7 @@
         doesNotEstablish: "Which label the business would choose."
       });
     }
-    protocolQuestions().forEach(function (row) {
+    protocolQuestions().filter(row=>!["b2b","ecommerce"].includes(pack.archetype)||!["hours","premises"].includes(row[0])).forEach(function (row) {
       const fact = factFor(facts, row[0]);
       if (fact) {
         pushItem(items, {
@@ -832,7 +832,9 @@
     const hint = input.addonSlug ? entryBySlug(catalogue, input.addonSlug) : null;
     let niche = null;
     const verified = input.verifiedNicheSlug && entryBySlug(catalogue,input.verifiedNicheSlug);
-    if(verified) {
+    if(input.verifiedNicheSlug==="general"&&input.verifiedBusinessType&&parsed) {
+      niche={addon:input.verifiedBusinessType,industry:"Unlisted specialism",family:input.verifiedArchetype||"Business",url:"",slug:"general",method:"Business model classified from reviewed site evidence."};
+    } else if(verified) {
       niche={addon:verified.entry.addon,industry:verified.entry.industry,family:verified.entry.family,url:verified.entry.url,slug:verified.slug,method:"Matched to the business services documented in public evidence."};
     } else if (identified.match) {
       niche = {
@@ -896,17 +898,19 @@
       noWebsite: noWebsite || !parsed,
       niche: niche,
       hint: hint ? { slug: hint.slug, addon: hint.entry.addon } : null,
+      archetype: input.verifiedArchetype || "",
       geography: identified.geography,
       retrieved: input.retrieved || null
     };
     pack.sources = sourceList(pack);
     pack.items = buildItems(pack, pack.sources);
-    const documents = buildDocuments(pack);
+    const documents = input.skipDocuments ? {summary:{kind:"summary",sections:[],words:0,pages:0},detailed:{kind:"detailed",sections:[],words:0,pages:0}} : buildDocuments(pack);
     const audit = {
       id: auditId(pack),
       url: pack.url,
       noWebsite: pack.noWebsite,
       niche: pack.niche,
+      archetype: pack.archetype,
       geography: pack.geography,
       items: pack.items,
       sources: pack.sources,
@@ -1005,6 +1009,39 @@
     };
   }
 
+  const SMART_GOALS={
+    leads:"Win new leads/bookings", reengage:"Re-engage past customers",
+    launch:"Launch a new offer", authority:"Strengthen brand authority"
+  };
+  const SMART_TONES={warm:"Warm & approachable",direct:"Direct & practical",executive:"Refined & executive"};
+  const SMART_CHANNELS={followup:"Customer follow-up emails",social:"Social drafts",offer:"Offer / announcement copy"};
+  const SMART_ARCHETYPES={local:"Local Service",b2b:"B2B Platform",hospitality:"Hospitality/Travel",ecommerce:"E-Commerce",regulated:"Regulated Practice",other:"Other specialism"};
+  function smartSetupFromAudit(audit) {
+    const p=audit.managed?.profile||{};
+    const archetype=p.archetype||audit.archetype||"";
+    return {
+      businessName:p.name||audit.prefillName||"Not established in public evidence",
+      archetype:SMART_ARCHETYPES[archetype]||"Not yet confirmed",
+      niche:p.businessType||audit.niche?.addon||"Not yet confirmed",
+      goals:SMART_GOALS,tones:SMART_TONES,channels:SMART_CHANNELS,
+      defaultTone:archetype==="b2b"||archetype==="regulated"?"executive":archetype==="hospitality"?"warm":"direct"
+    };
+  }
+  function submitSmartSetup(audit,raw) {
+    const model=smartSetupFromAudit(audit), setup=raw||{};
+    if(!Object.hasOwn(SMART_GOALS,setup.goal)||!Object.hasOwn(SMART_TONES,setup.tone))return {error:"choose-goal-tone"};
+    if(!Array.isArray(setup.channels)||setup.channels.length<1||setup.channels.length>3||new Set(setup.channels).size!==setup.channels.length||!setup.channels.every(c=>Object.hasOwn(SMART_CHANNELS,c)))return {error:"invalid-channels"};
+    if(setup.note!=null&&(typeof setup.note!=="string"||setup.note.length>240||/[\r\n]/.test(setup.note)))return {error:"invalid-note"};
+    const note=(setup.note||"").trim(), channels=Object.keys(SMART_CHANNELS).filter(c=>setup.channels.includes(c));
+    const selected={goal:setup.goal,tone:setup.tone,channels,note};
+    // Identity is server-derived. Browser input has no authority over detected
+    // business, trade, geography, or archetype.
+    const answers={businessName:model.businessName,website:audit.url||"",niche:model.niche,geography:audit.managed?.profile?.location||audit.ownerCity||"",
+      goals:SMART_GOALS[setup.goal],constraints:note,followUp:channels.includes("followup")?"Draft customer follow-up emails; confirm permission and current workflow before sending.":"",
+      corrections:{},smartSetup:selected,brandTone:SMART_TONES[setup.tone],channels:channels.map(c=>SMART_CHANNELS[c]),archetype:model.archetype};
+    return {submission:{auditId:audit.id,submitted:true,via:"smart-setup",answers}};
+  }
+
   function submitChecklist(audit, raw, via) {
     const model = checklistFromAudit(audit);
     const answers = normaliseAnswers(raw, model);
@@ -1074,7 +1111,22 @@
     });
   }
 
+  function executiveDocumentHtml(doc) {
+    const prefix=doc.kind+"-";
+    const refs=new Set((doc.sources||[]).map(x=>x.id));
+    const safeText=v=>escapeHtml(v).replace(/\[(E\d+)\]/g,(m,id)=>refs.has(id)?'<a class="evidence-ref" href="#'+prefix+'source-'+id+'">'+id+'</a>':m);
+    const blocks=section=>(section.blocks||[]).map(b=>{
+      if(b.type==="card")return '<div class="strategy-card"><p class="strategy-label">'+escapeHtml(b.label)+'</p><h3>'+safeText(b.title)+'</h3>'+b.lines.map(t=>'<p>'+safeText(t)+'</p>').join("")+'</div>';
+      if(b.type==="table")return '<div class="strategy-table-wrap"><table class="strategy-table"><thead><tr>'+b.headers.map(h=>'<th scope="col">'+escapeHtml(h)+'</th>').join("")+'</tr></thead><tbody>'+b.rows.map(row=>'<tr>'+row.map((v,i)=>i===0?'<th scope="row">'+safeText(v)+'</th>':'<td>'+safeText(v)+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+      return '<p class="strategy-note">'+safeText(b.text)+'</p>';
+    }).join("");
+    const sections=doc.sections.map(section=>'<section class="strategy-section" id="'+prefix+escapeHtml(section.id)+'"><h2>'+escapeHtml(section.heading)+'</h2>'+blocks(section)+'</section>').join("");
+    const sources=(doc.sources||[]).filter(s=>/^https?:\/\//i.test(s.url)).map(s=>'<li id="'+prefix+'source-'+escapeHtml(s.id)+'"><span class="source-number">'+escapeHtml(s.id)+'</span> <a href="'+escapeHtml(s.url)+'" target="_blank" rel="noopener noreferrer">'+escapeHtml(s.label)+'</a></li>').join("");
+    return '<article class="document executive-report '+escapeHtml(doc.kind)+'" data-kind="'+escapeHtml(doc.kind)+'"><header class="opening"><p class="report-brand">CARIFIVE <span>STRATEGY &amp; GROWTH</span></p><p class="kicker">'+escapeHtml(doc.kicker)+'</p><h1>'+escapeHtml(doc.title)+'</h1><p class="meta">'+escapeHtml(doc.meta)+'</p></header>'+sections+(sources?'<section class="strategy-section evidence-register"><h2>Evidence register</h2><p>Only references used in this report are included.</p><ol>'+sources+'</ol></section>':'')+'</article>';
+  }
+
   function documentHtml(doc) {
+    if(doc.executiveVersion&&doc.sections.every(s=>Array.isArray(s.blocks)))return executiveDocumentHtml(doc);
     const sections = doc.sections.map(function (section) {
       const body = section.paragraphs.map(function (paragraph) {
         const safe = escapeHtml(paragraph).replace(/https?:\/\/[^\s<]+/g, function (url) {
@@ -1125,6 +1177,7 @@
       url: audit.url,
       noWebsite: audit.noWebsite,
       niche: audit.niche,
+      archetype: audit.archetype || "",
       geography: audit.geography ? { label: audit.geography.label || "", tld: audit.geography.tld || "", note: audit.geography.note || "" } : null,
       summary: audit.summary,
       detailed: audit.detailed,
@@ -1133,6 +1186,7 @@
       ownerCity: audit.ownerCity || "",
       prefillName: audit.prefillName || "",
       managed: audit.managed || null,
+      smartSetup: smartSetupFromAudit(audit),
       corrections: audit.corrections || checklistFromAudit(audit).corrections,
       checklist: checklistFromAudit(audit)
     };
@@ -1229,6 +1283,8 @@
     createAudit: createAudit,
     checklistFromAudit: checklistFromAudit,
     submitChecklist: submitChecklist,
+    submitSmartSetup: submitSmartSetup,
+    smartSetupFromAudit: smartSetupFromAudit,
     parseChecklistUpload: parseChecklistUpload,
     checklistFile: checklistFile,
     briefFromSubmission: briefFromSubmission,

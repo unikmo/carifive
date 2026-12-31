@@ -255,11 +255,9 @@ function pdfPages(file) {
   return matches ? matches.length : 0;
 }
 
-test("printed summary is 5–6 pages and the detailed audit is 14–18", { timeout: 90000 }, function (t) {
-  if (!fs.existsSync("/usr/bin/google-chrome") && !fs.existsSync("/usr/bin/chromium")) {
-    t.skip("Chrome is not installed");
-    return;
-  }
+test("legacy printable reports retain measured pagination", { timeout: 90000 }, function (t) {
+  const chrome=["/usr/bin/google-chrome","/usr/bin/chromium"].find(file=>fs.existsSync(file)&&spawnSync(file,["--version"],{encoding:"utf8"}).status===0);
+  if(!chrome){t.skip("Full Chrome executable is not installed; executive layout tested separately");return;}
   const audit = auditFor({ url: "https://leipzig-heizung.de" });
   const css = fs.readFileSync(path.join(root, "journey/document.css"), "utf8");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "carifive-audit-"));
@@ -269,7 +267,7 @@ test("printed summary is 5–6 pages and the detailed audit is 14–18", { timeo
     const html = "<!doctype html><html><head><meta charset=\"utf-8\"><style>" + css + "</style></head><body>" + CariFive.documentHtml(doc) + "</body></html>";
     fs.writeFileSync(htmlPath, html);
     spawnSync("timeout", [
-      "25", "google-chrome", "--headless", "--disable-gpu", "--no-sandbox",
+      "25", chrome, "--headless", "--disable-gpu", "--no-sandbox",
       "--user-data-dir=" + path.join(dir, name + "-profile"),
       "--no-pdf-header-footer", "--print-to-pdf=" + pdfPath, htmlPath
     ], { encoding: "utf8" });

@@ -19,16 +19,22 @@
       return;
     }
     const audit = state.audit;
+    if(audit.managed?.version!=="executive-audit-v2" || audit.summary?.executiveVersion!=="executive-audit-v2") {
+      // Preserve older customer records and checklist links, but never present
+      // an inventory of scraped text as a completed strategy audit.
+      main.innerHTML='<h1>Refresh your executive audit</h1><p>This record predates the new strategy and conversion audit. It is not a completed executive report.</p><div class="actions"><a class="button" href="/intake/">Generate a fresh audit</a><a class="button quiet" href="/checklist/?id='+encodeURIComponent(state.id||"")+'">Open existing checklist</a></div>';
+      return;
+    }
+
     const note = state.fetchError
       ? "<p class=\"hint\">We could not open that website. The reading says what could not be read.</p>"
       : (!audit.url ? "<p class=\"hint\">There is no website on this reading. It uses the kind of business you chose.</p>" : "");
-    main.innerHTML = note + CariFive.documentHtml(audit.summary) + CariFiveMarketing.sampleHtml(audit)
+    main.innerHTML = note + CariFive.documentHtml(audit.summary)
       + "<div class=\"actions noprint\">"
       + (audit.managed ? "<a class=\"button quiet\" href=\"/api/audits/"+encodeURIComponent(state.id)+"/documents/summary.pdf\">Summary PDF</a><a class=\"button quiet\" href=\"/api/audits/"+encodeURIComponent(state.id)+"/documents/detailed.pdf\">Full audit PDF</a>" : "")
       + "<button class=\"button quiet\" type=\"button\" id=\"download-summary\">Printable summary</button>"
       + "<button class=\"button quiet\" type=\"button\" id=\"download-detailed\">Printable full audit</button>"
-      + "<button class=\"button quiet\" type=\"button\" id=\"download-checklist\">Download checklist</button>"
-      + "<a class=\"button\" href=\"/checklist/?id=" + encodeURIComponent(state.id || "") + "\">Step 2: Checklist</a>"
+      + "<a class=\"button\" href=\"/checklist/?id=" + encodeURIComponent(state.id || "") + "\">Step 2: Smart setup</a>"
       + "</div>"
       + "<details class=\"noprint\"><summary>Detailed audit</summary>" + CariFive.documentHtml(audit.detailed) + "</details>";
     function downloadDocument(name, doc) {
@@ -37,14 +43,12 @@
       });
     }
     document.querySelector("#download-summary").addEventListener("click", function () {
-      downloadDocument("summary.html", audit.summary);
+      downloadDocument("executive-summary.html", audit.summary);
     });
     document.querySelector("#download-detailed").addEventListener("click", function () {
-      downloadDocument("detailed-audit.html", audit.detailed);
+      downloadDocument("executive-detailed-audit.html", audit.detailed);
     });
-    document.querySelector("#download-checklist").addEventListener("click", function () {
-      download("checklist.json", "application/json", CariFive.checklistFile(audit, CariFive.checklistAnswers(Object.assign({}, audit, { items: audit.items || [] }))));
-    });
+
   }
 
   if (!id) { draw(null); return; }
