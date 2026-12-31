@@ -200,3 +200,36 @@ test("PDF-first website and description journeys: verified report, minimal gate,
 
  }finally{await new Promise(r=>app.close(r));app.store.close();fs.rmSync(dir,{recursive:true,force:true});if(previous===undefined)delete process.env.NODE_ENV;else process.env.NODE_ENV=previous;}
 });
+
+
+test("all public pages share the report-first shell; FAQ and legal routes are live locally",async()=>{
+ const {HEADER,FOOTER,CSS}=require("../content/site-shell");
+ const root=path.join(__dirname,".."),dir=fs.mkdtempSync(path.join(os.tmpdir(),"cf-shell-"));
+ const app=createApp({dataDir:dir});await new Promise(r=>app.listen(0,"127.0.0.1",r));
+ const origin="http://127.0.0.1:"+app.address().port;
+ const pages=["/","/faq/","/imprint/","/privacy/","/terms/","/activate/","/find-your-business/","/onboarding/","/kit/"];
+ function walk(folder){for(const x of fs.readdirSync(folder,{withFileTypes:true})){const p=path.join(folder,x.name);if(x.isDirectory())walk(p);else if(x.name==="index.html")pages.push("/"+path.relative(root,path.dirname(p)).split(path.sep).join("/")+"/");}}
+ walk(path.join(root,"industries"));
+ try{
+  for(const url of pages){
+   const res=await fetch(origin+url,{redirect:"manual"});assert.equal(res.status,200,url);const html=await res.text();
+   assert.ok(html.includes(HEADER),url+" header");assert.ok(html.includes(FOOTER),url+" footer");assert.ok(html.includes(CSS),url+" stylesheet");
+   assert.doesNotMatch(html,/href=["'](?:https:\/\/carifive\.de)?\/(?:intake|audit|checklist|consulting-brief|start|chat|contact)(?:\/|\?)/i,url+" legacy entry link");
+  }
+  for(const url of ["/faq","/imprint","/privacy","/terms"]){const response=await fetch(origin+url,{redirect:"manual"});assert.equal(response.status,200,url);}
+  assert.equal((await fetch(origin+"/site-shell.css")).status,200);
+  const faq=await (await fetch(origin+"/faq/")).text(),schema=JSON.parse(faq.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const answers=[...faq.matchAll(/<details>\s*<summary>([\s\S]*?)<\/summary>\s*<p>([\s\S]*?)<\/p>\s*<\/details>/g)];
+  const plain=v=>v.replace(/<[^>]*>/g,"").replace(/&amp;/g,"&").replace(/&#x27;|&#39;/g,"'").replace(/&quot;/g,'"').trim();
+  assert.equal(answers.length,10);
+  for(const [i,a] of answers.entries())assert.equal(plain(a[2]),schema.mainEntity[i].acceptedAnswer.text);
+  assert.match(schema.mainEntity[1].acceptedAnswer.text,/first-principles comprehension/);
+  assert.match(schema.mainEntity[3].acceptedAnswer.text,/58 industry playbooks across 6 sectors/);
+  assert.match(schema.mainEntity[6].acceptedAnswer.text,/website URL or a few sentences/);
+  assert.match(schema.mainEntity[8].acceptedAnswer.text,/download in your browser and delivery to your inbox/);
+  const privacy=await (await fetch(origin+"/privacy/")).text(),collect=privacy.match(/<h2>What we collect<\/h2>([\s\S]*?)<h2>/)[1];
+  assert.match(collect,/website URL or business description/);assert.match(collect,/contact name and email/);assert.doesNotMatch(collect,/\bphone\b|\btrade\b|\bcity\b|business name/);
+  const imprint=await (await fetch(origin+"/imprint/")).text();assert.match(imprint,/for growing businesses/);assert.match(imprint,/href="\/">Open the Executive Growth Report/);
+  const homepage=await (await fetch(origin+"/")).text();assert.match(homepage,/id="pricing"/);assert.match(homepage,/id="executive-report"/);
+ }finally{await new Promise(r=>app.close(r));app.store.close();fs.rmSync(dir,{recursive:true,force:true});}
+});

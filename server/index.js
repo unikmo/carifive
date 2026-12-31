@@ -302,7 +302,7 @@ function staticFile(urlPath) {
   if (pathname.indexOf("\0") !== -1) return null;
   const relative = path.normalize(pathname).replace(/^[/\\]+/, "");
   if(relative.split(/[/\\]/).some(part=>part.startsWith(".")))return null;
-  const publicRoots=new Set(["index.html","styles.css","favicon.svg","robots.txt","sitemap.xml","catalogue.json","pricing.json","industries","find-your-business","journey","onboarding","kit","activate"]);
+  const publicRoots=new Set(["index.html","styles.css","site-shell.css","faq","imprint","privacy","terms","favicon.svg","robots.txt","sitemap.xml","catalogue.json","pricing.json","industries","find-your-business","journey","onboarding","kit","activate"]);
   if(!publicRoots.has(relative.split(/[/\\]/)[0]))return null;
   const file = path.resolve(root, relative);
   if (file !== root && !file.startsWith(root + path.sep)) return null;

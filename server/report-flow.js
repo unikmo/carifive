@@ -56,7 +56,7 @@ function createReportFlow({store,options,catalogue,openSite,reserveAudit,readJso
  }
  async function handle(req,res,url){
    const pathname=url.pathname;
-   if(req.method==="GET"&&/^\/(?:intake|audit|checklist|consulting-brief|start|chat)(?:\/|$)/.test(pathname)){
+   if(req.method==="GET"&&/^\/(?:intake|audit|checklist|consulting-brief|start|chat|contact)(?:\/|$)/.test(pathname)){
      res.writeHead(302,{location:"/","cache-control":"no-store"});res.end();return true;
    }
    if(pathname==="/api/executive-reports"&&req.method==="POST"){

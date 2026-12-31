@@ -8,7 +8,7 @@ COPY journey ./journey
 COPY content ./content
 COPY chat ./chat
 COPY catalogue.json pricing.json ./
-COPY index.html styles.css favicon.svg robots.txt sitemap.xml ./
+COPY index.html styles.css site-shell.css favicon.svg robots.txt sitemap.xml ./
 COPY industries ./industries
 COPY intake ./intake
 COPY audit ./audit
@@ -19,6 +19,10 @@ COPY kit ./kit
 COPY find-your-business ./find-your-business
 COPY start ./start
 COPY activate ./activate
+COPY faq ./faq
+COPY imprint ./imprint
+COPY privacy ./privacy
+COPY terms ./terms
 ENV NODE_ENV=production PORT=8080 HOST=0.0.0.0
 EXPOSE 8080
 CMD ["node", "server/index.js"]
