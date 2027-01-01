@@ -6,50 +6,50 @@
 <meta name="theme-color" content="#f7f7f5">
 <meta name="robots" content="index,follow">
 <title>CariFive | Win more customers without hiring an agency</title>
-<meta name="description" content="Niche-specific campaigns, customer follow-ups, and social drafts built around how you actually work. Nothing publishes or sends until you click approve.">
+<meta name="description" content="Built for small businesses in your specific niche. Tailored social posts and offers shaped around how you actually work. Nothing publishes or sends until you click approve.">
 <link rel="canonical" href="https://carifive.de/">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/styles.css">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="CariFive">
 <meta property="og:title" content="CariFive | Win more customers without hiring an agency">
-<meta property="og:description" content="Niche-specific campaigns, customer follow-ups, and social drafts built around how you actually work. Nothing publishes or sends until you click approve.">
+<meta property="og:description" content="Built for small businesses in your specific niche. Tailored social posts and offers shaped around how you actually work. Nothing publishes or sends until you click approve.">
 <meta property="og:url" content="https://carifive.de/">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="CariFive | Win more customers without hiring an agency">
-<meta name="twitter:description" content="Niche-specific campaigns, customer follow-ups, and social drafts built around how you actually work. Nothing publishes or sends until you click approve.">
+<meta name="twitter:description" content="Built for small businesses in your specific niche. Tailored social posts and offers shaped around how you actually work. Nothing publishes or sends until you click approve.">
 <script src="/playbook-ui.js" defer></script>
-<script src="/home.js" defer></script>
+<script src="/pdf-lib.min.js" defer></script>
+<script src="/home.js?v=editorial1" defer></script>
 </head>
 <body class="home">
 <a class="skip" href="#main">Skip to content</a>
-<header class="site-header">
-<nav class="container nav" aria-label="Main navigation">
-<a class="brand" href="/" aria-label="CariFive"><span class="brand-cari">Cari</span><span class="brand-five">Five</span><span class="brand-dot" aria-hidden="true"></span></a>
-<div class="nav-links"><a href="/intake/">Free audit</a><a href="/find-your-business/">Trades</a><a href="/#method">How it works</a><a href="/faq/">FAQ</a></div>
-</nav>
-</header>
+<header class="cf-head"><nav aria-label="Main navigation" class="cf-row"><a class="brand" href="/" aria-label="CariFive"><span>CariFive<i aria-hidden="true"></i></span><small>AI SOCIAL MEDIA MARKETING FOR SMALL BUSINESSES</small></a><div class="cf-links"><a href="/#executive-report">Free Report</a><a href="/#pricing">Pricing</a><a href="/faq/">FAQ</a><a class="cf-sign" href="https://chat.carifive.de/login">Sign In</a></div></nav></header>
 <main id="main">
-<section class="container hero growth-hero">
+<section class="container cf-hero" id="executive-report">
 <div class="growth-copy">
-<h1>Win more customers without hiring an agency.</h1>
-<p class="lead">Niche-specific campaigns, customer follow-ups, and social drafts built around how you actually work. Nothing publishes or sends until you click approve.</p>
-<form class="audit-entry" id="hero-audit" action="/intake/" method="get">
-<label for="hero-url">Your business website</label>
-<div class="audit-entry-row"><input id="hero-url" name="url" type="text" required inputmode="url" autocomplete="url" placeholder="yourbusiness.com"><button class="button" type="submit">See what you're missing — free <span aria-hidden="true">&#8250;</span></button></div>
+<h1>AI social media marketing built to win more customers.</h1>
+<p class="lead">Built for small businesses in your specific niche. Tailored social posts and offers shaped around how you actually work. Nothing publishes or sends until you click approve.</p>
+<form id="hero-audit" action="/intake/">
+<div class="cf-tabs" role="tablist" aria-label="Business details"><button type="button" role="tab" id="web-tab" aria-controls="web-panel" aria-selected="true">I have a website</button><button type="button" role="tab" id="text-tab" aria-controls="text-panel" tabindex="-1" aria-selected="false">No website yet</button></div>
+<div role="tabpanel" id="web-panel" aria-labelledby="web-tab"><input name="url" id="hero-url" aria-label="Business website" required inputmode="url" autocomplete="url" maxlength="300" placeholder="https://yourbusiness.com"></div>
+<div role="tabpanel" id="text-panel" aria-labelledby="text-tab" hidden><textarea name="description" aria-label="Business description" placeholder="What do you offer, and who do you serve?" rows="3" disabled required maxlength="1000"></textarea></div>
+<button class="cf-action">Generate Free Executive Report (PDF)</button>
 </form>
-<p><a class="text-link" href="/intake/?mode=no-website">No website yet? Start with your trade &#8250;</a></p>
+<p id="report-status" role="status"></p>
+<form id="report-gate" hidden><h2>Get your executive report</h2>
+<label>Name<input name="contactName" required maxlength="120" autocomplete="name"></label>
+<label>Email<input name="email" type="email" required maxlength="180" autocomplete="email"></label>
+<p>We’ll save your details with your request. Download your PDF here. Email delivery is currently unavailable.</p>
+<button class="cf-action">Download my PDF</button></form>
+<div id="report-result" hidden><a class="cf-action" id="pdf-link" download="CariFive-Executive-Report.pdf">Download PDF again</a></div>
+<button type="button" id="report-back" hidden>Start over</button>
 </div>
-<aside class="example-panel" aria-label="Example campaign">
-<div class="example-top"><span>YOUR CAMPAIGN</span></div>
-<div class="campaign-tools">
-<label for="campaign-search">Search or select a trade</label>
-<input id="campaign-search" type="search" list="campaign-trades" placeholder="Dentistry" autocomplete="off">
-<datalist id="campaign-trades"></datalist>
-<button type="button" class="text-link" id="campaign-next">Next trade &#8250;</button>
-</div>
-<div class="example-art" id="campaign-preview" aria-live="polite">
-<span class="example-kicker" id="campaign-kicker">Dentistry</span>
+<aside class="cf-preview" aria-label="Live niche preview"><span class="cf-badge">LIVE NICHE PREVIEW</span>
+<label for="campaign-search">Preview by industry or niche</label>
+<div class="cf-controls"><input id="campaign-search" type="search" list="campaign-trades" placeholder="Dentistry" autocomplete="off"><datalist id="campaign-trades"></datalist><button type="button" id="campaign-next">Next niche ›</button></div>
+<div class="cf-sample" id="campaign-preview" aria-live="polite">
+<span class="cf-kicker" id="campaign-kicker">Dentistry</span>
 <p id="campaign-hook">It's been a while? You're right on time.</p>
 <p id="campaign-draft">Put off your cleaning for 6 months—or 3 years? Zero lectures here.</p>
 </div>

@@ -33,7 +33,7 @@
       || null;
   }
 
-  fetch("/playbooks.json").then(function (response) {
+  const ready=fetch("/playbooks.json").then(function (response) {
     if (!response.ok) throw new Error("playbooks");
     return response.json();
   }).then(function (payload) {
@@ -59,20 +59,130 @@
     hook.textContent = "Campaign examples could not be loaded. Reload this page.";
   });
 
-  const form = document.querySelector("#hero-audit");
-  if (!form) return;
-  form.addEventListener("submit", function (event) {
-    const url = (form.elements.url.value || "").trim();
-    if (!url) return;
-    event.preventDefault();
-    const website = /^https?:\/\//i.test(url) ? url : "https://" + url;
-    fetch("/api/inquiries", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ website: website, source: "homepage" })
-    }).catch(function () { /* the audit can still start if inquiry capture is unavailable */ })
-      .finally(function () {
-        location.href = "/intake/?url=" + encodeURIComponent(url);
-      });
+  const form=document.querySelector("#hero-audit"), gate=document.querySelector("#report-gate");
+  const status=document.querySelector("#report-status"), back=document.querySelector("#report-back");
+  const result=document.querySelector("#report-result"), link=document.querySelector("#pdf-link");
+  const tabs=Array.from(form.querySelectorAll('[role=tab]'));
+  let offline=false, request, file;
+  function choose(i){
+    offline=!!i;
+    tabs.forEach((t,n)=>{
+      t.tabIndex=n===i?0:-1;
+      t.setAttribute("aria-selected",String(n===i));
+      const panel=document.getElementById(t.getAttribute("aria-controls"));
+      panel.hidden=n!==i;
+      panel.firstElementChild.disabled=panel.hidden;
+    });
+    status.textContent="";
+    tabs[i].focus();
+  }
+  tabs.forEach((t,i)=>{
+    t.onclick=()=>choose(i);
+    t.onkeydown=e=>{
+      if(["ArrowLeft","ArrowRight","Home","End"].includes(e.key)){
+        e.preventDefault(); choose(e.key==="Home"?0:e.key==="End"?1:1-i);
+      }
+    };
   });
+  search.addEventListener("focus",()=>search.select());
+  async function pdf(subject,niche,audit){
+    const {PDFDocument,StandardFonts,rgb}=PDFLib;
+    const doc=await PDFDocument.create();
+    const body=await doc.embedFont(StandardFonts.Helvetica);
+    const title=await doc.embedFont(StandardFonts.TimesRoman);
+    const ink=rgb(.09,.19,.17), green=rgb(0,.39,.29);
+    let page,y;
+    function fresh(){
+      page=doc.addPage([595,842]); y=773;
+      page.drawText("CariFive   /   EXECUTIVE REPORT",{x:60,y,size:11,font:body,color:green});
+      page.drawText(String(doc.getPageCount()),{x:520,y:38,size:10,font:body,color:green}); y-=48;
+    }
+    function write(text,size=12,font=body,color=ink){
+      const value=Array.from(String(text||"").replace(/\s+/g," ")).map(ch=>{
+        try{font.encodeText(ch);return ch;}catch{return "?";}
+      }).join("");
+      let line="";
+      function flush(){
+        if(y<65)fresh();
+        page.drawText(line,{x:60,y,font,size,color});y-=size*1.45;line="";
+      }
+      for(const word of value.split(" ")){
+        if(line && font.widthOfTextAtSize(line+" "+word,size)>473)flush();
+        if(line)line+=" ";
+        for(const ch of word){if(font.widthOfTextAtSize(line+ch,size)>473)flush();line+=ch;}
+      }
+      if(line)flush();y-=9;
+    }
+    fresh();
+    write("Your social marketing plan",29,title);
+    write(subject.slice(0,360));
+    write(niche?niche.name+"  /  Suggested campaign":"Suggested campaign",13,body,green);
+    write(niche?.angleTitle||"Turn one customer question into a useful post",22,title);
+    write(niche?.firstOffer||"Choose one service. Explain what the first appointment includes, how long it takes and what someone should bring.");
+    write("Sample social post",19,title);
+    write(niche?.sampleDraft||"Unsure where to start? Send us the one question holding you back. We’ll explain the options and the next step before you commit.");
+    write("This week",19,title);
+    write("1. Confirm the offer, availability and terms before approval. Replace any example details with your own.");
+    write("2. Pair the post with an original photo and one clear way to book. Review it before publishing.");
+    write("3. Count enquiries and confirmed bookings for seven days. Compare them with the previous week before repeating the offer.");
+    if(audit?.pagesOpened && audit.summary?.sections?.length){
+      fresh();write("Website observations",27,title);
+      for(const s of audit.summary.sections.slice(0,4)){write(s.heading,18,title);write(s.paragraphs.slice(0,2).join(" ").slice(0,640));}
+    }
+    return new Blob([await doc.save()],{type:"application/pdf"});
+  }
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const subject=(offline?form.elements.description:form.elements.url).value.trim();
+    let website="";
+    if(!offline){
+      try{
+        const u=new URL(/^[a-z]+:\/\//i.test(subject)?subject:"https://"+subject);
+        if(!/^https?:$/.test(u.protocol)||!u.hostname.includes(".")||u.username||u.password)throw Error();
+        website=u.href;
+      }catch{status.textContent="Enter a valid public business website.";return;}
+    }else if(subject.length<10){status.textContent="Describe what you do and who you serve.";return;}
+    form.hidden=true;
+    status.textContent="Crafting your executive PDF...";
+    try{
+      await ready;
+      if(!book)throw Error();
+      let audit;
+      if(website){
+        const r=await fetch("/api/audits",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:website}),signal:AbortSignal.timeout(30000)});
+        if(!r.ok)throw Error();
+        audit=(await r.json()).audit;
+        if(!audit)throw Error();
+      }
+      const niche=CariFivePlaybooks.bySlug(book,audit?.niche?.slug)||CariFivePlaybooks.matchUrl(book,subject)||findTrade(subject);
+      file=await pdf(subject,niche,audit);
+      request={website,notes:offline?subject:"",niche:niche?.name||"",source:"homepage"};
+      status.textContent=(niche?"Suggested niche: "+niche.name+". ":"General campaign example. ")+(website&&!audit.pagesOpened?"We could not inspect the site. This plan uses the address only.":"");
+      gate.hidden=back.hidden=false;gate.elements.contactName.focus();
+    }catch{
+      form.hidden=false;status.textContent="We couldn’t prepare the PDF. Please try again or ";
+      const a=document.createElement("a");a.href=offline?"/intake/?mode=no-website":"/intake/?url="+encodeURIComponent(subject);a.textContent="open the free audit.";status.append(a);
+    }
+  };
+  gate.onsubmit=async e=>{
+    e.preventDefault();
+    const btn=gate.querySelector("button");
+    if(btn.disabled||!file)return;
+    const contactName=gate.elements.contactName.value.trim(), email=gate.elements.email.value.trim();
+    if(!contactName){gate.elements.contactName.focus();return;}
+    btn.disabled=back.disabled=true;
+    try{
+      const r=await fetch("/api/inquiries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...request,contactName,email}),signal:AbortSignal.timeout(15000)});
+      if(!r.ok)throw Error();
+      link.href=URL.createObjectURL(file);gate.hidden=true;result.hidden=false;
+      status.textContent="Your PDF is ready. No email was sent.";
+      link.click();link.focus();
+    }catch{status.textContent="Could not save your request. Check your email address and try again.";}
+    finally{btn.disabled=back.disabled=false;}
+  };
+  back.onclick=()=>{
+    if(link.hasAttribute("href"))URL.revokeObjectURL(link.href);
+    link.removeAttribute("href");file=request=null;gate.reset();gate.hidden=back.hidden=result.hidden=true;
+    status.textContent="";form.hidden=false;tabs[Number(offline)].focus();
+  };
 })();
