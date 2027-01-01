@@ -20,7 +20,7 @@
 <meta name="twitter:description" content="Built for small businesses in your specific niche. Tailored social posts and offers shaped around how you actually work. Nothing publishes or sends until you click approve.">
 <script src="/playbook-ui.js" defer></script>
 <script src="/pdf-lib.min.js" defer></script>
-<script src="/home.js?v=editorial1" defer></script>
+<script src="/home.js?v=hero2" defer></script>
 </head>
 <body class="home">
 <a class="skip" href="#main">Skip to content</a>
@@ -32,7 +32,7 @@
 <p class="lead">Built for small businesses in your specific niche. Tailored social posts and offers shaped around how you actually work. Nothing publishes or sends until you click approve.</p>
 <form id="hero-audit" action="/intake/">
 <div class="cf-tabs" role="tablist" aria-label="Business details"><button type="button" role="tab" id="web-tab" aria-controls="web-panel" aria-selected="true">I have a website</button><button type="button" role="tab" id="text-tab" aria-controls="text-panel" tabindex="-1" aria-selected="false">No website yet</button></div>
-<div role="tabpanel" id="web-panel" aria-labelledby="web-tab"><input name="url" id="hero-url" aria-label="Business website" required inputmode="url" autocomplete="url" maxlength="300" placeholder="https://yourbusiness.com"></div>
+<div role="tabpanel" id="web-panel" aria-labelledby="web-tab"><input name="url" id="hero-url" aria-label="Business website" required inputmode="url" autocomplete="url" maxlength="300" value="https://" placeholder="yourbusiness.com"></div>
 <div role="tabpanel" id="text-panel" aria-labelledby="text-tab" hidden><textarea name="description" aria-label="Business description" placeholder="What do you offer, and who do you serve?" rows="3" disabled required maxlength="1000"></textarea></div>
 <button class="cf-action">Generate Free Executive Report (PDF)</button>
 </form>
@@ -45,6 +45,9 @@
 <div id="report-result" hidden><a class="cf-action" id="pdf-link" download="CariFive-Executive-Report.pdf">Download PDF again</a></div>
 <button type="button" id="report-back" hidden>Start over</button>
 </div>
+</section>
+<section class="section home-explore" id="niches">
+<div class="container home-explore-inner">
 <aside class="cf-preview" aria-label="Live niche preview"><span class="cf-badge">LIVE NICHE PREVIEW</span>
 <label for="campaign-search">Preview by industry or niche</label>
 <div class="cf-controls"><input id="campaign-search" type="search" list="campaign-trades" placeholder="Dentistry" autocomplete="off"><datalist id="campaign-trades"></datalist><button type="button" id="campaign-next">Next niche ›</button></div>
@@ -54,10 +57,7 @@
 <p id="campaign-draft">Put off your cleaning for 6 months—or 3 years? Zero lectures here.</p>
 </div>
 </aside>
-</section>
-<section class="section home-explore" id="niches">
-<div class="container">
-<a class="text-link" href="/find-your-business/">Explore all 58 trades &#8250;</a>
+<a class="text-link" href="/find-your-business/">Explore all 58 industries &#8250;</a>
 </div>
 </section>
 <section class="section" id="method">

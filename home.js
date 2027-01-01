@@ -1,5 +1,25 @@
 "use strict";
-(function () {
+
+function normalizeWebsiteUrl(raw) {
+  let value = String(raw || "").trim();
+  if (!value) return "";
+  const repeated = value.match(/^(?:https?:\/\/\s*)+/i);
+  if (repeated) {
+    const schemes = repeated[0].match(/https?:\/\//gi) || [];
+    const scheme = schemes[schemes.length - 1].toLowerCase();
+    value = scheme + value.slice(repeated[0].length).trim();
+  } else if (!/^[a-z][a-z0-9+.-]*:/i.test(value)) {
+    value = "https://" + value.replace(/^\/+/, "");
+  }
+  if (/^https?:\/\/$/i.test(value)) return "";
+  return value;
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { normalizeWebsiteUrl: normalizeWebsiteUrl };
+}
+
+if (typeof document !== "undefined") (function () {
   const kicker = document.querySelector("#campaign-kicker");
   const hook = document.querySelector("#campaign-hook");
   const draft = document.querySelector("#campaign-draft");
@@ -85,6 +105,11 @@
     };
   });
   search.addEventListener("focus",()=>search.select());
+  const urlInput=form.elements.url;
+  urlInput.addEventListener("focus",function(){
+    const end=urlInput.value.length;
+    urlInput.setSelectionRange(end,end);
+  });
   async function pdf(subject,niche,audit){
     const {PDFDocument,StandardFonts,rgb}=PDFLib;
     const doc=await PDFDocument.create();
@@ -133,13 +158,17 @@
   }
   form.onsubmit=async e=>{
     e.preventDefault();
-    const subject=(offline?form.elements.description:form.elements.url).value.trim();
+    let subject=(offline?form.elements.description:form.elements.url).value.trim();
     let website="";
     if(!offline){
       try{
-        const u=new URL(/^[a-z]+:\/\//i.test(subject)?subject:"https://"+subject);
+        const normalized=normalizeWebsiteUrl(subject);
+        if(!normalized)throw Error();
+        const u=new URL(normalized);
         if(!/^https?:$/.test(u.protocol)||!u.hostname.includes(".")||u.username||u.password)throw Error();
         website=u.href;
+        subject=website;
+        form.elements.url.value=website;
       }catch{status.textContent="Enter a valid public business website.";return;}
     }else if(subject.length<10){status.textContent="Describe what you do and who you serve.";return;}
     form.hidden=true;
@@ -183,6 +212,8 @@
   back.onclick=()=>{
     if(link.hasAttribute("href"))URL.revokeObjectURL(link.href);
     link.removeAttribute("href");file=request=null;gate.reset();gate.hidden=back.hidden=result.hidden=true;
-    status.textContent="";form.hidden=false;tabs[Number(offline)].focus();
+    status.textContent="";form.hidden=false;
+    if(!offline){urlInput.value="https://";}
+    tabs[Number(offline)].focus();
   };
 })();

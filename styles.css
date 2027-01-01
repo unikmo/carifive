@@ -41,7 +41,10 @@ a:focus-visible,button:focus-visible{outline:2px solid #141414}
 .home .growth-hero{padding-block:96px 72px;align-items:start}
 .home .growth-hero h1{font-size:clamp(2.6rem,5vw,4.6rem);max-width:14ch}
 .home .section{padding-block:72px}
-.home-explore{padding-block:28px}
+.home-explore{padding-block:36px 56px}
+.home-explore-inner{display:grid;gap:22px;justify-items:center}
+.home-explore .cf-preview{width:min(640px,100%)}
+.home-explore .text-link{justify-self:center}
 .home-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;margin:0;padding:0;list-style:none}
 .home-steps li{border-top:1px solid var(--line);padding-top:22px;font-size:1.15rem;line-height:1.35}
 .home-steps span{display:block;color:var(--muted);font-size:.82rem;font-weight:750;letter-spacing:.08em;margin-bottom:10px}
@@ -63,14 +66,15 @@ a:focus-visible,button:focus-visible{outline:2px solid #141414}
 .faq-list a{text-underline-offset:4px}
 
 body.home{background:#fcfbf7;color:#172f2b}
-.home .cf-hero{display:grid;grid-template-columns:1.08fr .92fr;gap:clamp(40px,7vw,104px);align-items:center;padding:clamp(56px,7vw,104px) 0;width:min(1120px,92%);margin:auto}
+.home .cf-hero{display:block;width:min(640px,92%);margin:auto;padding:clamp(48px,8vh,84px) 0 clamp(80px,14vh,132px);text-align:center}
 .cf-hero>*{min-width:0}
-.home .cf-hero h1{font:400 clamp(2.25rem,3.6vw,2.85rem)/1.16 Georgia,serif;letter-spacing:-.032em;text-wrap:balance;margin:0}
-.home .cf-hero .lead{font:400 16.5px/1.65 system-ui,sans-serif;color:#495958;margin:21px 0 30px;max-width:none}
+.home .cf-hero h1{font:400 clamp(2.25rem,3.6vw,2.85rem)/1.16 Georgia,serif;letter-spacing:-.032em;text-wrap:balance;margin:0 auto;max-width:16ch}
+.home .cf-hero .lead{font:400 16.5px/1.65 system-ui,sans-serif;color:#495958;margin:21px auto 30px;max-width:42ch}
+.home .cf-hero form,.home .cf-hero #report-status,.home .cf-hero #report-result{text-align:left}
 .cf-hero [hidden]{display:none!important}
 .cf-hero input,.cf-hero textarea{box-sizing:border-box;display:block;width:100%;min-width:0;padding:15px 16px;border:1px solid #cbd5ce;background:white;color:#122d28;border-radius:9px;font:16px/1.45 system-ui;resize:vertical}
 .cf-hero button{font:600 14px/1.45 system-ui;cursor:pointer;background:none;color:#136454;border:0;padding:0}
-.cf-tabs{display:flex;gap:22px;border-bottom:1px solid #d4ddd5;margin-bottom:16px}
+.cf-tabs{display:flex;justify-content:center;gap:22px;border-bottom:1px solid #d4ddd5;margin-bottom:16px}
 .cf-tabs button{padding:10px 0;border-bottom:2px solid transparent;color:#60706f}
 .cf-tabs [aria-selected=true]{color:#05634c;border-color:#05634c}
 .home .cf-hero .cf-action{display:block;background:#006c51;color:white;border-radius:9px;padding:16px 9px;font-size:16px;width:100%;text-align:center;margin:13px 0 0}
@@ -81,15 +85,15 @@ body.home{background:#fcfbf7;color:#172f2b}
 .cf-badge:before{content:"";background:#2b845e;width:7px;height:7px;border-radius:50%}
 .cf-preview label{display:block;font:400 25px/1.25 Georgia,serif;letter-spacing:-.02em;margin:21px 0 15px}
 .cf-controls{display:flex;align-items:center;gap:15px}
-.cf-controls button{white-space:nowrap}
-.cf-controls input{padding:11px 12px}
+.cf-controls button{white-space:nowrap;border:0;background:transparent;color:#136454;font:650 14px/1.4 system-ui;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.cf-controls input{flex:1 1 auto;min-width:0;padding:11px 12px;border:1px solid #cbd5ce;border-radius:9px;background:#fff;font:16px/1.45 system-ui}
 .cf-sample{background:#eaf2e8;padding:24px;border-radius:14px;margin-top:22px;overflow-wrap:anywhere}
 .cf-kicker{font:600 11px/1.5 system-ui;color:#376451;letter-spacing:.1em;text-transform:uppercase}
 #campaign-hook{font:400 24px/1.25 Georgia,serif;letter-spacing:-.02em;margin:12px 0}
 #campaign-draft{font:15px/1.6 system-ui;color:#3e554f;margin:0}
 #report-gate label,#report-gate p,#report-status{display:block;font-size:14px;margin:12px 0}
 #report-status:empty{display:none}
-@media(max-width:850px){.home .cf-hero{grid-template-columns:1fr;max-width:580px;padding:40px 0}.cf-tabs{gap:15px}.cf-preview{padding:20px}.cf-sample{padding:18px}.cf-controls{gap:9px}}
+@media(max-width:850px){.home .cf-hero{width:min(580px,92%);min-height:calc(100svh - 168px);padding:36px 0 72px}.cf-tabs{gap:15px}.cf-preview{padding:20px}.cf-sample{padding:18px}.cf-controls{gap:9px}}
 
 /* Audit-to-plan smart setup: scoped to this route, short and mobile-first. */
 .smart-setup-page{background:#f3f5f2;color:#183531}.smart-setup-page .top{max-width:920px;border-bottom:1px solid #d5ded8;padding:22px 24px 18px;font-family:system-ui,sans-serif}
