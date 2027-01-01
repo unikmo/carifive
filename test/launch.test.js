@@ -67,7 +67,9 @@ test("homepage, legal pages, robots, inquiry intake, and admin auth", async func
     assert.equal(normalizeWebsiteUrl("https://"), "");
     assert.equal(normalizeWebsiteUrl("   "), "");
     assert.match(home.text, /AI SOCIAL MEDIA MARKETING FOR SMALL BUSINESSES/);
-    assert.match(home.text, /href="https:\/\/chat\.carifive\.de\/login"/);
+    assert.match(home.text, /href="\/signup\/"/);
+    assert.doesNotMatch(home.text, /Email delivery is currently unavailable/);
+    assert.match(home.text, /We’ll email the PDF and a download link\./);
     assert.match(home.text, /pdf-lib\.min\.js/);
     assert.match(home.text, /aria-live="polite"/);
     assert.doesNotMatch(home.text, /Explore all 58 industries/);
@@ -84,6 +86,11 @@ test("homepage, legal pages, robots, inquiry intake, and admin auth", async func
     assert.match(homeScript, /prefers-reduced-motion/);
     assert.match(homeScript, /openHero/);
     assert.match(fs.readFileSync(path.join(__dirname, "..", "styles.css"), "utf8"), /#113F2B/);
+    assert.match(fs.readFileSync(path.join(__dirname, "..", "styles.css"), "utf8"), /\.auth-form\[hidden\]/);
+    const signupPage = await request(port, "GET", "/signup/");
+    assert.equal(signupPage.status, 200);
+    assert.match(signupPage.text, /id="signup-form"[^>]*hidden/);
+    assert.match(signupPage.text, /id="verify-form"[^>]*hidden/);
     assert.doesNotMatch(home.text, /Start with your trade|Start with a free audit/);
     assert.doesNotMatch(home.text, /website or trade/);
     assert.match(home.text, /Review your tailored campaign/);
@@ -202,7 +209,7 @@ test("homepage, legal pages, robots, inquiry intake, and admin auth", async func
 
     const headerPages = [
       "/", "/imprint/", "/privacy/", "/terms/", "/faq/", "/find-your-business/",
-      "/intake/", "/start/", "/audit/", "/chat/", "/admin/",
+      "/intake/", "/start/", "/audit/", "/chat/", "/admin/", "/signup/",
       "/industries/local-services/", "/industries/local-services/trades/hvac/",
       "/industries/local-services/health-medical/dentistry/"
     ];
@@ -272,7 +279,9 @@ test("homepage, legal pages, robots, inquiry intake, and admin auth", async func
     assert.equal(headerCss.status, 200);
     const homeJs = await request(port, "GET", "/home.js");
     assert.match(homeJs.text, /\/api\/inquiries/);
+    assert.match(homeJs.text, /\/api\/homepage-reports\/deliver/);
     assert.match(homeJs.text, /PDFLib/);
+    assert.doesNotMatch(homeJs.text, /No email was sent/);
   } finally {
     await close(app);
     fs.rmSync(dataDir, { recursive: true, force: true });

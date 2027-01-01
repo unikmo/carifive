@@ -41,6 +41,19 @@ The site and the API listen on port 8787, or `PORT`. Audits, checklists, uploads
 | `AUDIT_FETCH_MAX_BYTES` | Largest page kept. Default `800000`. |
 | `CARIFIVE_ADMIN_USER` | Username for `/admin` and `GET /api/admin/inquiries`. Default `admin`. |
 | `CARIFIVE_ADMIN_PASSWORD` | Required to open the inquiry viewer. Never commit this value. If unset, `/admin` returns 503. |
+| `MAIL_TRANSPORT` | `smtp` (default), `resend`, or `mailgun`. |
+| `SMTP_HOST` | Mail server. Production: `mail.carifive.de`. Alias: `CARIFIVE_SMTP_HOST`. |
+| `SMTP_PORT` | `465` for TLS, or `587` for STARTTLS. Alias: `CARIFIVE_SMTP_PORT`. |
+| `SMTP_SECURE` | `true` for port 465. Alias inferred from port when unset. |
+| `SMTP_USER` | Mailbox login, independent of `MAIL_FROM`. Production authenticates as `hello@carifive.de`. Alias: `CARIFIVE_SMTP_USER`. |
+| `SMTP_PASS` | Mailbox password. Never commit this value. Alias: `CARIFIVE_SMTP_PASS`. |
+| `MAIL_FROM` | Visible From address, independent of `SMTP_USER`. Prefer `CariFive <noreply@carifive.de>` when the server accepts it; otherwise use the SMTP login address. Alias: `CARIFIVE_REPORT_FROM`. |
+| `MAIL_REPLY_TO` | Optional Reply-To address. |
+| `RESEND_API_KEY` | Required only when `MAIL_TRANSPORT=resend`. |
+| `MAILGUN_API_KEY` | Required only when `MAIL_TRANSPORT=mailgun`. |
+| `MAILGUN_DOMAIN` | Required only when `MAIL_TRANSPORT=mailgun`. |
+| `ADMIN_NOTIFY_EMAIL` | Founder inbox for signup, PDF, and paid-checkout alerts. |
+| `CARIFIVE_AUTH_SECRET` | Signs account sessions and hashes email-verification tokens. |
 
 `CARIFIVE_FETCH_ALLOW_LOOPBACK=1` is honoured only when `NODE_ENV=test`. Do not set it in production.
 

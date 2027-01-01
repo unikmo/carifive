@@ -98,6 +98,15 @@ body.home{background:#fcfbf7;color:#172f2b}
 #campaign-hook{font:400 24px/1.25 Georgia,serif;letter-spacing:-.02em;margin:12px 0}
 #campaign-draft{font:15px/1.6 system-ui;color:#3e554f;margin:0}
 #report-gate label,#report-gate p,#report-status{display:block;font-size:14px;margin:12px 0}
+.auth-wrap{width:min(440px,92%);margin:48px auto 80px}
+.auth-card h1{font:400 2rem/1.15 Georgia,serif;margin:0 0 8px}
+.auth-lead,.auth-switch,#auth-status{font-size:14px;color:#495958}
+.auth-form{display:grid;gap:12px;margin:20px 0}
+.auth-form[hidden],.auth-switch [hidden]{display:none!important}
+.auth-form label{display:grid;gap:6px;font-size:14px}
+.auth-form input{padding:12px 14px;border:1px solid #cbd5ce;border-radius:9px;font:16px/1.45 system-ui}
+.auth-form .cf-action{display:block;background:#006c51;color:#fff;border:0;border-radius:9px;padding:14px 9px;font-size:16px;width:100%;cursor:pointer}
+.auth-link{background:none;border:0;color:#136454;padding:0;cursor:pointer;text-decoration:underline;font:14px/1.4 system-ui}
 #report-status:empty{display:none}
 @media(max-width:850px){.home .cf-hero{width:min(580px,92%);min-height:calc(100svh - 168px);padding:36px 0 72px}.cf-tabs{gap:15px}.cf-preview{padding:20px}.cf-sample{padding:18px}.cf-controls{gap:9px}}
 

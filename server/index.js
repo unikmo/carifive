@@ -15,6 +15,9 @@ const net = require("node:net");
 const libre = require("./librechat");
 const CariFive = require("../journey/engine.js");
 const Marketing = require("../journey/marketing.js");
+const { createAccountFlow } = require("./accounts");
+const { createHomepageReportFlow } = require("./homepage-report");
+const { sendAdminAlert } = require("./admin-alert");
 
 const root = path.join(__dirname, "..");
 const catalogue = JSON.parse(fs.readFileSync(path.join(root, "catalogue.json"), "utf8"));
@@ -523,10 +526,14 @@ function createApp(options) {
   const priceBook = (options && options.pricing) || pricing;
   const activeAudits=new Map();
   const auditOptions=options||{};
+  const accountFlow=createAccountFlow({store,options:auditOptions,readJson,send});
+  const homepageReports=createHomepageReportFlow({store,options:auditOptions,readJson,send});
   const server = http.createServer(async function (req, res) {
     try {
       const url = new URL(req.url, "http://127.0.0.1");
       res.carifivePrivate = isPrivatePath(url.pathname);
+      if (await accountFlow.handle(req, res, url)) return;
+      if (await homepageReports.handle(req, res, url)) return;
       const proto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim().toLowerCase();
       if (proto === "http") {
         res.writeHead(301, {
@@ -536,7 +543,7 @@ function createApp(options) {
         res.end();
         return;
       }
-      if ((url.pathname === "/imprint" || url.pathname === "/privacy" || url.pathname === "/terms" || url.pathname === "/faq" || url.pathname === "/admin") && req.method === "GET") {
+      if ((url.pathname === "/imprint" || url.pathname === "/privacy" || url.pathname === "/terms" || url.pathname === "/faq" || url.pathname === "/admin" || url.pathname === "/signup" || url.pathname === "/verify") && req.method === "GET") {
         res.writeHead(301, { location: url.pathname + "/" + url.search, "cache-control": "no-store" });
         res.end();
         return;
@@ -672,6 +679,8 @@ function createApp(options) {
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/checkout") {
+        const paidGate=accountFlow.requireVerifiedSession(req,res);
+        if(paidGate.blocked)return;
         if(Managed.enabled()&&process.env.NODE_ENV!=="test"&&process.env.CARIFIVE_MANAGED_PAID_READY!=="1") {
           send(res,503,{error:"paid-service-not-ready"});return;
         }
@@ -732,6 +741,13 @@ function createApp(options) {
               store.save("audit",record.id,record);
               store.save("onboarding",record.id,record.onboarding,record.id);
               store.save("subscription",obj.subscription,{auditId:record.id},record.id);
+              sendAdminAlert({
+                eventType:"Paid Checkout",
+                userName:record.onboarding.contact,
+                userEmail:record.onboarding.email,
+                websiteOrDescription:record.audit?.url||record.onboarding.business,
+                actionTaken:"Payment confirmed for "+(record.onboarding.plan||"plan")
+              }, auditOptions.mailTransport);
             }
           }
         } else if (["invoice.paid","invoice.payment_failed","customer.subscription.deleted","customer.subscription.paused","customer.subscription.updated"].includes(event.type)) {
@@ -757,6 +773,8 @@ function createApp(options) {
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/onboarding") {
+        const paidGate=accountFlow.requireVerifiedSession(req,res);
+        if(paidGate.blocked)return;
         const body = await readJson(req, 50000);
         const record = store.load("audit", body.auditId || "");
         if (!record || !record.brief) { send(res, 400, { error: "brief-required" }); return; }
@@ -852,6 +870,8 @@ function createApp(options) {
       }
       const kitMatch = url.pathname.match(/^\/api\/audits\/([A-Za-z0-9_-]+)\/kit$/);
       if (kitMatch && (req.method === "GET" || req.method === "POST")) {
+        const paidGate=accountFlow.requireVerifiedSession(req,res);
+        if(paidGate.blocked)return;
         const record = store.load("audit", kitMatch[1]);
         if (!record) { send(res, 404, { error: "not-found" }); return; }
         if (!kitReady(record)) { send(res, 400, { error: "onboarding-required", message: "Save your details and start the monthly kit first." }); return; }

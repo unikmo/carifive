@@ -224,8 +224,16 @@ if (typeof document !== "undefined") (function () {
     try{
       const r=await fetch("/api/inquiries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...request,contactName,email}),signal:AbortSignal.timeout(15000)});
       if(!r.ok)throw Error();
-      link.href=URL.createObjectURL(file);gate.hidden=true;result.hidden=false;
-      status.textContent="Your PDF is ready. No email was sent.";
+      const pdfBase64=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onload=()=>resolve(String(reader.result||"").split(",")[1]||"");
+        reader.onerror=()=>reject(Error());
+        reader.readAsDataURL(file);
+      });
+      const delivered=await fetch("/api/homepage-reports/deliver",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...request,contactName,email,pdf:pdfBase64}),signal:AbortSignal.timeout(20000)});
+      const payload=delivered.ok?await delivered.json():{};
+      link.href=payload.downloadUrl||URL.createObjectURL(file);gate.hidden=true;result.hidden=false;
+      status.textContent=payload.emailSent?"PDF sent to your email.":"PDF ready to download.";
       link.click();link.focus();
     }catch{status.textContent="Could not save your request. Check your email address and try again.";}
     finally{btn.disabled=back.disabled=false;}
