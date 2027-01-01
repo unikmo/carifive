@@ -13,23 +13,44 @@
   const preset = params.get("business") || params.get("addon") || "";
   if (params.get("url")) urlInput.value = params.get("url");
 
-  function fill(list) {
-    const industries = [];
-    list.entries.forEach(function (entry) {
-      if (industries.indexOf(entry.industry) === -1) industries.push(entry.industry);
-    });
-    industries.forEach(function (industry) {
+  let book = null;
+
+  function fill(payload) {
+    book = payload;
+    (payload.categories || []).forEach(function (category) {
       const group = document.createElement("optgroup");
-      group.label = industry;
-      list.entries.filter(function (entry) { return entry.industry === industry; }).forEach(function (entry) {
+      group.label = category;
+      CariFivePlaybooks.list(payload).filter(function (entry) { return entry.category === category; }).forEach(function (entry) {
         const option = document.createElement("option");
-        option.value = CariFive.slugOf(entry);
-        option.textContent = entry.addon;
+        option.value = entry.slug;
+        option.textContent = entry.name;
         group.appendChild(option);
       });
       business.appendChild(group);
     });
-    if (preset && CariFive.entryBySlug(list, preset)) business.value = preset;
+    const presetPlaybook = preset ? CariFivePlaybooks.bySlug(payload, preset) : null;
+    if (presetPlaybook) business.value = presetPlaybook.slug;
+    showOfflinePlaybook();
+  }
+
+  function showPlaybook(target, playbook) {
+    if (!playbook) {
+      target.hidden = true;
+      target.innerHTML = "";
+      return;
+    }
+    target.hidden = false;
+    target.innerHTML = CariFivePlaybooks.previewHtml(playbook, book && book.guardrail);
+  }
+
+  function showOfflinePlaybook() {
+    showPlaybook(document.querySelector("#offline-playbook"), book && business.value ? CariFivePlaybooks.bySlug(book, business.value) : null);
+  }
+
+  function showSitePlaybook() {
+    const matched = book ? CariFivePlaybooks.matchUrl(book, urlInput.value) : null;
+    showPlaybook(document.querySelector("#site-playbook"), matched);
+    return matched;
   }
 
   function show(which) {
@@ -43,6 +64,19 @@
     // The explicit no-website checklist-only path goes to the same smart setup.
     CariFiveStore.save({version:2,id:payload.id,audit:payload.audit,submission:null,brief:null,fetchError:payload.fetchError||""});
     location.href="/checklist/?id="+encodeURIComponent(payload.id);
+  }
+
+  function saveInquiry(body) {
+    return fetch("/api/inquiries", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function (response) {
+      return response.json().then(function (payload) {
+        if (!response.ok) throw new Error(payload.message || "inquiry");
+        return payload;
+      });
+    });
   }
 
   function startAudit(body, status) {
@@ -97,10 +131,24 @@
     const url = urlInput.value.trim();
     if (!url) return;
     const normalized = /^https?:\/\//i.test(url) ? url : "https://" + url;
-    startAudit({ url: normalized, noWebsite: false, businessType: preset }, siteStatus).then(function (payload) {
+    const inquiry = {
+      website: normalized,
+      businessName: siteForm.elements.businessName.value.trim(),
+      contactName: siteForm.elements.contactName.value.trim(),
+      email: siteForm.elements.email.value.trim(),
+      phone: siteForm.elements.phone.value.trim(),
+      niche: (showSitePlaybook() && showSitePlaybook().slug) || preset,
+      source: "intake"
+    };
+    siteStatus.textContent = "Saving your request…";
+    saveInquiry(inquiry).then(function () {
+      return startAudit({ url: normalized, noWebsite: false, businessType: inquiry.niche || preset, email: inquiry.email, contactName: inquiry.contactName, businessName: inquiry.businessName, phone: inquiry.phone }, siteStatus);
+    }).then(function (payload) {
       if (!payload) return;
       CariFiveStore.save({ version: 2, id: payload.id, audit: payload.audit, submission: null, brief: null, fetchError: payload.fetchError || "" });
       location.href = "/audit/?id=" + encodeURIComponent(payload.id);
+    }).catch(function (error) {
+      siteStatus.textContent = error.message === "inquiry" ? "We could not save that request. Check the form and try again." : (error.message || "We could not save that request.");
     });
   });
 
@@ -111,23 +159,42 @@
       return;
     }
     if (!city.value.trim()) { offlineStatus.textContent = "Enter the city or area you serve."; city.focus(); return; }
-    startAudit({ url: "", noWebsite: true, businessType: business.value, city: city.value.trim(), checklistOnly }, offlineStatus).then(function (payload) {
+    const inquiry = {
+      businessName: offlineForm.elements.businessName.value.trim(),
+      contactName: offlineForm.elements.contactName.value.trim(),
+      email: offlineForm.elements.email.value.trim(),
+      phone: offlineForm.elements.phone.value.trim(),
+      niche: business.value,
+      city: city.value.trim(),
+      source: "intake-no-website"
+    };
+    offlineStatus.textContent = "Saving your request…";
+    saveInquiry(inquiry).then(function () {
+      return startAudit({ url: "", noWebsite: true, businessType: business.value, city: city.value.trim(), checklistOnly, email: inquiry.email, contactName: inquiry.contactName, businessName: inquiry.businessName, phone: inquiry.phone }, offlineStatus);
+    }).then(function (payload) {
       if (payload && payload.audit.managed) {CariFiveStore.save({version:2,id:payload.id,audit:payload.audit});location.href="/audit/?id="+encodeURIComponent(payload.id);} else if (payload) offerChecklist(payload);
+    }).catch(function (error) {
+      offlineStatus.textContent = error.message || "We could not save that request.";
     });
   }
 
+  business.addEventListener("change", showOfflinePlaybook);
+  urlInput.addEventListener("input", showSitePlaybook);
   offlineForm.addEventListener("submit", function (event) {
     event.preventDefault();
     startOffline();
   });
   document.querySelector("#checklist-only").addEventListener("click",()=>startOffline(true));
   if (params.get("mode") === "no-website") { show("offline"); business.focus(); }
-  if (params.get("url")) { show("site"); siteForm.requestSubmit(); }
+  if (params.get("url")) { show("site"); urlInput.focus(); }
 
-  fetch("/catalogue.json").then(function (response) {
+  fetch("/playbooks.json").then(function (response) {
     if (!response.ok) throw new Error("list");
     return response.json();
-  }).then(fill).catch(function () {
+  }).then(function (payload) {
+    fill(payload);
+    if (params.get("url")) showSitePlaybook();
+  }).catch(function () {
     offlineStatus.textContent = "The list of businesses did not load. Reload this page.";
   });
 })();

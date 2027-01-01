@@ -27,6 +27,7 @@ function openStore(dataDir) {
   const insert = db.prepare("INSERT OR REPLACE INTO records (kind, id, parent_id, created_at, body) VALUES (?, ?, ?, ?, ?)");
   const get = db.prepare("SELECT body FROM records WHERE kind = ? AND id = ?");
   const children = db.prepare("SELECT body FROM records WHERE kind = ? AND parent_id = ? ORDER BY created_at");
+  const allKind = db.prepare("SELECT body FROM records WHERE kind = ? ORDER BY created_at DESC");
 
   function save(kind, id, body, parentId) {
     insert.run(kind, id, parentId || null, new Date().toISOString(), JSON.stringify(body));
@@ -39,6 +40,9 @@ function openStore(dataDir) {
   function list(kind, parentId) {
     return children.all(kind, parentId).map(function (row) { return JSON.parse(row.body); });
   }
+  function listAll(kind) {
+    return allKind.all(kind).map(function (row) { return JSON.parse(row.body); });
+  }
   const saveUpload = db.prepare("INSERT OR REPLACE INTO uploads (id, audit_id, name, bytes, created_at) VALUES (?, ?, ?, ?, ?)");
   const readUpload = db.prepare("SELECT id, audit_id, name, bytes, created_at FROM uploads WHERE id = ?");
 
@@ -46,6 +50,7 @@ function openStore(dataDir) {
     save: save,
     load: load,
     list: list,
+    listAll: listAll,
     saveUpload: function (id, auditId, name, bytes) {
       saveUpload.run(id, auditId, name, bytes, new Date().toISOString());
     },

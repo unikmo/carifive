@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sign in · CariFive</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+<script src="/signup/signup.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="cf-head"><nav aria-label="Main navigation" class="cf-row"><a class="brand" href="/" aria-label="CariFive"><span>CariFive<i aria-hidden="true"></i></span><small>AI SOCIAL MEDIA MARKETING FOR SMALL BUSINESSES</small></a><div class="cf-links"><a href="/#executive-report">Free Report</a><a href="/pricing">Pricing</a><a href="/faq/">FAQ</a><a class="cf-sign" href="/dashboard">Sign In</a></div></nav></header>
+<main id="main" class="auth-wrap">
+<section class="auth-card">
+<h1 id="auth-title">Sign in</h1>
+<p class="auth-lead" id="auth-lead">Use a verified email to open paid features.</p>
+<form id="signin-form" class="auth-form">
+<label>Email<input name="email" type="email" required maxlength="180" autocomplete="email"></label>
+<label>Password<input name="password" type="password" required minlength="8" maxlength="200" autocomplete="current-password"></label>
+<button class="cf-action" type="submit">Sign in</button>
+</form>
+<form id="signup-form" class="auth-form" hidden>
+<label>Name<input name="name" required maxlength="120" autocomplete="name"></label>
+<label>Email<input name="email" type="email" required maxlength="180" autocomplete="email"></label>
+<label>Password<input name="password" type="password" required minlength="8" maxlength="200" autocomplete="new-password"></label>
+<button class="cf-action" type="submit">Create account</button>
+</form>
+<form id="verify-form" class="auth-form" hidden>
+<label>Email<input name="email" type="email" required maxlength="180" autocomplete="email"></label>
+<label>6-digit code<input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code"></label>
+<button class="cf-action" type="submit">Confirm email</button>
+<button type="button" id="resend-code" class="auth-link">Resend code</button>
+</form>
+<p id="auth-status" role="status"></p>
+<p class="auth-switch"><button type="button" id="show-signup" class="auth-link">Create account</button> <button type="button" id="show-signin" class="auth-link" hidden>Sign in</button></p>
+</section>
+</main>
+<footer class="footer"><div class="container footer-inner"><span>© CariFive · <a href="/faq/">FAQ</a> · <a href="/imprint">Imprint</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></span></div></footer>
+</body>
+</html>

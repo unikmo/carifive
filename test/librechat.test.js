@@ -121,9 +121,15 @@ test("the conversation bridge streams, accepts a checklist, and signs downloads"
     assert.notEqual(aliasCompletion.json.audit.id, aliasCompletion.json.id);
     delete process.env.CARIFIVE_PUBLIC_URL;
 
-    const handoffPage=await fetch("http://127.0.0.1:"+port+"/chat/?business=dentistry",{redirect:"manual"});
-    assert.equal(handoffPage.status,302);
-    assert.equal(handoffPage.headers.get("location"),"/");
+    const previousLibre = process.env.LIBRECHAT_URL;
+    process.env.LIBRECHAT_URL = "https://chat.carifive.de";
+    const handoffPage = await call(port, "GET", "/chat/?business=dentistry");
+    assert.match(handoffPage.text, /link\.href = target\.href/);
+    assert.doesNotMatch(handoffPage.text, /target\.pathname/);
+    const handoffHref = await runHandoff(port, handoffPage.text, "/chat/?business=dentistry");
+    assert.equal(handoffHref, "https://chat.carifive.de/?business=dentistry");
+    if (previousLibre == null) delete process.env.LIBRECHAT_URL;
+    else process.env.LIBRECHAT_URL = previousLibre;
 
     const yaml = fs.readFileSync(path.join(__dirname, "..", "deploy", "hosteurope", "librechat.yaml"), "utf8");
     assert.match(yaml, /^version: 1\.3\.13$/m);

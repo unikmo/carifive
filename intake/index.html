@@ -1,1 +1,85 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="0;url=/"><title>Executive Growth Report · CariFive</title><link rel="canonical" href="https://carifive.de/"></head><body><a href="/">Generate your Executive Growth Report</a></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free growth diagnostic · CariFive</title>
+<meta name="description" content="Say whether the business has a website. We read the public pages, or we start from the kind of business.">
+<link rel="canonical" href="https://carifive.de/intake/">
+<link rel="stylesheet" href="/journey/document.css">
+<script src="/journey/marketing.js" defer></script>
+<script src="/journey/engine.js" defer></script>
+<script src="/journey/store.js" defer></script>
+<script src="/playbook-ui.js" defer></script>
+<script src="/intake/intake.js" defer></script>
+<link rel="stylesheet" href="/editorial-header.css"></head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="cf-head"><nav aria-label="Main navigation" class="cf-row"><a class="brand" href="/" aria-label="CariFive"><span>CariFive<i aria-hidden="true"></i></span><small>AI SOCIAL MEDIA MARKETING FOR SMALL BUSINESSES</small></a><div class="cf-links"><a href="/#executive-report">Free Report</a><a href="/pricing">Pricing</a><a href="/faq/">FAQ</a><a class="cf-sign" href="/dashboard">Sign In</a></div></nav></header><div class="top"><ol class="stages" aria-label="Customer journey">
+<li><a href="/intake/" aria-current="step">1 Audit</a></li>
+<li><a href="/checklist/">2 Checklist</a></li>
+<li><a href="/consulting-brief/">3 Plan</a></li>
+<li><a href="/onboarding/">4 Pricing</a></li>
+<li><a href="/kit/">5 Kit</a></li>
+</ol></div>
+<main class="sheet" id="main">
+<h1>Start your free growth diagnostic</h1>
+<div class="actions" id="site-choice">
+<button class="button" type="button" id="has-site">Yes, we have a website</button>
+<button class="button quiet" type="button" id="no-site">No website yet</button>
+</div>
+<form id="site-form" hidden>
+<label class="field" for="url">Website
+<input id="url" name="url" type="text" inputmode="url" autocomplete="url" placeholder="https://yourpractice.com" spellcheck="false" required>
+</label>
+<label class="field" for="site-business">Business name
+<input id="site-business" name="businessName" type="text" maxlength="120" autocomplete="organization">
+</label>
+<label class="field" for="site-contact">Your name
+<input id="site-contact" name="contactName" type="text" maxlength="120" autocomplete="name" required>
+</label>
+<label class="field" for="site-email">Work email
+<input id="site-email" name="email" type="email" maxlength="180" autocomplete="email" required>
+</label>
+<label class="field" for="site-phone">Phone
+<input id="site-phone" name="phone" type="tel" maxlength="40" autocomplete="tel">
+</label>
+<div id="site-playbook" hidden></div>
+<p id="site-status" class="status" role="status"></p>
+<div class="actions"><button class="button" type="submit">See what you’re missing — free</button></div>
+</form>
+<form id="offline-form" hidden>
+<label class="field" for="business">Kind of business
+<select id="business" name="business" required><option value="">Choose from the list</option></select>
+</label>
+<label class="field" for="city">Your city or service area<input id="city" name="city" type="text" maxlength="120" autocomplete="address-level2" required placeholder="e.g. Austin, TX"></label>
+<label class="field" for="offline-name">Business name
+<input id="offline-name" name="businessName" type="text" maxlength="120" autocomplete="organization">
+</label>
+<label class="field" for="offline-contact">Your name
+<input id="offline-contact" name="contactName" type="text" maxlength="120" autocomplete="name" required>
+</label>
+<label class="field" for="offline-email">Work email
+<input id="offline-email" name="email" type="email" maxlength="180" autocomplete="email" required>
+</label>
+<label class="field" for="offline-phone">Phone
+<input id="offline-phone" name="phone" type="tel" maxlength="40" autocomplete="tel">
+</label>
+<div id="offline-playbook" hidden></div>
+<p id="offline-status" class="status" role="status"></p>
+<div class="actions"><button class="button" type="submit">See local opportunities</button><button class="button quiet" type="button" id="checklist-only">Start with checklist only</button></div>
+</form>
+<section id="checklist-ready" hidden>
+<h2>Download the checklist</h2>
+<p>Confirm the services you offer and your goals. The marketing plan comes after that.</p>
+<div id="offline-campaigns"></div>
+<div class="actions">
+<a class="button" id="download-html" download="checklist.html">Download checklist</a>
+<a class="button quiet" id="download-json" download="checklist.json">Download checklist file</a>
+<a class="text-link" id="upload-next" href="/checklist/">Upload the filled checklist</a>
+</div>
+</section>
+</main>
+<footer class="sheet"><p class="note"><a href="/faq/">FAQ</a> · <a href="/imprint/">Imprint</a> · <a href="/privacy/">Privacy</a> · <a href="/terms/">Terms</a></p></footer>
+</body>
+</html>

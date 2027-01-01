@@ -11,15 +11,43 @@ const { createCheckoutSession, verifyWebhook, stripeReady } = require("./stripe"
 const { maybeEnrich, writeAuditDocuments } = require("./carifive-llm");
 const byot = require("./byot");
 const Managed = require("./managed-audit");
-const {createReportFlow}=require("./report-flow");
 const net = require("node:net");
 const libre = require("./librechat");
 const CariFive = require("../journey/engine.js");
 const Marketing = require("../journey/marketing.js");
+const { createAccountFlow } = require("./accounts");
+const { createHomepageReportFlow } = require("./homepage-report");
+const { createDashboardFlow } = require("./dashboard");
+const { sendAdminAlert } = require("./admin-alert");
 
 const root = path.join(__dirname, "..");
 const catalogue = JSON.parse(fs.readFileSync(path.join(root, "catalogue.json"), "utf8"));
 const pricing = JSON.parse(fs.readFileSync(path.join(root, "pricing.json"), "utf8"));
+const playbookBook = JSON.parse(fs.readFileSync(path.join(root, "data", "playbooks.json"), "utf8"));
+
+function auditCatalogue() {
+  const copy = { entries: catalogue.entries.slice() };
+  (playbookBook.playbooks || []).forEach(function (playbook) {
+    if (playbook.catalogueSlug) return;
+    copy.entries.push({
+      industry: playbook.category,
+      family: playbook.category,
+      addon: playbook.name,
+      url: "/playbooks/" + playbook.slug + "/"
+    });
+  });
+  return copy;
+}
+
+function resolveBusinessType(value) {
+  const slug = String(value || "").trim();
+  if (!slug) return "";
+  const playbook = (playbookBook.playbooks || []).find(function (item) {
+    return item.slug === slug || item.catalogueSlug === slug;
+  });
+  if (!playbook) return slug;
+  return playbook.catalogueSlug || playbook.slug;
+}
 
 function fetchOptions() {
   return {
@@ -29,14 +57,111 @@ function fetchOptions() {
   };
 }
 
-function send(res, status, body, type) {
+function isPrivatePath(pathname) {
+  return /^\/(admin|app|dashboard|api)(\/|$)/.test(pathname);
+}
+
+function send(res, status, body, type, extra) {
   const payload = Buffer.isBuffer(body) ? body : Buffer.from(typeof body === "string" ? body : JSON.stringify(body));
-  res.writeHead(status, {
+  const headers = {
     "content-type": type || (Buffer.isBuffer(body) || typeof body === "string" ? "text/plain; charset=utf-8" : "application/json; charset=utf-8"),
     "content-length": payload.length,
     "cache-control": "no-store"
-  });
+  };
+  if (res.carifivePrivate) headers["x-robots-tag"] = "noindex, nofollow, noarchive";
+  if (extra) Object.assign(headers, extra);
+  res.writeHead(status, headers);
   res.end(payload);
+}
+
+function safeEqual(left, right) {
+  const a = Buffer.from(String(left));
+  const b = Buffer.from(String(right));
+  if (a.length !== b.length) {
+    crypto.timingSafeEqual(a, Buffer.alloc(a.length));
+    return false;
+  }
+  return crypto.timingSafeEqual(a, b);
+}
+
+function adminConfigured() {
+  return !!process.env.CARIFIVE_ADMIN_PASSWORD;
+}
+
+function adminAuthorized(req) {
+  if (!adminConfigured()) return false;
+  const header = String(req.headers.authorization || "");
+  if (header.slice(0, 6) !== "Basic ") return false;
+  let decoded = "";
+  try { decoded = Buffer.from(header.slice(6), "base64").toString("utf8"); }
+  catch (error) { return false; }
+  const split = decoded.indexOf(":");
+  if (split < 0) return false;
+  const user = decoded.slice(0, split);
+  const password = decoded.slice(split + 1);
+  const expectedUser = process.env.CARIFIVE_ADMIN_USER || "admin";
+  return safeEqual(user, expectedUser) && safeEqual(password, process.env.CARIFIVE_ADMIN_PASSWORD);
+}
+
+function requireAdmin(req, res) {
+  if (!adminConfigured()) {
+    send(res, 503, { error: "admin-unconfigured", message: "Admin access is not configured." });
+    return false;
+  }
+  if (!adminAuthorized(req)) {
+    send(res, 401, "Authentication required", "text/plain; charset=utf-8", {
+      "www-authenticate": 'Basic realm="CariFive admin"'
+    });
+    return false;
+  }
+  return true;
+}
+
+function clip(value, max) {
+  return String(value == null ? "" : value).trim().slice(0, max);
+}
+
+function looksLikeEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
+function requestHost(req) {
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "carifive.de").split(",")[0].trim();
+  return /^[A-Za-z0-9.-]+(?::\d+)?$/.test(host) ? host : "carifive.de";
+}
+
+function saveInquiry(store, body, source) {
+  const website = clip(body.website || body.url, 300);
+  const businessName = clip(body.businessName, 120);
+  const contactName = clip(body.contactName, 120);
+  const email = clip(body.email, 180).toLowerCase();
+  const phone = clip(body.phone, 40);
+  const niche = clip(body.niche || body.businessType, 80);
+  const city = clip(body.city, 120);
+  const notes = clip(body.notes, 1000);
+  if (!website && !(niche && city) && !email && !phone) {
+    return { error: "missing-contact", message: "Enter a website, or a trade and city, plus a way to reach you." };
+  }
+  if (email && !looksLikeEmail(email)) {
+    return { error: "bad-email", message: "Enter a valid email address." };
+  }
+  const id = newId("inq_");
+  const record = {
+    id: id,
+    createdAt: new Date().toISOString(),
+    source: clip(source || body.source, 40) || "intake",
+    website: website,
+    businessName: businessName,
+    contactName: contactName,
+    email: email,
+    phone: phone,
+    niche: niche,
+    city: city,
+    notes: notes,
+    status: "new"
+  };
+  store.save("inquiry", id, record);
+  return { record: record };
 }
 
 function readBody(req, limit) {
@@ -158,8 +283,6 @@ async function createAudit(store, body, options={}) {
     if(result.managedSnapshot){const cached=Managed.cached(store,Managed.cacheKey(body));return cached?saveManagedRecord(store,structuredClone(cached.audit),false):{status:503,body:{error:"audit-not-ready"}};}
     return result;
   }
-  // The legacy evidence inventory is never a customer-facing executive audit.
-  if(!options.checklistOnly&&process.env.NODE_ENV!=="test")return {status:503,body:{error:"audit-not-ready",message:"The executive audit service is temporarily unavailable. Please try again later."}};
   const noWebsite = !!body.noWebsite;
   let retrieved = null;
   let fetchError = "";
@@ -168,7 +291,7 @@ async function createAudit(store, body, options={}) {
     catch (error) { fetchError = error.code || "unreachable"; }
   }
   const result = CariFive.createAudit({
-    catalogue: catalogue,
+    catalogue: auditCatalogue(),
     url: noWebsite ? "" : body.url,
     noWebsite: noWebsite,
     addonSlug: body.businessType || body.addonSlug || "",
@@ -213,7 +336,7 @@ async function createManagedAudit(store, body, options) {
   try {
     const target=noWebsite?"":Managed.normalizeUrl(body.url);
     const retrieved=noWebsite?null:await (options.openSite||openSite)(target);
-    const input={catalogue,skipDocuments:true,url:target,noWebsite,addonSlug:body.businessType||body.addonSlug||"",city:noWebsite?String(body.city).trim().slice(0,120):"",retrieved};
+    const input={catalogue:auditCatalogue(),skipDocuments:true,url:target,noWebsite,addonSlug:body.businessType||body.addonSlug||"",city:noWebsite?String(body.city).trim().slice(0,120):"",retrieved};
     const built=CariFive.createAudit(input);
     if(built.error)return {status:400,body:built};
     const managed=await Managed.generate({body,retrieved,audit:built.audit,catalogue,transport:options.auditTransport,fetchCompetitor:options.fetchCompetitor,onUsage:usage=>store.save("managed-audit-usage",newId("usage_"),{at:new Date().toISOString(),...usage},key)});
@@ -300,10 +423,10 @@ function contentType(file) {
 function staticFile(urlPath) {
   const pathname = decodeURIComponent(urlPath.split("?")[0]);
   if (pathname.indexOf("\0") !== -1) return null;
+  const blocked = ["/data/", "/server/", "/test/", "/.git", "/content/", "/deploy/"];
+  if (blocked.some(function (prefix) { return pathname === prefix.slice(0, -1) || pathname.startsWith(prefix); })) return null;
   const relative = path.normalize(pathname).replace(/^[/\\]+/, "");
   if(relative.split(/[/\\]/).some(part=>part.startsWith(".")))return null;
-  const publicRoots=new Set(["index.html","styles.css","site-shell.css","faq","imprint","privacy","terms","favicon.svg","robots.txt","sitemap.xml","catalogue.json","pricing.json","industries","find-your-business","journey","onboarding","kit","activate"]);
-  if(!publicRoots.has(relative.split(/[/\\]/)[0]))return null;
   const file = path.resolve(root, relative);
   if (file !== root && !file.startsWith(root + path.sep)) return null;
   let target = file;
@@ -404,19 +527,60 @@ function createApp(options) {
   const priceBook = (options && options.pricing) || pricing;
   const activeAudits=new Map();
   const auditOptions=options||{};
-  const reportFlow=createReportFlow({store,options:auditOptions,catalogue,openSite,reserveAudit,readJson,send});
+  const accountFlow=createAccountFlow({store,options:auditOptions,readJson,send});
+  const homepageReports=createHomepageReportFlow({store,options:auditOptions,readJson,send});
+  const dashboardFlow=createDashboardFlow({store,readJson,send,createAudit:function(storeArg,body){return createAudit(storeArg,body,auditOptions);},playbookBook,root});
   const server = http.createServer(async function (req, res) {
     try {
       const url = new URL(req.url, "http://127.0.0.1");
-      if(await reportFlow.handle(req,res,url))return;
+      res.carifivePrivate = isPrivatePath(url.pathname);
+      if (await accountFlow.handle(req, res, url)) return;
+      if (await homepageReports.handle(req, res, url)) return;
+      if (await dashboardFlow.handle(req, res, url)) return;
+      const proto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim().toLowerCase();
+      if (proto === "http") {
+        res.writeHead(301, {
+          location: "https://" + requestHost(req) + (req.url || "/"),
+          "cache-control": "no-store"
+        });
+        res.end();
+        return;
+      }
+      if ((url.pathname === "/imprint" || url.pathname === "/privacy" || url.pathname === "/terms" || url.pathname === "/faq" || url.pathname === "/admin" || url.pathname === "/signup" || url.pathname === "/verify" || url.pathname === "/pricing") && req.method === "GET") {
+        res.writeHead(301, { location: url.pathname + "/" + url.search, "cache-control": "no-store" });
+        res.end();
+        return;
+      }
       if (req.method === "GET" && url.pathname === "/api/health") {
         send(res, 200, { ok: true, stripe: stripeReady() });
         return;
       }
+      if (req.method === "GET" && (url.pathname === "/api/playbooks" || url.pathname === "/playbooks.json" || url.pathname === "/data/playbooks.json")) {
+        send(res, 200, playbookBook, "application/json; charset=utf-8");
+        return;
+      }
+      if (req.method === "POST" && url.pathname === "/api/inquiries") {
+        const body = await readJson(req, 20000);
+        const saved = saveInquiry(store, body, body.source);
+        if (saved.error) { send(res, 400, saved); return; }
+        send(res, 201, { id: saved.record.id, ok: true });
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/admin/inquiries") {
+        if (!requireAdmin(req, res)) return;
+        send(res, 200, { inquiries: store.listAll("inquiry") });
+        return;
+      }
+      if ((url.pathname === "/admin/" || url.pathname === "/admin/index.html") && (req.method === "GET" || req.method === "HEAD")) {
+        if (!requireAdmin(req, res)) return;
+        const adminFile = path.join(root, "admin", "index.html");
+        send(res, 200, fs.readFileSync(adminFile), "text/html; charset=utf-8");
+        return;
+      }
       if (req.method === "POST" && url.pathname === "/api/audits") {
-        if(process.env.NODE_ENV!=="test"){send(res,410,{error:"use-executive-report",message:"Generate your Executive Growth Report from the homepage."});return;}
         const body = await readJson(req, 100000);
-        if(body.checklistOnly===true && body.noWebsite===true) {
+        body.businessType = resolveBusinessType(body.businessType || body.addonSlug || "");
+        if(Managed.enabled() && body.checklistOnly===true && body.noWebsite===true) {
           const result=await createAudit(store,{noWebsite:true,businessType:body.businessType,city:body.city},{checklistOnly:true});
           send(res,result.status,result.body);return;
         }
@@ -459,9 +623,8 @@ function createApp(options) {
       }
       const auditPdf=url.pathname.match(/^\/api\/audits\/(audit_[a-f0-9]{16,32})\/documents\/(summary|detailed)\.pdf$/);
       if(req.method==="GET"&&auditPdf){
-        if(process.env.NODE_ENV!=="test"){send(res,410,{error:"use-executive-report",message:"Generate your Executive Growth Report from the homepage."});return;}
         const record=store.load("audit",auditPdf[1]);
-        if(!record||record.audit.managed?.version!==Managed.VERSION){send(res,404,{error:"not-found"});return;}
+        if(!record||!record.audit.managed){send(res,404,{error:"not-found"});return;}
         const pdf=libre.renderFile(record,auditPdf[2],"pdf");
         if(pdf.status!==200){send(res,503,{error:"pdf-not-ready",message:"Use the printable report instead."});return;}
         res.writeHead(200,{"content-type":"application/pdf","content-disposition":"attachment; filename="+auditPdf[2]+".pdf","cache-control":"private, no-store"});
@@ -519,6 +682,8 @@ function createApp(options) {
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/checkout") {
+        const paidGate=accountFlow.requireVerifiedSession(req,res);
+        if(paidGate.blocked)return;
         if(Managed.enabled()&&process.env.NODE_ENV!=="test"&&process.env.CARIFIVE_MANAGED_PAID_READY!=="1") {
           send(res,503,{error:"paid-service-not-ready"});return;
         }
@@ -579,6 +744,13 @@ function createApp(options) {
               store.save("audit",record.id,record);
               store.save("onboarding",record.id,record.onboarding,record.id);
               store.save("subscription",obj.subscription,{auditId:record.id},record.id);
+              sendAdminAlert({
+                eventType:"Paid Checkout",
+                userName:record.onboarding.contact,
+                userEmail:record.onboarding.email,
+                websiteOrDescription:record.audit?.url||record.onboarding.business,
+                actionTaken:"Payment confirmed for "+(record.onboarding.plan||"plan")
+              }, auditOptions.mailTransport);
             }
           }
         } else if (["invoice.paid","invoice.payment_failed","customer.subscription.deleted","customer.subscription.paused","customer.subscription.updated"].includes(event.type)) {
@@ -604,6 +776,8 @@ function createApp(options) {
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/onboarding") {
+        const paidGate=accountFlow.requireVerifiedSession(req,res);
+        if(paidGate.blocked)return;
         const body = await readJson(req, 50000);
         const record = store.load("audit", body.auditId || "");
         if (!record || !record.brief) { send(res, 400, { error: "brief-required" }); return; }
@@ -646,7 +820,7 @@ function createApp(options) {
           catalogue: catalogue,
           pricing: priceBook,
           publicBase: requestPublicBase(req),
-          runAudit: function (input) { return process.env.NODE_ENV==="test" ? createAudit(store,input) : Promise.resolve({status:503,body:{error:"use-guided-audit"}}); }
+          runAudit: function (input) { return createAudit(store, input); }
         }, body, req.headers);
         if (body.stream) {
           await writeLibreSse(res, text);
@@ -699,6 +873,8 @@ function createApp(options) {
       }
       const kitMatch = url.pathname.match(/^\/api\/audits\/([A-Za-z0-9_-]+)\/kit$/);
       if (kitMatch && (req.method === "GET" || req.method === "POST")) {
+        const paidGate=accountFlow.requireVerifiedSession(req,res);
+        if(paidGate.blocked)return;
         const record = store.load("audit", kitMatch[1]);
         if (!record) { send(res, 404, { error: "not-found" }); return; }
         if (!kitReady(record)) { send(res, 400, { error: "onboarding-required", message: "Save your details and start the monthly kit first." }); return; }

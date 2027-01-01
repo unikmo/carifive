@@ -1,15 +1,14 @@
 {
   "name": "carifive",
   "private": true,
-  "description": "CariFive executive growth reports and managed marketing campaigns.",
+  "description": "CariFive marketing kit: public reading, checklist, marketing plan, and monthly drafts.",
   "scripts": {
     "start": "node server/index.js",
-    "test": "node --test test/launch.test.js test/journey.test.js test/server.test.js test/byot.test.js test/librechat.test.js test/billing.test.js test/managed-audit.test.js",
+    "test": "node --test test/journey.test.js test/server.test.js test/byot.test.js test/librechat.test.js test/billing.test.js test/managed-audit.test.js test/launch.test.js test/mail.test.js test/dashboard.test.js",
     "verify:librechat": "node scripts/verify-librechat-bridge.js",
     "pages": "node content/render-pages.js"
   },
   "dependencies": {
-    "nodemailer": "11.4.1",
-    "pdfkit": "0.21.0"
+    "nodemailer": "^11.4.1"
   }
 }

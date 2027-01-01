@@ -221,13 +221,68 @@ test("onboarding sits after pricing and the homepage opens the audit", function 
   const onboarding = fs.readFileSync(path.join(root, "onboarding/index.html"), "utf8");
   assert.ok(onboarding.indexOf('id="pricing-slot"') < onboarding.indexOf('id="onboarding"'));
   assert.match(onboarding, /Your details/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /id="website-report"/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Your next customer is out there/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /empty hygiene hour/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /quiet Tuesday/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /stay already sold/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /no website yet/i);
-  assert.match(fs.readFileSync(path.join(root,"intake/index.html"),"utf8"),/url=\//);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /action="\/intake\/"/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="#hero-audit"/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /AI social media marketing built to win more customers\./);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Generate Free Executive Report \(PDF\)/);
+  const homeHtml = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  const heroHtml = homeHtml.slice(homeHtml.indexOf('id="executive-report"'), homeHtml.indexOf('id="niches"'));
+  assert.doesNotMatch(heroHtml, /LIVE NICHE PREVIEW|cf-preview/);
+  assert.match(homeHtml.slice(homeHtml.indexOf('id="niches"')), /LIVE NICHE PREVIEW/);
+  assert.match(homeHtml, /value="https:\/\/"/);
+  assert.match(homeHtml, /I have a website/);
+  assert.match(homeHtml, /No website yet/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Next niche/);
+  assert.match(fs.readFileSync(path.join(root, "home.js"), "utf8"), /\/api\/inquiries/);
+  assert.match(fs.readFileSync(path.join(root, "checklist/checklist.js"), "utf8"), /smart-setup|Generate My Plan/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Explore all 58 industries/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /HOW IT WORKS/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Enter your website or business/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Generate free report/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Describe your business/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Start with your trade|Start with a free audit/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Growth Plan/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/dashboard">Sign In/);
+  assert.match(fs.readFileSync(path.join(root, "pricing/index.html"), "utf8"), /AI Reply Assistant/);
+  assert.match(fs.readFileSync(path.join(root, "robots.txt"), "utf8"), /Allow: \/pricing\//);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /No Website Yet/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, "index.html"), "utf8"), /BUILT FOR US LOCAL BUSINESSES/i);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, "index.html"), "utf8"), /campaign-pills/);
+  assert.match(fs.readFileSync(path.join(root, "find-your-business/index.html"), "utf8"), /playbooks\.json/);
+  assert.match(fs.readFileSync(path.join(root, "intake/intake.js"), "utf8"), /playbooks\.json/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/imprint"/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/privacy"/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/terms"/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/faq\/"/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /aria-label="CariFive"/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, "index.html"), "utf8"), /CARI FIVE/);
+  const headerFiles = [];
+  function collect(dir) {
+    fs.readdirSync(dir, { withFileTypes: true }).forEach(function (entry) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory() && entry.name.charAt(0) !== ".") collect(full);
+      else if (entry.name.endsWith(".html")) headerFiles.push(full);
+    });
+  }
+  collect(root);
+  headerFiles.forEach(function (file) {
+    const html = fs.readFileSync(file, "utf8");
+    if (html.indexOf('class="brand"') === -1) return;
+    assert.match(html, /aria-label="CariFive"/, file);
+    assert.doesNotMatch(html, /CARI FIVE/, file);
+    assert.doesNotMatch(html, /CARI<span>FIVE<\/span>/, file);
+    assert.doesNotMatch(html, />CARIFIVE</, file);
+  });
+  const faqHtml = fs.readFileSync(path.join(root, "faq/index.html"), "utf8");
+  assert.match(faqHtml, /<details>/);
+  assert.equal((faqHtml.match(/<details>/g) || []).length, 10);
+  assert.match(faqHtml, /\$179/);
+  assert.match(faqHtml, /\$1,611/);
+  assert.match(faqHtml, /\$299–\$499/);
+  assert.doesNotMatch(faqHtml, /mailto:/i);
+  assert.match(fs.readFileSync(path.join(root, "robots.txt"), "utf8"), /Allow: \/faq\//);
+  assert.match(fs.readFileSync(path.join(root, "sitemap.xml"), "utf8"), /https:\/\/carifive.de\/faq\//);
+  assert.match(fs.readFileSync(path.join(root, "intake/index.html"), "utf8"), /no website/i);
   const product = [
     "journey/engine.js",
     "index.html",

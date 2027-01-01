@@ -1,0 +1,935 @@
+{
+  "version": 1,
+  "guardrail": "These examples adapt to your verified services, capacity, pricing, and local regulations. They do not invent outcomes, availability, medical advice, legal advice, or guaranteed approvals. Nothing publishes or sends until you click approve.",
+  "categories": [
+    "Local Services",
+    "Healthcare & Wellness",
+    "Automotive, Pets & Education",
+    "Hospitality & Events",
+    "B2B Professional Services",
+    "Finance, Insurance, Accounting & Logistics"
+  ],
+  "playbooks": [
+    {
+      "slug": "appliance-repair",
+      "name": "Appliance Repair",
+      "category": "Local Services",
+      "angleTitle": "Not Done Yet",
+      "hook": "Your washing machine would like a second opinion.",
+      "capacityTrigger": "Open morning/midday diagnostic windows on non-emergency routes.",
+      "firstOffer": "48-Hour Second-Opinion Diagnostic — send model + symptom photo for an honest repair-vs-replace assessment.",
+      "sampleDraft": "Before you spend $1,100 on a new washer, send us the model number and what it's doing. We have 4 diagnostic slots open Thursday morning and will tell you straight whether fixing it makes sense.",
+      "keywords": [
+        "appliance",
+        "washer",
+        "dryer",
+        "repair"
+      ],
+      "catalogueSlug": "appliance-repair"
+    },
+    {
+      "slug": "cleaning",
+      "name": "Cleaning",
+      "category": "Local Services",
+      "angleTitle": "Life, Reset",
+      "hook": "When life gets messy, we help you reset.",
+      "capacityTrigger": "Open mid-week deep-clean crew slots (Tue–Thu).",
+      "firstOffer": "One-Time \"Life Reset\" Deep Clean (post-move, pre-guest, or post-renovation) with an optional bi-weekly lock-in rate.",
+      "sampleDraft": "Just moved in, hosting family this weekend, or finally finished renovations? Book a one-time 'Life Reset' clean for next Tuesday or Wednesday—no long-term contract required.",
+      "keywords": [
+        "cleaning",
+        "cleaner",
+        "maid",
+        "janitorial"
+      ],
+      "catalogueSlug": "cleaning"
+    },
+    {
+      "slug": "electrical",
+      "name": "Electrical",
+      "category": "Local Services",
+      "angleTitle": "What Watts Want",
+      "hook": "The extension cord wasn't supposed to become part of the furniture.",
+      "capacityTrigger": "Half-day residential service gaps between larger panel upgrades.",
+      "firstOffer": "The \"No More Extension Cords\" Half-Day Outlet & Home-Office Upgrade.",
+      "sampleDraft": "If your home office is running off a power strip behind the desk, our licensed electricians have two half-day slots next week to add dedicated outlets where you actually work.",
+      "keywords": [
+        "electrician",
+        "electrical",
+        "outlet",
+        "panel"
+      ],
+      "catalogueSlug": "electrical"
+    },
+    {
+      "slug": "garage-doors",
+      "name": "Garage Doors",
+      "category": "Local Services",
+      "angleTitle": "The Door With a Day Job",
+      "hook": "It's been opening your day for years. Has anyone asked how it's doing?",
+      "capacityTrigger": "Quiet weekday tune-up windows in target neighborhoods.",
+      "firstOffer": "Weekday Quiet-Track & Spring Safety Tune-Up (sized to open afternoon tech hours).",
+      "sampleDraft": "Your garage door works twice every weekday before coffee. We're in [Neighborhood] this Wednesday afternoon for 4 routine tune-up and balance checks—grab a slot before it sticks.",
+      "keywords": [
+        "garage",
+        "door",
+        "opener"
+      ],
+      "catalogueSlug": "garage-doors"
+    },
+    {
+      "slug": "hvac",
+      "name": "HVAC",
+      "category": "Local Services",
+      "angleTitle": "Weather Has Plans",
+      "hook": "Weather has plans. Make sure your home does too.",
+      "capacityTrigger": "Quiet Tuesdays and shoulder-season maintenance lulls.",
+      "firstOffer": "Quiet-Tuesday Pre-Season System Tune-Up (capped at open tech slots).",
+      "sampleDraft": "Before the first heatwave hits, our techs have 6 open Tuesday tune-up slots in [City]. Book your seasonal check now so you're not calling during a July backlog.",
+      "keywords": [
+        "hvac",
+        "heating",
+        "furnace",
+        "air conditioning",
+        "ac repair"
+      ],
+      "catalogueSlug": "hvac"
+    },
+    {
+      "slug": "handyman",
+      "name": "Home Maintenance / Handyman",
+      "category": "Local Services",
+      "angleTitle": "The List Whisperer",
+      "hook": "You know the list. We know what to do with it.",
+      "capacityTrigger": "Unbooked half-day blocks on the weekly dispatch board.",
+      "firstOffer": "Half-Day \"Punch-List\" Sprint — text photos of 3–5 nagging repairs for one bundled visit quote.",
+      "sampleDraft": "Got a crooked cabinet door, a sticking lock, and drywall anchors waiting since fall? Text us a photo of your top 4 nagging fixes and book one half-day visit next week.",
+      "keywords": [
+        "handyman",
+        "home maintenance",
+        "punch list"
+      ],
+      "catalogueSlug": "handyman"
+    },
+    {
+      "slug": "landscaping",
+      "name": "Landscaping & Lawn Care",
+      "category": "Local Services",
+      "angleTitle": "The Garden's Other Plans",
+      "hook": "Your garden has been waiting for an invitation.",
+      "capacityTrigger": "Pre-weekend yard prep and seasonal cleanup capacity.",
+      "firstOffer": "Weekend-Ready Patio & Yard Refresh (one-visit cleanup before hosting).",
+      "sampleDraft": "Hosting friends outside this month? We have 3 crew openings next Thursday to clear beds, edge walkways, and get your patio ready for the weekend.",
+      "keywords": [
+        "landscap",
+        "lawn",
+        "yard",
+        "mowing"
+      ],
+      "catalogueSlug": "landscaping"
+    },
+    {
+      "slug": "locksmith",
+      "name": "Locksmith",
+      "category": "Local Services",
+      "angleTitle": "Keys Happen",
+      "hook": "Keys happen. Let's make sure they don't happen to you twice.",
+      "capacityTrigger": "Scheduled daytime routes (non-emergency rekeys & smart locks).",
+      "firstOffer": "New-Home / Tenant-Turnover Rekey & Keypad Upgrade (fixed upfront daytime slot).",
+      "sampleDraft": "Just closed on a home or turning over a rental? Book a daytime rekey and smart-keypad install this week—upfront pricing, zero emergency dispatch surcharge.",
+      "keywords": [
+        "locksmith",
+        "rekey",
+        "lockout",
+        "smart lock"
+      ],
+      "catalogueSlug": "locksmith"
+    },
+    {
+      "slug": "pest-control",
+      "name": "Pest Control",
+      "category": "Local Services",
+      "angleTitle": "Not on the Guest List",
+      "hook": "Your home has a guest who didn't RSVP.",
+      "capacityTrigger": "Existing neighborhood route density (adding stops on streets trucks already drive).",
+      "firstOffer": "Route-Day Perimeter Inspection & Discreet Entry Check.",
+      "sampleDraft": "Our techs are already servicing [Neighborhood] this Thursday. If you've noticed uninvited ants or pantry guests, claim one of 5 route-day inspection slots privately.",
+      "keywords": [
+        "pest",
+        "exterminator",
+        "termite"
+      ],
+      "catalogueSlug": "pest-control"
+    },
+    {
+      "slug": "plumbing",
+      "name": "Plumbing",
+      "category": "Local Services",
+      "angleTitle": "The Drip List",
+      "hook": "Those little plumbing annoyances? They're trying to tell you something.",
+      "capacityTrigger": "Open weekday service windows between emergency calls.",
+      "firstOffer": "The \"3-Item Drip List\" Bundle — combine a slow drain, running toilet, and dripping faucet into one scheduled visit.",
+      "sampleDraft": "Don't call a plumber for one slow drain—bundle your top 3 small annoyances into one scheduled Thursday visit and clear the whole list at once.",
+      "keywords": [
+        "plumb",
+        "drain",
+        "faucet",
+        "water heater"
+      ],
+      "catalogueSlug": "plumbing"
+    },
+    {
+      "slug": "restoration",
+      "name": "Restoration & Water Damage",
+      "category": "Local Services",
+      "angleTitle": "The First Dry Socks",
+      "hook": "When everything's wet, someone needs to know what happens next.",
+      "capacityTrigger": "Local property managers, HOAs, and insurance agents needing rapid triage clarity.",
+      "firstOffer": "15-Minute Moisture & Mitigation Triage Walkthrough + plain-English next-steps checklist.",
+      "sampleDraft": "Dealing with a leak or overflow? Before you tear anything out, request a fast moisture assessment and clear step-by-step mitigation plan.",
+      "keywords": [
+        "restoration",
+        "water damage",
+        "flood",
+        "mitigation"
+      ],
+      "catalogueSlug": "restoration"
+    },
+    {
+      "slug": "roofing",
+      "name": "Roofing",
+      "category": "Local Services",
+      "angleTitle": "If Roofs Could Talk",
+      "hook": "When roofs start telling you what they've seen…",
+      "capacityTrigger": "Post-storm neighborhoods and homes prepping for solar or sale.",
+      "firstOffer": "Pre-Solar / Post-Storm Photo Roof Health Check (no-pressure photo report).",
+      "sampleDraft": "Thinking about solar panels or just rode out heavy wind? Our inspectors are in [Area] Friday capturing documented photo roof checks—no scare tactics, just clear photos.",
+      "keywords": [
+        "roof",
+        "roofing",
+        "shingle"
+      ],
+      "catalogueSlug": "roofing"
+    },
+    {
+      "slug": "dentistry",
+      "name": "Dentistry",
+      "category": "Healthcare & Wellness",
+      "angleTitle": "No Lecture. Just Care.",
+      "hook": "It's been a while? You're right on time.",
+      "capacityTrigger": "Empty hygiene chairs in the next 7–14 days.",
+      "firstOffer": "Judgment-Free \"Welcome Back\" Hygiene & Checkup Slot with transparent upfront fee info.",
+      "sampleDraft": "Put off your cleaning for 6 months—or 3 years? Zero lectures here. We opened 5 gentle hygiene slots this Tuesday and Thursday morning. Grab your time online.",
+      "keywords": [
+        "dentist",
+        "dental",
+        "hygiene",
+        "orthodont"
+      ],
+      "catalogueSlug": "dentistry"
+    },
+    {
+      "slug": "hair",
+      "name": "Hair Salons",
+      "category": "Healthcare & Wellness",
+      "angleTitle": "Plot Twist Hair",
+      "hook": "Same you. Unexpectedly good hair.",
+      "capacityTrigger": "Mid-week stylist chair gaps (Tue–Thu mornings).",
+      "firstOffer": "15-Minute \"Next Chapter\" Consultation + Express Gloss/Cut Slot.",
+      "sampleDraft": "Starting a new job or just tired of your usual routine? Book one of 4 open Wednesday morning consult + cut slots with our senior stylists.",
+      "keywords": [
+        "salon",
+        "hair",
+        "stylist",
+        "barber"
+      ],
+      "catalogueSlug": "hair"
+    },
+    {
+      "slug": "massage",
+      "name": "Massage Therapy",
+      "category": "Healthcare & Wellness",
+      "angleTitle": "The Appointment With No Agenda",
+      "hook": "For once, nobody needs a status update from you.",
+      "capacityTrigger": "Same-week afternoon table openings.",
+      "firstOffer": "60-Minute Mid-Week Reset Session (limited to open afternoon tables).",
+      "sampleDraft": "No Slack pings, no status updates—just 60 quiet minutes. Two afternoon tables opened up tomorrow at 2:00 PM and 3:30 PM. Claim yours before tonight.",
+      "keywords": [
+        "massage",
+        "spa therapy"
+      ],
+      "catalogueSlug": "massage"
+    },
+    {
+      "slug": "aba-providers",
+      "name": "ABA Therapy Providers",
+      "category": "Healthcare & Wellness",
+      "angleTitle": "The First Question Counts",
+      "hook": "You don't have to arrive knowing all the questions.",
+      "capacityTrigger": "Open intake consultation slots for local families.",
+      "firstOffer": "15-Minute Parent Intake & Insurance-Step Walkthrough (plain-language process guide).",
+      "sampleDraft": "Exploring ABA support for your child and unsure where to start? Schedule a calm 15-minute parent intake call—we walk through referral steps and current availability clearly.",
+      "keywords": [
+        "aba",
+        "applied behavior"
+      ],
+      "catalogueSlug": "aba-providers"
+    },
+    {
+      "slug": "mental-health-counseling",
+      "name": "Mental Health Counseling",
+      "category": "Healthcare & Wellness",
+      "angleTitle": "You Don't Need the Perfect Words",
+      "hook": "You can start with 'I'm not sure where to begin.'",
+      "capacityTrigger": "Clinicians with open new-client intake hours.",
+      "firstOffer": "Low-Pressure 15-Minute Fit & Format Intro Call (transparent fees & telehealth/in-person options).",
+      "sampleDraft": "You don't need a rehearsed speech to reach out. Two of our licensed therapists have open 15-minute intro slots next week to discuss fit, format, and fees.",
+      "keywords": [
+        "counsel",
+        "therap",
+        "mental health"
+      ],
+      "catalogueSlug": "mental-health-counselling"
+    },
+    {
+      "slug": "pharmacies",
+      "name": "Independent Pharmacies",
+      "category": "Healthcare & Wellness",
+      "angleTitle": "More Than the Counter",
+      "hook": "You don't always need a waiting room for a quick health check.",
+      "capacityTrigger": "Seasonal allergy, travel-vaccine, or blood-pressure check windows.",
+      "firstOffer": "10-Minute Walk-In Travel & Seasonal Prep Check with the pharmacist.",
+      "sampleDraft": "Flying internationally or bracing for spring allergies? Stop by our consultation counter this week for a 10-minute travel & seasonal prep check—no clinic waiting room.",
+      "keywords": [
+        "pharmacy",
+        "pharmacist",
+        "drugstore"
+      ],
+      "catalogueSlug": "pharmacies"
+    },
+    {
+      "slug": "rehabilitation",
+      "name": "Physical, Occupational & Rehab Therapy",
+      "category": "Healthcare & Wellness",
+      "angleTitle": "The Thing You Miss",
+      "hook": "Let's talk about the thing you'd love to get back to.",
+      "capacityTrigger": "Open initial evaluation slots on the clinic schedule.",
+      "firstOffer": "1-on-1 Movement & Return-to-Activity Evaluation.",
+      "sampleDraft": "Whether you want to get back to gardening, weekend tennis, or walking the dog without stiffness, we have 3 evaluation openings this week to map your next step.",
+      "keywords": [
+        "physical therapy",
+        "occupational",
+        "rehab",
+        "physiotherap"
+      ],
+      "catalogueSlug": "rehabilitation"
+    },
+    {
+      "slug": "physician-practices",
+      "name": "Physician Practices",
+      "category": "Healthcare & Wellness",
+      "angleTitle": "While I'm Here",
+      "hook": "The question you remember just as you're putting your coat on.",
+      "capacityTrigger": "Annual wellness & preventive checkup calendar gaps.",
+      "firstOffer": "Annual Wellness Visit + Pre-Visit Question Checklist.",
+      "sampleDraft": "Don't save your top three health questions for the doorway. Book your annual wellness visit this month and use our 2-minute pre-visit checklist so every question gets covered.",
+      "keywords": [
+        "physician",
+        "primary care",
+        "family medicine",
+        "doctor"
+      ],
+      "catalogueSlug": "physician-practices"
+    },
+    {
+      "slug": "detailing",
+      "name": "Auto Detailing",
+      "category": "Automotive, Pets & Education",
+      "angleTitle": "The Second First Impression",
+      "hook": "Your car hasn't changed. Your first impression can.",
+      "capacityTrigger": "Open bay days before weekends or lease/sale handovers.",
+      "firstOffer": "Pre-Sale / Road-Trip Reset Interior & Exterior Detail.",
+      "sampleDraft": "Listing your car for sale or recovering from a family road trip? We have 2 bay slots open Friday for a full interior/exterior reset.",
+      "keywords": [
+        "detailing",
+        "car wash",
+        "auto detail"
+      ],
+      "catalogueSlug": "detailing"
+    },
+    {
+      "slug": "mobile-mechanic",
+      "name": "Mobile Mechanic",
+      "category": "Automotive, Pets & Education",
+      "angleTitle": "The Driveway Appointment",
+      "hook": "Your car has decided it's working from home.",
+      "capacityTrigger": "Scheduled brake, battery, and starter routes in target zip codes.",
+      "firstOffer": "Driveway Battery, Brake & Diagnostic Visit (skip the tow truck).",
+      "sampleDraft": "Car won't start or brakes squeaking in the driveway? Skip the tow truck—our mobile tech is in [Zip Code] tomorrow with 3 driveway service slots.",
+      "keywords": [
+        "mobile mechanic",
+        "mobile auto"
+      ],
+      "catalogueSlug": "mobile-mechanic"
+    },
+    {
+      "slug": "dog-walking",
+      "name": "Dog Walking",
+      "category": "Automotive, Pets & Education",
+      "angleTitle": "Chief Sniffing Officer",
+      "hook": "Your dog has a very important meeting with the neighborhood.",
+      "capacityTrigger": "Open midday pack/solo walk slots on existing neighborhood loops.",
+      "firstOffer": "Free Meet-and-Greet + First Midday Neighborhood Walk.",
+      "sampleDraft": "Back in the office Tuesday–Thursday? Your dog has neighborhood meetings to attend. Two midday walk spots just opened on our [Neighborhood] route.",
+      "keywords": [
+        "dog walk",
+        "dog walker"
+      ],
+      "catalogueSlug": "dog-walking"
+    },
+    {
+      "slug": "grooming",
+      "name": "Pet Grooming",
+      "category": "Automotive, Pets & Education",
+      "angleTitle": "Good Hair Days, Good Dog Days",
+      "hook": "More good hair days. More good dog days.",
+      "capacityTrigger": "Mid-week grooming table openings and puppy intro slots.",
+      "firstOffer": "Mid-Week Coat Reset & Gentle Puppy Intro Bath.",
+      "sampleDraft": "Skip the Saturday grooming rush. We opened 4 calm Wednesday morning slots for full grooms and gentle puppy intro baths.",
+      "keywords": [
+        "groom",
+        "pet salon"
+      ],
+      "catalogueSlug": "grooming"
+    },
+    {
+      "slug": "academic-subjects",
+      "name": "Academic Tutoring",
+      "category": "Automotive, Pets & Education",
+      "angleTitle": "The Almost-Aha Club",
+      "hook": "We like the question just before the 'Ohhh.'",
+      "capacityTrigger": "Pre-exam and new-semester enrollment windows.",
+      "firstOffer": "1-on-1 Concept Breakthrough Trial Session (focused on one tough topic).",
+      "sampleDraft": "Stuck right before the 'Ohhh' in Algebra or Chemistry? Book one focused 45-minute breakthrough session this week before midterms arrive.",
+      "keywords": [
+        "tutor",
+        "tutoring",
+        "algebra"
+      ],
+      "catalogueSlug": "academic-subjects"
+    },
+    {
+      "slug": "languages",
+      "name": "Language Tutoring",
+      "category": "Automotive, Pets & Education",
+      "angleTitle": "The Word That Got Away",
+      "hook": "You knew exactly what you wanted to say. The word had other plans.",
+      "capacityTrigger": "Pre-travel and workplace communication cohorts.",
+      "firstOffer": "30-Minute Real-Scenario Conversation Trial (travel, relocation, or work meetings).",
+      "sampleDraft": "Traveling or working in a second language this spring? Test a 30-minute real-scenario speaking session tailored to the exact conversations you actually have.",
+      "keywords": [
+        "language tutor",
+        "esl",
+        "spanish class"
+      ],
+      "catalogueSlug": "languages"
+    },
+    {
+      "slug": "boutique-hotels",
+      "name": "Boutique Hotels",
+      "category": "Hospitality & Events",
+      "angleTitle": "The Stay Before the Stay",
+      "hook": "They booked the room. They haven't booked the experience yet.",
+      "capacityTrigger": "Already-booked guests arriving in the next 3–7 days + unsold room/spa inventory.",
+      "firstOffer": "48-Hour Pre-Arrival Room, Spa & Late-Checkout Upgrade Sequence.",
+      "sampleDraft": "Arriving Friday? Make Sunday morning effortless—add guaranteed 1:00 PM late checkout and breakfast for two before you pack (4 upgrades left for this weekend).",
+      "keywords": [
+        "hotel",
+        "inn",
+        "lodging",
+        "boutique hotel"
+      ],
+      "catalogueSlug": "hotels-accommodation"
+    },
+    {
+      "slug": "restaurants-fb",
+      "name": "Restaurants & F&B",
+      "category": "Hospitality & Events",
+      "angleTitle": "The Trip Is Booked. What About the Table?",
+      "hook": "The trip is booked. What about the table?",
+      "capacityTrigger": "Quiet Tuesday/Wednesday dining rooms and pre-arrival hotel guests.",
+      "firstOffer": "Mid-Week Chef's Table / Pre-Arrival Dining Credit.",
+      "sampleDraft": "Visiting [City] this week—or looking for a Tuesday night out without the Friday noise? Reserve one of 8 mid-week tables with a complimentary welcome aperitif.",
+      "keywords": [
+        "restaurant",
+        "bistro",
+        "dining"
+      ],
+      "catalogueSlug": "restaurants-fb"
+    },
+    {
+      "slug": "event-venues-spaces",
+      "name": "Event Venues & Spaces",
+      "category": "Hospitality & Events",
+      "angleTitle": "The Guest List Got Ideas",
+      "hook": "You started with twelve people. Your guest list had other plans.",
+      "capacityTrigger": "Unbooked Sunday–Thursday private dining/event dates.",
+      "firstOffer": "15-Minute Space & Layout Walkthrough + Hold-a-Date Option.",
+      "sampleDraft": "Outgrowing the living room or restaurant back table? Tour our private loft this week and place a complimentary 7-day hold on your date.",
+      "keywords": [
+        "event venue",
+        "banquet",
+        "wedding venue"
+      ],
+      "catalogueSlug": "event-venues-spaces"
+    },
+    {
+      "slug": "event-production-agencies",
+      "name": "Event Production & Agencies",
+      "category": "Hospitality & Events",
+      "angleTitle": "Plan B Has a Plan B",
+      "hook": "The audience never needs to know about Plan C.",
+      "capacityTrigger": "Q2/Q3 corporate summits, launches, and gala planning windows.",
+      "firstOffer": "45-Minute Run-of-Show & AV Risk Audit for your upcoming event.",
+      "sampleDraft": "Planning a 200-person summit or launch? Bring us your draft run-of-show for a 45-minute technical & contingency review before contracts lock.",
+      "keywords": [
+        "event production",
+        "av company",
+        "gala"
+      ],
+      "catalogueSlug": "event-production-agencies"
+    },
+    {
+      "slug": "experiences-activities",
+      "name": "Experiences & Activities",
+      "category": "Hospitality & Events",
+      "angleTitle": "We Should Do Something",
+      "hook": "The group chat has been saying it for months.",
+      "capacityTrigger": "Open weekend group slots (escape rooms, cooking classes, tours, tastings).",
+      "firstOffer": "4-to-8 Person Weekend Group Pass (one link to lock the date).",
+      "sampleDraft": "Stop letting 'we should do something' die in the group chat. Three Saturday afternoon slots for groups of 4–8 just opened—send this link to lock one in.",
+      "keywords": [
+        "escape room",
+        "tour",
+        "tasting",
+        "cooking class"
+      ],
+      "catalogueSlug": "experiences-activities"
+    },
+    {
+      "slug": "membership-recurring-experiences",
+      "name": "Membership & Recurring Experiences",
+      "category": "Hospitality & Events",
+      "angleTitle": "The Second Visit",
+      "hook": "The first visit was an event. The second is where it starts to feel like yours.",
+      "capacityTrigger": "First-time visitors within 7 days of their initial session.",
+      "firstOffer": "14-Day Second-Visit Pass (converting single-ticket guests into members).",
+      "sampleDraft": "Loved your first session? Come back within 14 days on our Second-Visit Pass and apply 100% of your ticket toward a monthly membership.",
+      "keywords": [
+        "membership",
+        "studio membership"
+      ],
+      "catalogueSlug": "membership-recurring-experiences"
+    },
+    {
+      "slug": "agency-creative",
+      "name": "Agency & Creative Services",
+      "category": "B2B Professional Services",
+      "angleTitle": "Make It Pop",
+      "hook": "They asked us to make it pop. First we asked: what needs to happen?",
+      "capacityTrigger": "Companies preparing a product launch, rebrand, or campaign brief.",
+      "firstOffer": "One-Brief Diagnostic & Conversion Angle Sprint.",
+      "sampleDraft": "Before spending $15k on a redesign, bring us one live campaign or landing page—we'll show you the exact buyer question your current copy misses.",
+      "keywords": [
+        "creative agency",
+        "marketing agency",
+        "branding"
+      ],
+      "catalogueSlug": "agency-creative"
+    },
+    {
+      "slug": "coaching-advisory",
+      "name": "Coaching & Advisory",
+      "category": "B2B Professional Services",
+      "angleTitle": "The Calendar Isn't the Problem",
+      "hook": "The week is full. The real question is: full of what?",
+      "capacityTrigger": "Founders and executives hitting Q1/Q2 delegation bottlenecks.",
+      "firstOffer": "45-Minute Executive Bottleneck & Priority Audit.",
+      "sampleDraft": "Working 55 hours a week and still stuck in operational weeds? Book one focused 45-minute working session to strip the 3 recurring tasks crowding out growth.",
+      "keywords": [
+        "coach",
+        "advisory",
+        "executive coach"
+      ],
+      "catalogueSlug": "coaching-advisory"
+    },
+    {
+      "slug": "fractional-interim",
+      "name": "Fractional & Interim Leadership",
+      "category": "B2B Professional Services",
+      "angleTitle": "The Seat Between Seats",
+      "hook": "There's an empty seat at the table. The work didn't get the memo.",
+      "capacityTrigger": "Post-funding growth, executive departures, or delayed full-time searches.",
+      "firstOffer": "90-Day Fractional Mandate Blueprint (scoped deliverables, zero full-time overhead).",
+      "sampleDraft": "Between senior hires—or not ready for a $250k full-time executive? Here is how a scoped 90-day fractional mandate keeps execution moving this quarter.",
+      "keywords": [
+        "fractional",
+        "interim"
+      ],
+      "catalogueSlug": "fractional-interim"
+    },
+    {
+      "slug": "management-consulting",
+      "name": "Management Consulting & Strategy",
+      "category": "B2B Professional Services",
+      "angleTitle": "The Meeting After the Meeting",
+      "hook": "Everyone agreed in the meeting. Then came the meeting after the meeting.",
+      "capacityTrigger": "Leadership teams stalled on cross-functional execution.",
+      "firstOffer": "Half-Day Decision & Ownership Alignment Workshop.",
+      "sampleDraft": "When leadership nods in the room and stalls in execution, you don't need a 90-slide deck—you need one half-day session to lock owners, trade-offs, and deadlines.",
+      "keywords": [
+        "consulting",
+        "strategy firm"
+      ],
+      "catalogueSlug": "management-consulting"
+    },
+    {
+      "slug": "productized-services",
+      "name": "Productized Services",
+      "category": "B2B Professional Services",
+      "angleTitle": "The Box With the Lid On",
+      "hook": "If 'just one more thing' is inside, you should know before you buy.",
+      "capacityTrigger": "Buyers burned by open-ended hourly retainers.",
+      "firstOffer": "Fixed-Scope, Fixed-Fee Starter Sprint (clear inclusions, exclusions, and turnaround date).",
+      "sampleDraft": "No open-ended retainers and zero surprise invoices. See the exact deliverables, timeline, and flat fee before we start.",
+      "keywords": [
+        "productized",
+        "fixed fee",
+        "fixed-scope"
+      ],
+      "catalogueSlug": "productised-services"
+    },
+    {
+      "slug": "specialist-b2b-expertise",
+      "name": "Specialist B2B Niche Expertise",
+      "category": "B2B Professional Services",
+      "angleTitle": "There's a Name for That",
+      "hook": "You've been calling it 'that thing that keeps happening.'",
+      "capacityTrigger": "Operations/finance leaders experiencing recurring costly edge-case friction.",
+      "firstOffer": "Targeted Diagnostic & Root-Cause Scoping Call.",
+      "sampleDraft": "You've been calling it 'that recurring reconciliation issue.' We specialize in fixing that exact bottleneck—book a 20-minute scoping review.",
+      "keywords": [
+        "specialist b2b",
+        "niche expertise"
+      ],
+      "catalogueSlug": "specialist-b2b-expertise"
+    },
+    {
+      "slug": "mortgage-brokers",
+      "name": "Mortgage Brokers",
+      "category": "Finance, Insurance, Accounting & Logistics",
+      "angleTitle": "Crush on a House",
+      "hook": "Before you fall for the kitchen, let's talk numbers.",
+      "capacityTrigger": "Weekend open-house browsers before making an offer.",
+      "firstOffer": "Pre-Offer Buying-Power & Payment Scenario Review (subject to individual assessment).",
+      "sampleDraft": "Touring open houses this weekend? Before you fall for the kitchen, run a 15-minute pre-offer numbers check so you know your real monthly range.",
+      "keywords": [
+        "mortgage",
+        "home loan"
+      ],
+      "catalogueSlug": "mortgage-brokers"
+    },
+    {
+      "slug": "credit-brokers",
+      "name": "Credit Brokers",
+      "category": "Finance, Insurance, Accounting & Logistics",
+      "angleTitle": "The Price After the Price",
+      "hook": "The sticker has one number. The agreement has a few more.",
+      "capacityTrigger": "Equipment, vehicle, or major financed purchases.",
+      "firstOffer": "Side-by-Side Total Cost & Term Comparison Review (subject to lender criteria).",
+      "sampleDraft": "Comparing financing offers? Send over the term sheet—we'll break down the total repayment cost and fee structure in plain English before you sign.",
+      "keywords": [
+        "credit broker",
+        "equipment finance"
+      ],
+      "catalogueSlug": "credit-brokers"
+    },
+    {
+      "slug": "financial-intermediaries",
+      "name": "Financial Intermediaries",
+      "category": "Finance, Insurance, Accounting & Logistics",
+      "angleTitle": "Before the Introduction",
+      "hook": "The best introduction starts with two good questions.",
+      "capacityTrigger": "Businesses preparing for capital raising, M&A, or institutional partnerships.",
+      "firstOffer": "Mandate Fit & Readiness Pre-Qualification Session.",
+      "sampleDraft": "Looking for the right capital or strategic partner? Start with a confidential 20-minute mandate check before approaching counterparties.",
+      "keywords": [
+        "intermediar",
+        "capital raising",
+        "m&a"
+      ],
+      "catalogueSlug": "financial-intermediaries"
+    },
+    {
+      "slug": "banks-credit-unions",
+      "name": "Banks & Credit Unions",
+      "category": "Finance, Insurance, Accounting & Logistics",
+      "angleTitle": "The Milestone Before the Pitch",
+      "hook": "The account was a perfect fit—back when life or business was half this size.",
+      "capacityTrigger": "First employee hire, second location opening, or home move.",
+      "firstOffer": "First-Hire / New-Location Business Banking Checklist & Local Banker Review.",
+      "sampleDraft": "Hiring your first employee or opening location #2? Download our 1-page banking & payroll transition checklist and review account options with a local relationship manager.",
+      "keywords": [
+        "credit union",
+        "community bank",
+        "business banking"
+      ],
+      "catalogueSlug": "retail-banks"
+    },
+    {
+      "slug": "consumer-lenders",
+      "name": "Consumer Lenders",
+      "category": "Finance, Insurance, Accounting & Logistics",
+      "angleTitle": "The Number After the Monthly",
+      "hook": "The monthly number is easy to see. What about the number at the end?",
+      "capacityTrigger": "Borrowers comparing consolidation or personal loan terms.",
+      "firstOffer": "Transparent Total-Repayment & Early-Payoff Comparison.",
+      "sampleDraft": "Don't just look at the monthly payment—compare total repayment cost, fees, and early-payoff flexibility side by side before choosing.",
+      "keywords": [
+        "personal loan",
+        "consumer lend"
+      ],
+      "catalogueSlug": "consumer-lenders"
+    },
+    {
+      "slug": "business-lenders",
+      "name": "Business Lenders",
+      "category": "Finance, Insurance, Accounting & Logistics",
+      "angleTitle": "The Order Before the Upgrade",
+      "hook": "The opportunity arrived. The extra capacity hasn't—yet.",
+      "capacityTrigger": "SMBs winning a large contract or seasonal inventory surge.",
+      "firstOffer": "Contract-Fulfillment Working Capital & Equipment Fit Check.",
+      "sampleDraft": "Landed a bigger order than your current equipment or cash cycle can handle? Review working-capital options sized to the contract timeline.",
+      "keywords": [
+        "business loan",
+        "working capital"
+      ],
+      "catalogueSlug": "business-lenders"
+    },
+    {
+      "slug": "insurance-brokers",
+      "name": "Insurance Brokers",
+      "category": "Finance, Insurance, Accounting & Logistics",
+      "angleTitle": "Wait, Is That Covered?",
+      "hook": "A sentence best said before you need the answer.",
+      "capacityTrigger": "New equipment, new lease, or expanding services.",
+      "firstOffer": "Annual Policy & Operations Alignment Checkup.",
+      "sampleDraft": "Added new vehicles, equipment, or remote staff this year? Schedule a 20-minute broker policy check so your coverage matches what you actually do today.",
+      "keywords": [
+        "insurance broker"
+      ],
+      "catalogueSlug": "insurance-brokers"
+    },
+    {
+      "slug": "insurance-agencies",
+      "name": "Insurance Agencies",
+      "category": "Finance, Insurance, Accounting & Logistics",
+      "angleTitle": "That Wasn't on the Form",
+      "hook": "The business you started isn't quite the business you have today.",
+      "capacityTrigger": "Policy renewal windows (30–60 days prior to renewal).",
+      "firstOffer": "Pre-Renewal Business Change & Endorsement Review.",
+      "sampleDraft": "Renewal coming up next month? Take 15 minutes to update any new services, premises, or gear that weren't on your original application.",
+      "keywords": [
+        "insurance agency",
+        "insurance agent"
+      ],
+      "catalogueSlug": "insurance-agencies"
+    },
+    {
+      "slug": "insurance-companies",
+      "name": "Insurance Companies",
+      "category": "Finance, Insurance, Accounting & Logistics",
+      "angleTitle": "Life Didn't Send a Memo",
+      "hook": "Things changed. Did your coverage get the update?",
+      "capacityTrigger": "Moving home, renovation, marriage, or new teen driver.",
+      "firstOffer": "2-Minute Life-Milestone Coverage Update Check.",
+      "sampleDraft": "Moved house or finished a renovation? Check whether your policy details still reflect your current home and belongings.",
+      "keywords": [
+        "insurance company",
+        "insurer"
+      ],
+      "catalogueSlug": "insurance-companies"
+    },
+    {
+      "slug": "asset-managers",
+      "name": "Asset Managers",
+      "category": "Finance, Insurance, Accounting & Logistics",
+      "angleTitle": "The Question Behind the Chart",
+      "hook": "A good chart starts a conversation. It doesn't finish the due diligence.",
+      "capacityTrigger": "Institutional allocators evaluating strategy fit and risk controls.",
+      "firstOffer": "Strategy Mandate & Risk-Process Briefing (with dated, sourced disclosures).",
+      "sampleDraft": "Beyond trailing returns: request our documented mandate brief covering risk controls, capacity limits, and portfolio construction.",
+      "keywords": [
+        "asset manager",
+        "asset management"
+      ],
+      "catalogueSlug": "asset-managers"
+    },
+    {
+      "slug": "wealth-managers",
+      "name": "Wealth Managers",
+      "category": "Finance, Insurance, Accounting & Logistics",
+      "angleTitle": "The Question Nobody Put on the Spreadsheet",
+      "hook": "The numbers are organized. What are they meant to make possible?",
+      "capacityTrigger": "Liquidity events, inheritance, or executive equity vesting.",
+      "firstOffer": "First-Meeting Priority & Fee-Transparency Guide.",
+      "sampleDraft": "Navigating a liquidity event or equity vesting? Download our first-meeting preparation guide covering fee structure, scope, and key transition questions.",
+      "keywords": [
+        "wealth manager",
+        "wealth management"
+      ],
+      "catalogueSlug": "wealth-managers"
+    },
+    {
+      "slug": "investment-advisors",
+      "name": "Investment Advisors",
+      "category": "Finance, Insurance, Accounting & Logistics",
+      "angleTitle": "Before the Recommendation",
+      "hook": "Before 'what should I invest in?' comes 'what is the money for?'",
+      "capacityTrigger": "Savers holding idle cash or consolidating scattered accounts.",
+      "firstOffer": "Goal-Timeline & Suitability Discovery Session.",
+      "sampleDraft": "Before picking funds, map out time horizons, liquidity needs, and fee structure in an introductory discovery conversation.",
+      "keywords": [
+        "investment advisor",
+        "investment adviser",
+        "ria"
+      ],
+      "catalogueSlug": "investment-advisers"
+    },
+    {
+      "slug": "financial-planners",
+      "name": "Financial Planners & Retirement Specialists",
+      "category": "Finance, Insurance, Accounting & Logistics",
+      "angleTitle": "The Second Act",
+      "hook": "You spent 30 years building it. Let's plan how you actually enjoy it.",
+      "capacityTrigger": "Individuals within 3–5 years of retirement or business exit.",
+      "firstOffer": "Pre-Retirement Income-Timing & Transition Checklist.",
+      "sampleDraft": "Within 5 years of retiring or exiting your business? Use our pre-retirement checklist to map income timing, tax questions, and lifestyle transitions.",
+      "keywords": [
+        "financial planner",
+        "retirement"
+      ]
+    },
+    {
+      "slug": "accounting-firms",
+      "name": "Accounting Firms",
+      "category": "Finance, Insurance, Accounting & Logistics",
+      "angleTitle": "Before It's a Shoebox",
+      "hook": "Your business is growing. Let's make sure the paperwork grows up with it.",
+      "capacityTrigger": "Side hustles incorporating, first hires, or multi-state sales.",
+      "firstOffer": "Growth-Milestone Accounting & Compliance Check-In.",
+      "sampleDraft": "Hiring your first employee or crossing new revenue thresholds? Book a milestone accounting check-in before year-end paperwork piles up.",
+      "keywords": [
+        "accounting",
+        "cpa",
+        "accountant"
+      ],
+      "catalogueSlug": "accounting-firms"
+    },
+    {
+      "slug": "tax-advisors",
+      "name": "Tax Advisors",
+      "category": "Finance, Insurance, Accounting & Logistics",
+      "angleTitle": "Life Happened. Tax Noticed.",
+      "hook": "You changed your life. Your tax return has questions.",
+      "capacityTrigger": "Cross-border moves, property sales, or entity restructuring.",
+      "firstOffer": "Pre-Filing Life-Change Scoping Consultation.",
+      "sampleDraft": "Sold property, relocated, or launched a new entity this year? Schedule a private scoping session before filing deadlines hit.",
+      "keywords": [
+        "tax advisor",
+        "tax adviser",
+        "tax prepar"
+      ],
+      "catalogueSlug": "tax-advisers"
+    },
+    {
+      "slug": "bookkeeping-services",
+      "name": "Bookkeeping Services",
+      "category": "Finance, Insurance, Accounting & Logistics",
+      "angleTitle": "Receipts Have Feelings Too",
+      "hook": "They weren't meant to live at the bottom of your bag.",
+      "capacityTrigger": "Monthly/quarterly close backlogs for busy founders.",
+      "firstOffer": "Clean-Slate Catch-Up & Monthly Close Setup (flat-fee catch-up quote).",
+      "sampleDraft": "Behind on three months of bank feeds and glovebox receipts? Get a flat-fee catch-up quote this week and hand off monthly reconciliation for good.",
+      "keywords": [
+        "bookkeep",
+        "bookkeeping"
+      ],
+      "catalogueSlug": "bookkeeping-services"
+    },
+    {
+      "slug": "legal-compliance",
+      "name": "Legal & Compliance Services (Non-Litigation / Corporate)",
+      "category": "Finance, Insurance, Accounting & Logistics",
+      "angleTitle": "Before You Sign the Margin",
+      "hook": "The best time to read clause 14 is before it becomes an email thread.",
+      "capacityTrigger": "SMBs signing new commercial leases, vendor MSAs, or partnership terms.",
+      "firstOffer": "Fixed-Fee Commercial Contract Red-Flag Review.",
+      "sampleDraft": "Signing a new commercial lease or vendor agreement this month? Get a fixed-fee contract review before ink hits paper.",
+      "keywords": [
+        "law firm",
+        "attorney",
+        "legal",
+        "compliance"
+      ]
+    },
+    {
+      "slug": "real-estate",
+      "name": "Real Estate Agencies & Brokers",
+      "category": "Finance, Insurance, Accounting & Logistics",
+      "angleTitle": "The Street Before the Listing",
+      "hook": "The right buyer doesn't always start on a portal.",
+      "capacityTrigger": "Homeowners considering a spring/fall sale or downsizing.",
+      "firstOffer": "Local Street-Level Pricing & Prep Walkthrough.",
+      "sampleDraft": "Thinking about selling in the next 6 months? Book a 20-minute walkthrough to see what local buyers are actually paying for—and what repairs to skip.",
+      "keywords": [
+        "real estate",
+        "realtor",
+        "brokerage listing"
+      ]
+    },
+    {
+      "slug": "gyms-fitness",
+      "name": "Gyms & Boutique Fitness Studios",
+      "category": "Finance, Insurance, Accounting & Logistics",
+      "angleTitle": "The 6:30 AM Promise",
+      "hook": "You don't need more motivation. You need a class you already booked.",
+      "capacityTrigger": "Off-peak mid-morning/afternoon class spots and New Year/Spring resets.",
+      "firstOffer": "14-Day 3-Class Trial Pack (with coach onboarding).",
+      "sampleDraft": "Skip the crowded big-box gym. Try 3 small-group coaching sessions over 14 days—two spots left in our 9:30 AM and 5:30 PM classes.",
+      "keywords": [
+        "gym",
+        "fitness",
+        "crossfit",
+        "pilates"
+      ]
+    },
+    {
+      "slug": "transportation",
+      "name": "Transportation, Coach Routes & Logistics",
+      "category": "Finance, Insurance, Accounting & Logistics",
+      "angleTitle": "The Empty Seat & Return Leg",
+      "hook": "The vehicle is already making the trip. What—or who—could ride with it?",
+      "capacityTrigger": "Scheduled regional corridors, off-peak departures, and empty return (deadhead) legs.",
+      "firstOffer": "Scheduled Return-Leg Freight / Off-Peak Corridor Seat Alert.",
+      "sampleDraft": "Our 24-foot box truck / regional coach runs [Origin] -> [Destination] every Tuesday and Thursday with open return capacity. Lock in a scheduled corridor rate before dispatch closes.",
+      "keywords": [
+        "transport",
+        "logistics",
+        "coach",
+        "freight",
+        "deadhead"
+      ]
+    }
+  ]
+}

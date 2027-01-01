@@ -1,0 +1,25 @@
+# CariFive reverse proxy. TLS terminates at Caddy; Node listens on 127.0.0.1:8787.
+# Reload with: sudo caddy reload --config /etc/caddy/Caddyfile
+
+http://carifive.de, http://www.carifive.de {
+	redir https://{host}{uri} 301
+}
+
+carifive.de, www.carifive.de {
+	encode gzip
+	reverse_proxy 127.0.0.1:8787 {
+		header_up X-Forwarded-Proto {scheme}
+		header_up X-Forwarded-Host {host}
+		header_up X-Real-IP {remote_host}
+	}
+	@private path /admin /admin/* /app /app/* /dashboard /dashboard/* /api /api/*
+	header @private X-Robots-Tag "noindex, nofollow, noarchive"
+}
+
+http://chat.carifive.de {
+	redir https://carifive.de/intake/ 301
+}
+
+chat.carifive.de {
+	redir https://carifive.de/intake/ 301
+}
