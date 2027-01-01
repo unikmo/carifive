@@ -221,7 +221,8 @@ test("onboarding sits after pricing and the homepage opens the audit", function 
   const onboarding = fs.readFileSync(path.join(root, "onboarding/index.html"), "utf8");
   assert.ok(onboarding.indexOf('id="pricing-slot"') < onboarding.indexOf('id="onboarding"'));
   assert.match(onboarding, /Your details/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/intake\/"/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /action="\/intake\/"/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="#hero-audit"/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /AI social media marketing built to win more customers\./);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Generate Free Executive Report \(PDF\)/);
   const homeHtml = fs.readFileSync(path.join(root, "index.html"), "utf8");
@@ -234,7 +235,12 @@ test("onboarding sits after pricing and the homepage opens the audit", function 
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Next niche/);
   assert.match(fs.readFileSync(path.join(root, "home.js"), "utf8"), /\/api\/inquiries/);
   assert.match(fs.readFileSync(path.join(root, "checklist/checklist.js"), "utf8"), /smart-setup|Generate My Plan/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Explore all 58 industries/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Explore all 58 industries/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /HOW IT WORKS/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Enter your website or business/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Generate free report/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Describe your business/);
+  assert.doesNotMatch(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Start with your trade|Start with a free audit/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Growth Plan/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /No Website Yet/);
   assert.doesNotMatch(fs.readFileSync(path.join(root, "index.html"), "utf8"), /BUILT FOR US LOCAL BUSINESSES/i);

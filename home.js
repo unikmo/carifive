@@ -96,6 +96,27 @@ if (typeof document !== "undefined") (function () {
     status.textContent="";
     tabs[i].focus();
   }
+  function openHero(i){
+    form.hidden=false;
+    gate.hidden=true;
+    result.hidden=true;
+    back.hidden=true;
+    choose(i);
+    const field=i?form.elements.description:urlInput;
+    field.focus();
+    if(!i){
+      const end=urlInput.value.length;
+      urlInput.setSelectionRange(end,end);
+    }
+  }
+  document.querySelectorAll("[data-hero-tab]").forEach(function(link){
+    link.addEventListener("click",function(event){
+      event.preventDefault();
+      const reduce=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      document.querySelector("#executive-report").scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
+      openHero(Number(link.getAttribute("data-hero-tab")));
+    });
+  });
   tabs.forEach((t,i)=>{
     t.onclick=()=>choose(i);
     t.onkeydown=e=>{
