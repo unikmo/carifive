@@ -107,6 +107,26 @@ body.home{background:#fcfbf7;color:#172f2b}
 .auth-form input{padding:12px 14px;border:1px solid #cbd5ce;border-radius:9px;font:16px/1.45 system-ui}
 .auth-form .cf-action{display:block;background:#006c51;color:#fff;border:0;border-radius:9px;padding:14px 9px;font-size:16px;width:100%;cursor:pointer}
 .auth-link{background:none;border:0;color:#136454;padding:0;cursor:pointer;text-decoration:underline;font:14px/1.4 system-ui}
+.dash{width:min(980px,92%);margin:36px auto 80px}
+.dash h1{font:400 clamp(2rem,4vw,2.8rem)/1.15 Georgia,serif;margin:0 0 8px}
+.dash-lead{color:#495958;margin:0 0 22px}
+.dash-social,.dash-drafts,.price-page{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.dash-social-card,.dash-draft,.dash-prefs{background:#fff;border:1px solid #e3e8e1;border-radius:16px;padding:18px}
+.dash-social-card h2,.dash-draft .dash-platform{font:400 1.15rem/1.2 Georgia,serif;margin:0 0 6px}
+.dash-social-status{margin:0;color:#113F2B;font-weight:700}
+.dash-social-note,.dash-note,.dash-offer{color:#495958;font-size:14px}
+.dash-prefs{margin:22px 0}
+.dash-prefs summary{cursor:pointer;font-weight:700}
+.dash-prefs form,.dash form{display:grid;gap:12px;margin-top:14px}
+.dash-prefs label{display:grid;gap:6px;font-size:14px}
+.dash input,.dash textarea{padding:12px 14px;border:1px solid #cbd5ce;border-radius:9px;font:16px/1.45 system-ui;width:100%}
+.dash-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.dash-actions button,.dash-edit button,.price-page .price-cta,.dash .price-cta{background:#113F2B;border-color:#113F2B;color:#fff;border-radius:9px;padding:10px 12px;cursor:pointer}
+.dash .cf-tabs button{background:none;border:0;border-bottom:2px solid transparent;color:#60706f;padding:10px 0;cursor:pointer}
+.dash .cf-tabs [aria-selected=true]{color:#05634c;border-color:#05634c}
+.dash-edit{display:flex;gap:8px;margin-top:10px}
+.dash .cf-action{display:block;background:#006c51;color:#fff;border:0;border-radius:9px;padding:14px 9px;font-size:16px;width:100%;cursor:pointer}
+@media(max-width:750px){.dash-social,.dash-drafts,.price-page{grid-template-columns:1fr}}
 #report-status:empty{display:none}
 @media(max-width:850px){.home .cf-hero{width:min(580px,92%);min-height:calc(100svh - 168px);padding:36px 0 72px}.cf-tabs{gap:15px}.cf-preview{padding:20px}.cf-sample{padding:18px}.cf-controls{gap:9px}}
 

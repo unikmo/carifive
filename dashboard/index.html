@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Dashboard · CariFive</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/editorial-header.css">
+<script src="/pdf-lib.min.js" defer></script>
+<script src="/dashboard/dashboard.js" defer></script>
+</head>
+<body class="dash-page">
+<a class="skip" href="#main">Skip to content</a>
+<header class="cf-head"><nav aria-label="Main navigation" class="cf-row"><a class="brand" href="/" aria-label="CariFive"><span>CariFive<i aria-hidden="true"></i></span><small>AI SOCIAL MEDIA MARKETING FOR SMALL BUSINESSES</small></a><div class="cf-links"><a href="/#executive-report">Free Report</a><a href="/pricing">Pricing</a><a href="/faq/">FAQ</a><a class="cf-sign" href="/dashboard">Dashboard</a></div></nav></header>
+<main id="main" class="dash">
+<p id="dash-status" role="status"></p>
+<section id="dash-intake" hidden>
+<h1>Create your first report</h1>
+<p class="dash-lead">Enter a website or describe the business. The approval queue opens after that.</p>
+<form id="dash-form">
+<div class="cf-tabs" role="tablist" aria-label="Business details">
+<button type="button" role="tab" id="dash-web-tab" aria-selected="true">Enter your website</button>
+<button type="button" role="tab" id="dash-text-tab" aria-selected="false">Describe your business</button>
+</div>
+<div id="dash-web-panel"><input id="dash-url" name="url" aria-label="Business website" value="https://" maxlength="300" inputmode="url"></div>
+<div id="dash-text-panel" hidden><textarea id="dash-description" name="description" aria-label="Business description" rows="3" maxlength="1000" placeholder="What do you offer, and who do you serve?"></textarea></div>
+<button class="cf-action" type="submit">Generate Executive Report</button>
+</form>
+</section>
+<section id="dash-queue" hidden>
+<h1>Approval queue</h1>
+<p class="dash-lead">Review each draft. Nothing publishes until you approve it.</p>
+<div id="dash-social" class="dash-social" aria-label="Connected social accounts"></div>
+<details class="dash-prefs">
+<summary>Business and goal preferences</summary>
+<form id="dash-prefs-form">
+<label>Goal<input name="goal" maxlength="120"></label>
+<label>Tone<input name="tone" maxlength="80"></label>
+<label>Posting cadence<input name="cadence" maxlength="80"></label>
+<button class="button price-cta" type="submit">Save preferences</button>
+</form>
+</details>
+<div id="dash-drafts" class="dash-drafts"></div>
+<p><a class="text-link" id="dash-pdf" hidden>Download executive PDF</a></p>
+</section>
+</main>
+</body>
+</html>

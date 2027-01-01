@@ -13,6 +13,11 @@
 
   function setStatus(text) { status.textContent = text || ""; }
 
+  function afterAuth() {
+    const next = new URLSearchParams(location.search).get("next") || "/dashboard";
+    location.href = next.charAt(0) === "/" && next.charAt(1) !== "/" ? next : "/dashboard";
+  }
+
   function show(mode) {
     signin.hidden = mode !== "signin";
     signup.hidden = mode !== "signup";
@@ -78,7 +83,7 @@
         code: verify.elements.code.value
       });
       if (!result.ok) { setStatus(result.data.message || "That code is not valid."); return; }
-      location.href = "/";
+      afterAuth();
     } catch (error) {
       setStatus("Could not confirm the email.");
     } finally {
@@ -115,7 +120,7 @@
         return;
       }
       if (!result.ok) { setStatus(result.data.message || "Email or password is wrong."); return; }
-      location.href = "/";
+      afterAuth();
     } catch (error) {
       setStatus("Could not sign in.");
     } finally {
