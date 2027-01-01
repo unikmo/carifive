@@ -242,6 +242,9 @@ test("onboarding sits after pricing and the homepage opens the audit", function 
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Describe your business/);
   assert.doesNotMatch(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Start with your trade|Start with a free audit/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Growth Plan/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/dashboard">Sign In/);
+  assert.match(fs.readFileSync(path.join(root, "pricing/index.html"), "utf8"), /AI Reply Assistant/);
+  assert.match(fs.readFileSync(path.join(root, "robots.txt"), "utf8"), /Allow: \/pricing\//);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /No Website Yet/);
   assert.doesNotMatch(fs.readFileSync(path.join(root, "index.html"), "utf8"), /BUILT FOR US LOCAL BUSINESSES/i);
   assert.doesNotMatch(fs.readFileSync(path.join(root, "index.html"), "utf8"), /campaign-pills/);

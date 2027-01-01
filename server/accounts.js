@@ -368,7 +368,7 @@ function confirmCode(store, email, code) {
 function verifyPage(ok, message) {
   return "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><meta name=\"robots\" content=\"noindex\"><title>Confirm email · CariFive</title><link rel=\"stylesheet\" href=\"/styles.css\"></head><body><main class=\"container\" style=\"padding:64px 0\"><h1>" +
     (ok ? "Email confirmed" : "Confirmation failed") +
-    "</h1><p>" + message + "</p><p><a href=\"/signup/\">" + (ok ? "Sign in" : "Back to sign in") + "</a></p></main></body></html>";
+    "</h1><p>" + message + "</p><p><a href=\"/signup/?next=/dashboard\">" + (ok ? "Sign in" : "Back to sign in") + "</a></p></main></body></html>";
 }
 
 module.exports = {

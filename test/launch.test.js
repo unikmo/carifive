@@ -67,7 +67,7 @@ test("homepage, legal pages, robots, inquiry intake, and admin auth", async func
     assert.equal(normalizeWebsiteUrl("https://"), "");
     assert.equal(normalizeWebsiteUrl("   "), "");
     assert.match(home.text, /AI SOCIAL MEDIA MARKETING FOR SMALL BUSINESSES/);
-    assert.match(home.text, /href="\/signup\/"/);
+    assert.match(home.text, /href="\/dashboard">Sign In/);
     assert.doesNotMatch(home.text, /Email delivery is currently unavailable/);
     assert.match(home.text, /We’ll email the PDF and a download link\./);
     assert.match(home.text, /pdf-lib\.min\.js/);
@@ -98,7 +98,16 @@ test("homepage, legal pages, robots, inquiry intake, and admin auth", async func
     assert.match(home.text, /Growth Plan/);
     assert.match(home.text, /\$179/);
     assert.match(home.text, /\$1,611\/yr/);
-    assert.match(home.text, /\$490\/mo/);
+    assert.match(home.text, /href="\/dashboard">Sign In/);
+    assert.match(home.text, /href="\/pricing">Pricing/);
+    assert.doesNotMatch(home.text, /chat\.carifive\.de\/c\/new|chat\.carifive\.de\/login/);
+    const pricingPage = await request(port, "GET", "/pricing/");
+    assert.equal(pricingPage.status, 200);
+    assert.match(pricingPage.text, /AI Reply Assistant/);
+    assert.match(pricingPage.text, /\$49/);
+    assert.match(pricingPage.text, /Paid Campaign Launch/);
+    assert.match(pricingPage.text, /\$250/);
+    assert.match(pricingPage.text, /\$299–\$499/);
     assert.match(home.text, /No Website Yet/);
     assert.match(home.text, /\$299–\$499/);
     assert.match(home.text, /href="\/imprint"/);
@@ -184,6 +193,8 @@ test("homepage, legal pages, robots, inquiry intake, and admin auth", async func
     assert.match(faq.text, /\$1,611/);
     assert.match(faq.text, /\$490/);
     assert.match(faq.text, /\$299–\$499/);
+    assert.match(faq.text, /\$49/);
+    assert.match(faq.text, /Paid Campaign Launch/);
     const questions = [
       "How is CariFive different from hiring a marketing agency or using a generic AI tool?",
       "Will the drafts sound like generic AI, or like my actual business?",
@@ -211,7 +222,7 @@ test("homepage, legal pages, robots, inquiry intake, and admin auth", async func
       "/", "/imprint/", "/privacy/", "/terms/", "/faq/", "/find-your-business/",
       "/intake/", "/start/", "/audit/", "/chat/", "/admin/", "/signup/",
       "/industries/local-services/", "/industries/local-services/trades/hvac/",
-      "/industries/local-services/health-medical/dentistry/"
+      "/industries/local-services/health-medical/dentistry/", "/pricing/"
     ];
     for (const page of headerPages) {
       const headers = page === "/admin/" ? auth : {};
@@ -228,12 +239,15 @@ test("homepage, legal pages, robots, inquiry intake, and admin auth", async func
     assert.equal(robots.status, 200);
     assert.match(robots.text, /Allow: \/imprint\//);
     assert.match(robots.text, /Allow: \/faq\//);
+    assert.match(robots.text, /Allow: \/pricing\//);
+    assert.match(robots.text, /Disallow: \/dashboard/);
     assert.match(robots.text, /Disallow: \/admin/);
     assert.match(robots.text, /Disallow: \/api/);
     assert.doesNotMatch(robots.text, /^Allow: \/$/m);
     const sitemap = await request(port, "GET", "/sitemap.xml");
     assert.equal(sitemap.status, 200);
     assert.match(sitemap.text, /https:\/\/carifive.de\/faq\//);
+    assert.match(sitemap.text, /https:\/\/carifive.de\/pricing\//);
 
     const created = await request(port, "POST", "/api/inquiries", {
       website: "https://austindental.example",

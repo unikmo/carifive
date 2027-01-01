@@ -17,6 +17,7 @@ const CariFive = require("../journey/engine.js");
 const Marketing = require("../journey/marketing.js");
 const { createAccountFlow } = require("./accounts");
 const { createHomepageReportFlow } = require("./homepage-report");
+const { createDashboardFlow } = require("./dashboard");
 const { sendAdminAlert } = require("./admin-alert");
 
 const root = path.join(__dirname, "..");
@@ -528,12 +529,14 @@ function createApp(options) {
   const auditOptions=options||{};
   const accountFlow=createAccountFlow({store,options:auditOptions,readJson,send});
   const homepageReports=createHomepageReportFlow({store,options:auditOptions,readJson,send});
+  const dashboardFlow=createDashboardFlow({store,readJson,send,createAudit:function(storeArg,body){return createAudit(storeArg,body,auditOptions);},playbookBook,root});
   const server = http.createServer(async function (req, res) {
     try {
       const url = new URL(req.url, "http://127.0.0.1");
       res.carifivePrivate = isPrivatePath(url.pathname);
       if (await accountFlow.handle(req, res, url)) return;
       if (await homepageReports.handle(req, res, url)) return;
+      if (await dashboardFlow.handle(req, res, url)) return;
       const proto = String(req.headers["x-forwarded-proto"] || "").split(",")[0].trim().toLowerCase();
       if (proto === "http") {
         res.writeHead(301, {
@@ -543,7 +546,7 @@ function createApp(options) {
         res.end();
         return;
       }
-      if ((url.pathname === "/imprint" || url.pathname === "/privacy" || url.pathname === "/terms" || url.pathname === "/faq" || url.pathname === "/admin" || url.pathname === "/signup" || url.pathname === "/verify") && req.method === "GET") {
+      if ((url.pathname === "/imprint" || url.pathname === "/privacy" || url.pathname === "/terms" || url.pathname === "/faq" || url.pathname === "/admin" || url.pathname === "/signup" || url.pathname === "/verify" || url.pathname === "/pricing") && req.method === "GET") {
         res.writeHead(301, { location: url.pathname + "/" + url.search, "cache-control": "no-store" });
         res.end();
         return;

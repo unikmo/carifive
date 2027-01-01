@@ -12,6 +12,8 @@ Allow: /terms
 Allow: /terms/
 Allow: /faq
 Allow: /faq/
+Allow: /pricing
+Allow: /pricing/
 Allow: /styles.css
 Allow: /editorial-header.css
 Allow: /home.js
