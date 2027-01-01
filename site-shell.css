@@ -1,0 +1,19 @@
+/* Single shared shell, scoped so existing customer-account layouts stay intact. */
+.site-header{background:#f7f7f5;border-bottom:1px solid #e3e3df;box-sizing:border-box}
+.site-header .container,.footer .container{max-width:1120px;width:100%;margin:0 auto;padding-inline:36px;box-sizing:border-box}
+.site-header .nav{display:flex;align-items:center;justify-content:space-between;gap:24px;padding-block:24px;min-height:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.site-header .brand{display:inline-flex;align-items:center;gap:.14em;text-decoration:none;letter-spacing:0;color:#141414;font-weight:400;white-space:nowrap}
+.site-header .brand-cari{font-family:Georgia,"Iowan Old Style","Palatino Linotype",serif;font-size:1.62rem;font-weight:500;letter-spacing:-.03em;line-height:1;color:#141414}
+.site-header .brand-five{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:1.18rem;font-weight:650;letter-spacing:-.015em;line-height:1;color:#141414}
+.site-header .brand-dot{width:.42rem;height:.42rem;border-radius:50%;background:#c4a574;margin:0 0 0 .08rem;flex:0 0 auto;align-self:center}
+.site-header .nav-links{display:flex;flex-wrap:wrap;gap:26px;align-items:center}
+.site-header .nav-links a{font:650 .88rem/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;text-decoration:none;color:#414e46;padding-block:5px}
+.site-header .nav-links a:hover,.footer-links a:hover{text-decoration:underline;text-underline-offset:4px}
+.site-header a:focus-visible,.footer a:focus-visible{outline:2px solid #285b51;outline-offset:4px}
+.footer{background:#f7f7f5;border-top:1px solid #e3e3df;padding:28px 0;color:#5e5e5e;font:400 .85rem/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.footer .footer-inner{display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}
+.footer .footer-links{display:flex;gap:17px;flex-wrap:wrap;align-items:center}
+.footer .footer-links a{color:inherit;text-decoration:none}
+@media(max-width:520px){.site-header .container,.footer .container{padding-inline:22px}.site-header .nav{gap:15px;padding-block:18px;flex-wrap:wrap;align-items:center;flex-direction:row}.site-header .nav-links{gap:13px;font-size:.81rem}.site-header .nav-links a{font-size:.81rem}.footer .footer-inner{align-items:flex-start;flex-direction:column;gap:10px}}
+
+.footer .footer-links{gap:10px}.footer .footer-links a+a::before{content:"·";display:inline-block;margin-right:10px;color:#94a3b8;text-decoration:none}

@@ -61,17 +61,9 @@
   }
 
   function offerChecklist(payload) {
-    document.querySelector("#offline-campaigns").innerHTML = CariFiveMarketing.sampleHtml(payload.audit);
-    const state = { version: 2, id: payload.id, audit: payload.audit, submission: null, brief: null, fetchError: payload.fetchError || "" };
-    CariFiveStore.save(state);
-    const model = payload.audit.checklist || CariFive.checklistFromAudit(payload.audit);
-    const html = "<!doctype html><html><head><meta charset=\"utf-8\"><title>Checklist</title></head><body>" + CariFive.checklistHtml(model) + "</body></html>";
-    const htmlLink = document.querySelector("#download-html");
-    const jsonLink = document.querySelector("#download-json");
-    htmlLink.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
-    jsonLink.href = URL.createObjectURL(new Blob([CariFive.checklistFile(payload.audit, CariFive.checklistAnswers(payload.audit))], { type: "application/json" }));
-    document.querySelector("#upload-next").href = "/checklist/?id=" + encodeURIComponent(payload.id);
-    show("ready");
+    // The explicit no-website checklist-only path goes to the same smart setup.
+    CariFiveStore.save({version:2,id:payload.id,audit:payload.audit,submission:null,brief:null,fetchError:payload.fetchError||""});
+    location.href="/checklist/?id="+encodeURIComponent(payload.id);
   }
 
   function saveInquiry(body) {

@@ -21,10 +21,10 @@ def release_files():
     if len(c["entries"]) != 58 or len({e["url"] for e in c["entries"]}) != 58:
         raise RuntimeError("Catalogue count mismatch")
     files=set()
-    for name in ("index.html","styles.css","favicon.svg","sitemap.xml","robots.txt","catalogue.json","pricing.json","home.js","playbook-ui.js"):
+    for name in ("index.html","styles.css","editorial-header.css","site-shell.css","favicon.svg","sitemap.xml","robots.txt","catalogue.json","pricing.json","home.js","playbook-ui.js","pdf-lib.min.js"):
         if (ROOT/name).is_file(): files.add(name)
     if (ROOT/"data"/"playbooks.json").is_file(): files.add("data/playbooks.json")
-    for folder in ("industries","start","find-your-business","intake","audit","checklist","consulting-brief","onboarding","kit","journey","chat","imprint","privacy","terms","faq","admin"):
+    for folder in ("industries","start","find-your-business","intake","audit","checklist","consulting-brief","onboarding","kit","journey","chat","imprint","privacy","terms","faq","admin","activate"):
         for p in (ROOT/folder).rglob("*"):
             if p.is_file() and p.suffix.lower() in {".html",".css",".js",".svg",".png",".jpg",".jpeg",".webp",".ico",".woff2"} and not any(x.startswith(".") for x in p.relative_to(ROOT).parts):
                 if p.is_symlink(): raise RuntimeError("Symlink in release")
@@ -35,7 +35,7 @@ def release_files():
         for i in (3,4,5):
             if "/".join(url.strip("/").split("/")[:i-1])+"/index.html" not in files:
                 raise RuntimeError("Missing catalogue parent or page: "+url)
-    required={"index.html","styles.css","start/index.html","start/start.js","sitemap.xml","find-your-business/index.html","pricing.json","intake/index.html","audit/index.html","checklist/index.html","consulting-brief/index.html","onboarding/index.html","kit/index.html","kit/kit.js","journey/engine.js","journey/marketing.js","journey/document.css","chat/index.html","faq/index.html","imprint/index.html","privacy/index.html","terms/index.html"}
+    required={"index.html","styles.css","editorial-header.css","home.js","pdf-lib.min.js","start/index.html","start/start.js","sitemap.xml","find-your-business/index.html","pricing.json","intake/index.html","audit/index.html","checklist/index.html","consulting-brief/index.html","onboarding/index.html","kit/index.html","kit/kit.js","journey/engine.js","journey/marketing.js","journey/document.css","chat/index.html","faq/index.html","imprint/index.html","privacy/index.html","terms/index.html","data/playbooks.json"}
     if not required<=files: raise RuntimeError("Missing required release files")
     parsers={}
     for f in files:

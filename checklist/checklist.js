@@ -1,110 +1,39 @@
 "use strict";
 (function () {
-  const main = document.querySelector("#main");
-  const params = new URLSearchParams(location.search);
+  const main=document.querySelector("#main"),params=new URLSearchParams(location.search);
+  function e(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+  function option(name,id,label,checked,type){
+    return '<label class="setup-pill"><input name="'+e(name)+'" type="'+type+'" value="'+e(id)+'" '+(checked?"checked ":"")+(type==="radio"?"required":"")+'><span>'+e(label)+'</span></label>';
+  }
   function render(state) {
-    if (!state || !state.audit) {
-      main.innerHTML = "<h1>Start with the reading.</h1><p><a class=\"button\" href=\"/intake/\">Start</a></p>";
-      return;
-    }
-    const model = (state.audit && state.audit.checklist) || CariFive.checklistFromAudit(state.audit);
-    main.innerHTML = "<h1>Correct the reading. Write what you want.</h1>" + CariFive.checklistHtml(model) + "<p id=\"check-status\" class=\"status\" role=\"status\"></p><div class=\"actions\"><button class=\"button\" type=\"button\" id=\"submit-checklist\">Send checklist</button><button class=\"button quiet\" type=\"button\" id=\"download-checklist\">Download a copy</button><label class=\"button quiet\">Upload a completed copy<input id=\"upload-checklist\" type=\"file\" accept=\"application/json,.json\" hidden></label></div>";
-    const status = document.querySelector("#check-status");
-    const saved = state.submission && state.submission.answers;
-    if (saved) {
-      ["businessName", "website", "niche", "geography", "goals", "constraints", "followUp"].forEach(function (name) {
-        const field = document.querySelector("[name=\"" + name + "\"]");
-        if (field && saved[name]) field.value = saved[name];
-      });
-      Object.keys(saved.corrections || {}).forEach(function (itemId) {
-        const field = document.querySelector("[name=\"correction-" + itemId + "\"]");
-        if (field && saved.corrections[itemId]) field.value = saved.corrections[itemId];
-      });
-    }
-    function answersFromForm() {
-      const corrections = {};
-      model.corrections.forEach(function (row) {
-        corrections[row.id] = document.querySelector("[name=\"correction-" + row.id + "\"]").value;
-      });
-      return {
-        businessName: document.querySelector("[name=\"businessName\"]").value,
-        website: document.querySelector("[name=\"website\"]").value,
-        niche: document.querySelector("[name=\"niche\"]").value,
-        geography: document.querySelector("[name=\"geography\"]").value,
-        goals: document.querySelector("[name=\"goals\"]").value,
-        constraints: document.querySelector("[name=\"constraints\"]").value,
-        followUp: document.querySelector("[name=\"followUp\"]").value,
-        corrections: corrections
-      };
-    }
-    function finish(result) {
-      if (!result || result.error === "goals-required") {
-        status.textContent = "Write what you want this year. The red example is not your answer.";
-        document.querySelector("[name=\"goals\"]").focus();
-        return;
-      }
-      if (result.error === "example-goal") {
-        status.textContent = "That goal is the red example. Replace it with your own words.";
-        document.querySelector("[name=\"goals\"]").focus();
-        return;
-      }
-      if (result.error === "bad-file") {
-        status.textContent = "That file is not a completed checklist.";
-        return;
-      }
-      if (result.error === "wrong-audit") {
-        status.textContent = "That file belongs to a different reading.";
-        return;
-      }
-      if (result.error) {
-        status.textContent = "We could not use that checklist. Check the file and try again.";
-        return;
-      }
-      state.submission = result.checklist || result.submission;
-      state.brief = null;
-      CariFiveStore.save(state);
-      location.href = "/consulting-brief/?id=" + encodeURIComponent(state.id);
-    }
-    document.querySelector("#submit-checklist").addEventListener("click", function () {
-      const local = CariFive.submitChecklist(state.audit, answersFromForm(), "form");
-      if (local.error) { finish(local); return; }
-      fetch("/api/audits/" + encodeURIComponent(state.id) + "/checklist", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ answers: local.submission.answers })
-      }).then(function (response) { return response.json().then(function (payload) { return { ok: response.ok, payload: payload }; }); })
-        .then(function (result) { finish(result.ok ? result.payload : result.payload); })
-        .catch(function () { status.textContent = "We could not save the checklist. Try again in a moment."; });
-    });
-    document.querySelector("#download-checklist").addEventListener("click", function () {
-      const blob = new Blob([CariFive.checklistFile(state.audit, answersFromForm())], { type: "application/json" });
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = "carifive-checklist.json";
-      link.click();
-      URL.revokeObjectURL(link.href);
-    });
-    document.querySelector("#upload-checklist").addEventListener("change", function (event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      if (file.size > 200000) { status.textContent = "That file is too large."; return; }
-      const data = new FormData();
-      data.append("file", file, file.name);
-      fetch("/api/audits/" + encodeURIComponent(state.id) + "/checklist", { method: "POST", body: data })
-        .then(function (response) { return response.json().then(function (payload) { payload.ok = response.ok; return payload; }); })
-        .then(function (payload) { finish(payload.ok ? payload : payload); })
-        .catch(function () { status.textContent = "The upload did not go through."; });
+    if(!state?.audit){main.innerHTML='<div class="setup-panel"><p class="setup-kicker">STEP 2</p><h1>Start with your free audit.</h1><a class="button setup-cta" href="/intake/">Start free audit →</a></div>';return;}
+    const model=state.audit.smartSetup||CariFive.smartSetupFromAudit(state.audit),saved=state.submission?.answers?.smartSetup;
+    main.innerHTML='<div class="setup-panel"><p class="setup-kicker">STEP 2 <span>30-SECOND SMART SETUP</span></p><h1>Shape your next campaign.</h1><p class="setup-lede">We’ve read your business. Pick what matters to you and we’ll build your plan.</p>'+
+      '<dl class="setup-identity"><div><dt>Business name</dt><dd>'+e(model.businessName)+'</dd></div><div><dt>Archetype</dt><dd>'+e(model.archetype)+'</dd></div><div><dt>Trade / niche</dt><dd>'+e(model.niche)+'</dd></div></dl>'+
+      '<form id="smart-setup" class="smart-setup"><fieldset><legend><span>01</span> Primary goal</legend><div class="setup-options">'+Object.entries(model.goals).map(([id,label])=>option("goal",id,label,saved?.goal===id,"radio")).join("")+'</div></fieldset>'+
+      '<fieldset><legend><span>02</span> Brand tone</legend><div class="setup-options">'+Object.entries(model.tones).map(([id,label])=>option("tone",id,label,(saved?.tone||model.defaultTone)===id,"radio")).join("")+'</div></fieldset>'+
+      '<fieldset><legend><span>03</span> Campaign channels</legend><div class="setup-options setup-toggles">'+Object.entries(model.channels).map(([id,label])=>option("channel",id,label,saved?saved.channels.includes(id):true,"checkbox")).join("")+'</div></fieldset>'+
+      '<label class="setup-note" for="setup-note">Anything specific to highlight or avoid? <span>(Optional)</span><input id="setup-note" name="note" type="text" maxlength="240" autocomplete="off" placeholder="e.g. Highlight our new service; avoid discounts." value="'+e(saved?.note||"")+'"></label>'+
+      '<div class="setup-submit"><button class="button setup-cta" type="submit" id="generate-plan">Generate My Plan <span aria-hidden="true">→</span></button><p class="setup-small">Nothing is published or sent without your approval.</p></div><p id="check-status" class="status" role="status" aria-live="polite"></p></form></div>';
+    const form=document.querySelector("#smart-setup"),status=document.querySelector("#check-status"),button=document.querySelector("#generate-plan");
+    form.addEventListener("submit",async function(event){
+      event.preventDefault();
+      if(button.disabled)return;
+      const data=new FormData(form),setup={goal:data.get("goal"),tone:data.get("tone"),channels:data.getAll("channel"),note:data.get("note")||""};
+      if(!setup.channels.length){status.textContent="Choose at least one campaign channel.";return;}
+      button.disabled=true;status.textContent="Saving your preferences…";
+      try {
+        const response=await fetch("/api/audits/"+encodeURIComponent(state.id)+"/checklist",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({setup})});
+        const payload=await response.json();if(!response.ok||!payload.checklist)throw Error(payload.error||"save");
+        state.submission=payload.checklist;state.brief=null;CariFiveStore.save(state);
+        location.href="/consulting-brief/?id="+encodeURIComponent(state.id);
+      }catch(error){status.textContent=error.message==="invalid-channels"?"Choose at least one campaign channel.":"We couldn’t save your setup. Please try again.";button.disabled=false;}
     });
   }
-  const stored = CariFiveStore.load();
-  const id = params.get("id") || (stored && stored.id);
-  if (!id) { render(null); return; }
-  fetch("/api/audits/" + encodeURIComponent(id)).then(function (response) {
-    if (!response.ok) throw new Error("missing");
-    return response.json();
-  }).then(function (record) {
-    const state = { version: 2, id: record.id, audit: record.audit, submission: record.checklist, brief: record.brief };
-    CariFiveStore.save(state);
-    render(state);
-  }).catch(function () { render(stored && stored.audit ? stored : null); });
+  const stored=CariFiveStore.load(),id=params.get("id")||stored?.id;
+  if(!id){render(null);return;}
+  fetch("/api/audits/"+encodeURIComponent(id)).then(response=>{if(!response.ok)throw Error("missing");return response.json();}).then(record=>{
+    const state={version:2,id:record.id,audit:record.audit,submission:record.checklist,brief:record.brief};
+    CariFiveStore.save(state);render(state);
+  }).catch(()=>render(stored?.id===id?stored:null));
 })();

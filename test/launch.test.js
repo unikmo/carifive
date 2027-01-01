@@ -43,11 +43,15 @@ test("homepage, legal pages, robots, inquiry intake, and admin auth", async func
   try {
     const home = await request(port, "GET", "/");
     assert.equal(home.status, 200);
-    assert.match(home.text, /Win more customers without hiring an agency\./);
-    assert.match(home.text, /Niche-specific campaigns, customer follow-ups, and social drafts built around how you actually work\. Nothing publishes or sends until you click approve\./);
-    assert.match(home.text, /See what you're missing — free/);
-    assert.match(home.text, /Next trade/);
-    assert.match(home.text, /Search or select a trade/);
+    assert.match(home.text, /AI social media marketing built to win more customers\./);
+    assert.match(home.text, /Built for small businesses in your specific niche\. Tailored social posts and offers shaped around how you actually work\. Nothing publishes or sends until you click approve\./);
+    assert.match(home.text, /Generate Free Executive Report \(PDF\)/);
+    assert.match(home.text, /LIVE NICHE PREVIEW/);
+    assert.match(home.text, /Next niche/);
+    assert.match(home.text, /Preview by industry or niche/);
+    assert.match(home.text, /AI SOCIAL MEDIA MARKETING FOR SMALL BUSINESSES/);
+    assert.match(home.text, /href="https:\/\/chat\.carifive\.de\/login"/);
+    assert.match(home.text, /pdf-lib\.min\.js/);
     assert.match(home.text, /aria-live="polite"/);
     assert.match(home.text, /Explore all 58 trades/);
     assert.match(home.text, /01\. Enter your website or trade|01\.<\/span> Enter your website or trade/);
@@ -231,6 +235,13 @@ test("homepage, legal pages, robots, inquiry intake, and admin auth", async func
     const redirected = await request(port, "GET", "/privacy/", null, { "x-forwarded-proto": "http", "x-forwarded-host": "carifive.de" });
     assert.equal(redirected.status, 301);
     assert.equal(redirected.headers.get("location"), "https://carifive.de/privacy/");
+    const pdf = await request(port, "GET", "/pdf-lib.min.js");
+    assert.equal(pdf.status, 200);
+    const headerCss = await request(port, "GET", "/editorial-header.css");
+    assert.equal(headerCss.status, 200);
+    const homeJs = await request(port, "GET", "/home.js");
+    assert.match(homeJs.text, /\/api\/inquiries/);
+    assert.match(homeJs.text, /PDFLib/);
   } finally {
     await close(app);
     fs.rmSync(dataDir, { recursive: true, force: true });

@@ -13,7 +13,9 @@ Allow: /terms/
 Allow: /faq
 Allow: /faq/
 Allow: /styles.css
+Allow: /editorial-header.css
 Allow: /home.js
+Allow: /pdf-lib.min.js
 Allow: /favicon.svg
 Allow: /catalogue.json
 Allow: /playbooks.json

@@ -222,10 +222,12 @@ test("onboarding sits after pricing and the homepage opens the audit", function 
   assert.ok(onboarding.indexOf('id="pricing-slot"') < onboarding.indexOf('id="onboarding"'));
   assert.match(onboarding, /Your details/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /href="\/intake\/"/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Win more customers without hiring an agency\./);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Niche-specific campaigns, customer follow-ups, and social drafts built around how you actually work\. Nothing publishes or sends until you click approve\./);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /YOUR CAMPAIGN/);
-  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Next trade/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /AI social media marketing built to win more customers\./);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Generate Free Executive Report \(PDF\)/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /LIVE NICHE PREVIEW/);
+  assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Next niche/);
+  assert.match(fs.readFileSync(path.join(root, "home.js"), "utf8"), /\/api\/inquiries/);
+  assert.match(fs.readFileSync(path.join(root, "checklist/checklist.js"), "utf8"), /smart-setup|Generate My Plan/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Explore all 58 trades/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /Growth Plan/);
   assert.match(fs.readFileSync(path.join(root, "index.html"), "utf8"), /No Website Yet/);
@@ -294,11 +296,9 @@ function pdfPages(file) {
   return matches ? matches.length : 0;
 }
 
-test("printed summary is 5–6 pages and the detailed audit is 14–18", { timeout: 90000 }, function (t) {
-  if (!fs.existsSync("/usr/bin/google-chrome") && !fs.existsSync("/usr/bin/chromium")) {
-    t.skip("Chrome is not installed");
-    return;
-  }
+test("legacy printable reports retain measured pagination", { timeout: 90000 }, function (t) {
+  const chrome=["/usr/bin/google-chrome","/usr/bin/chromium"].find(file=>fs.existsSync(file)&&spawnSync(file,["--version"],{encoding:"utf8"}).status===0);
+  if(!chrome){t.skip("Full Chrome executable is not installed; executive layout tested separately");return;}
   const audit = auditFor({ url: "https://leipzig-heizung.de" });
   const css = fs.readFileSync(path.join(root, "journey/document.css"), "utf8");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "carifive-audit-"));
@@ -308,7 +308,7 @@ test("printed summary is 5–6 pages and the detailed audit is 14–18", { timeo
     const html = "<!doctype html><html><head><meta charset=\"utf-8\"><style>" + css + "</style></head><body>" + CariFive.documentHtml(doc) + "</body></html>";
     fs.writeFileSync(htmlPath, html);
     spawnSync("timeout", [
-      "25", "google-chrome", "--headless", "--disable-gpu", "--no-sandbox",
+      "25", chrome, "--headless", "--disable-gpu", "--no-sandbox",
       "--user-data-dir=" + path.join(dir, name + "-profile"),
       "--no-pdf-header-footer", "--print-to-pdf=" + pdfPath, htmlPath
     ], { encoding: "utf8" });

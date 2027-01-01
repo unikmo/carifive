@@ -120,8 +120,45 @@
     return /\b(more|grow|growth|increase|new customers?|revenue|bookings?|enquir)/i.test(goals || "");
   }
 
+  function smartPlan(audit,answers) {
+    const setup=answers.smartSetup, strategy=audit.managed?.strategy||{}, name=nameOf(answers,audit);
+    const goalActions={
+      leads:"Show the most credible offer and remove enquiry friction. Measure qualified enquiries, booked calls or bookings; establish a baseline first.",
+      reengage:"Start with relevant past customers who may lawfully be contacted. Segment by last service or purchase; measure replies and repeat bookings, not send volume.",
+      launch:"Validate the offer and capacity with the owner, then launch a clear announcement and measure enquiries or orders against the launch baseline.",
+      authority:"Turn documented expertise, proof and useful educational material into a credible series. Measure qualified profile visits and enquiries, not vanity impressions."
+    };
+    const channelActions={
+      followup:"Prepare targeted follow-up email drafts for existing, permissioned contacts; confirm workflow, consent and timing before sending.",
+      social:"Prepare social drafts with visual direction and a relevant CTA, using the confirmed tone; test the channel the target buyer actually uses.",
+      offer:"Prepare offer or announcement copy around the verified offer, with one clear conversion action; confirm scope, price and capacity before publishing."
+    };
+    const voiceActions={warm:"Use conversational and welcoming language without hype.",direct:"Use clear, short, practical wording with an explicit next action.",executive:"Use precise, restrained, decision-maker language and evidence-led benefits."};
+    const gap=strategy.gaps?.[0],icp=strategy.icp?.[0];
+    const how=[goalActions[setup.goal],
+      ...(gap?["Website opportunity to validate: "+gap.title+". Suggested update: "+gap.fix]:[]),
+      ...(icp?[setup.goal==="reengage"?"Priority audience: past, permissioned customers in the segment "+icp.buyer+". Adapt the audit’s angle to their existing relationship.":"Priority audience: "+icp.buyer+". Proposed hook: "+icp.hook]:[]),
+      ...setup.channels.map(c=>channelActions[c]),voiceActions[setup.tone],
+      ...(setup.note?["Owner instruction to honor: "+setup.note]:[]),
+      "Review the drafts and establish the baseline before publishing, sending or spending."
+    ];
+    const supports=[...(strategy.executive?.situation?[strategy.executive.situation.statement]:[]),
+      "Your selected goal: "+answers.goals+". Brand tone: "+answers.brandTone+".",
+      "Selected campaign outputs: "+answers.channels.join(", ")+"."
+    ];
+    const challenges=[...(strategy.executive?.complication?[strategy.executive.complication.statement]:[]),
+      ...(setup.note?["Apply the owner's note to every draft: "+setup.note]:[]),
+      "Validate capacity, consent, claims and commercial terms before launch."
+    ];
+    const planStrategy={goal:setup.goal,tone:setup.tone,channels:setup.channels,note:setup.note};
+    return {title:"Your 30-day marketing plan",niche:audit.niche,geography:answers.geography||"",goals:answers.goals,constraints:answers.constraints,
+      businessName:name,brandTone:answers.brandTone,channels:answers.channels,smartSetup:planStrategy,supports,challenges,
+      unusual:icp?icp.hook:goalActions[setup.goal],
+      how,pagesNote:"Based on the reviewed business audit and your three choices. Every draft waits for your approval.",noWebsite:!!audit.noWebsite};
+  }
   function planFrom(audit, submission) {
     const answers = submission.answers;
+    if(answers.smartSetup)return smartPlan(audit,answers);
     const book = playbook(audit.niche && audit.niche.slug);
     const place = placeOf(answers, audit);
     const name = nameOf(answers, audit);
@@ -193,6 +230,24 @@
     const name = nameOf(answers, audit);
     const voice = (options && options.voice) || ("Write as " + name + ": plain, specific, and close to how you already speak with customers in " + place + ".");
     const paidAllowed = !!(options && options.paidAllowed);
+    if(answers.smartSetup){
+      const selected=answers.smartSetup.channels,channelKind={followup:"followup",social:"social",offer:"pages"};
+      const drafts=[draft("voice-1","voice","Confirmed brand voice",answers.brandTone+" · "+(answers.smartSetup.note||"Use the approved public facts and avoid invented claims."),"none")];
+      for(const key of selected){
+        const keyword=key==="followup"?/email|follow.up/i:key==="social"?/social|facebook|instagram|linkedin|tiktok/i:/website|landing|offer|announcement/i;
+        const sample=(audit.managed?.samples||[]).find(c=>keyword.test(c.channel));
+        // The free samples were not generated from the private preferences.
+        // They are source material, not falsely marked final ready-to-send copy.
+        const title=({followup:"Customer follow-up email",social:"Social draft",offer:"Offer / announcement copy"})[key];
+        const instruction="Goal: "+answers.goals+". Tone: "+answers.brandTone+". "+(answers.smartSetup.note?"Owner note: "+answers.smartSetup.note+". ":"")+
+          (sample?"Adapt this audit example for the selected goal and tone: "+sample.post+" Verify: "+sample.checks.join("; ")+".":"Prepare the draft from the reviewed business offer and priority audience; confirm missing details rather than inventing them.");
+        drafts.push(draft("smart-"+key,channelKind[key],title+" — drafting brief",instruction,"none"));
+      }
+      drafts.push(draft("month-1","month","Monthly outcome measurement","Record qualified enquiries, bookings, repeat business or relevant proof metrics for the selected goal; establish the baseline before claiming improvement.","none"));
+      return {title:"Marketing kit",businessName:name,niche:audit.niche,geography:answers.geography||"",goals:answers.goals,voice:answers.brandTone,
+        smartSetup:answers.smartSetup,paidAllowed:false,unusual:brief?.unusual||"",jobs:KIT_JOBS.filter(j=>["voice","month",...selected.map(c=>channelKind[c])].includes(j.id)),drafts,
+        metrics:(options&&options.metrics)||{newCustomers:"",revenue:"",adSpend:"",adResults:""},approvalNote:"Drafting briefs are for review; nothing is sent, published or charged without approval.",connectionsNote:"Connect the selected channels only when needed.",noWebsite:!!audit.noWebsite};
+    }
     const drafts = [
       draft("voice-1", "voice", "Voice for posts, ads, emails, and replies", voice, "none"),
       draft("social-1", "social", "Social recommendation", "Put " + name + " where " + book.customers + " in " + place + " already look. Start with one channel you can keep, and post the work you actually do.", "none"),

@@ -48,10 +48,16 @@ function readPage(html, pageUrl) {
   const source = String(html || "");
   const title = strip((source.match(/<title[^>]*>([\s\S]*?)<\/title>/i) || [])[1] || "");
   const description = metaContent(source, "description");
-  const headings = Array.from(source.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/gi)).map(function (match) { return strip(match[1]); }).filter(Boolean).slice(0, 24);
-  const paragraphs = Array.from(source.matchAll(/<p[^>]*>([\s\S]*?)<\/p>/gi)).map(function (match) { return strip(match[1]); }).filter(function (line) { return line.length > 40; }).slice(0, 40);
-  const points = Array.from(source.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)).map(function (match) { return strip(match[1]); }).filter(function (line) { return line.length > 24 && line.length < 400; }).slice(0, 40);
-  const body = strip(source.replace(/<nav\b[\s\S]*?<\/nav>/gi, " ").replace(/<footer\b[\s\S]*?<\/footer>/gi, " "));
+  // Extract primary editorial content before headings, paragraphs and snippets.
+  // Never flatten the entire UI (menus/cookie banners/header/footer) into the report.
+  const editorial = source.replace(/<(script|style|noscript|nav|footer|aside)\b[^>]*>[\s\S]*?<\/\1>/gi," ")
+    .replace(/<(div|section)\b[^>]*(?:id|class)=["'][^"']*(?:cookie[-_ ]?(?:banner|consent|notice|popup)|consent[-_ ]?(?:banner|dialog)|gdpr[-_ ]?banner)[^"']*["'][^>]*>[\s\S]*?<\/\1>/gi," ");
+  const mains=Array.from(editorial.matchAll(/<main\b[^>]*>([\s\S]*?)<\/main>/gi)).map(m=>m[1]);
+  const content=mains.length?mains.join(" "):editorial.replace(/<header\b[^>]*>[\s\S]*?<\/header>/gi," ");
+  const headings = Array.from(content.matchAll(/<h[1-3][^>]*>([\s\S]*?)<\/h[1-3]>/gi)).map(function (match) { return strip(match[1]); }).filter(Boolean).slice(0, 24);
+  const paragraphs = Array.from(content.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)).map(function (match) { return strip(match[1]); }).filter(function (line) { return line.length > 40 && !/^(?:we use cookies|this website uses cookies|cookie consent|we value your privacy)/i.test(line); }).slice(0, 40);
+  const points = Array.from(content.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi)).map(function (match) { return strip(match[1]); }).filter(function (line) { return line.length > 24 && line.length < 400; }).slice(0, 40);
+  const body = strip(content);
   const sentences = body.split(/(?<=[.!?])\s+/).map(function (line) { return line.trim(); }).filter(function (line) { return line.length > 35; }).slice(0, 30);
   const anchors = Array.from(source.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)).map(function (match) {
     return { href: attr(match[1], "href"), text: strip(match[2]) };
