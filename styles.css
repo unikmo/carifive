@@ -16,7 +16,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #141414}
 /* Growth-first landing: editorial type, generous spacing, restrained teal. */
 .growth-hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:56px;align-items:center;padding-block:85px}
 .growth-hero h1{font-size:clamp(2.8rem,5.25vw,5.15rem);line-height:1.02;letter-spacing:-.055em;text-wrap:balance}
-.growth-hero h1 em{color:#285b51}.growth-copy .lead{max-width:600px}
+.growth-hero h1 em{color:#285b51}
 .audit-entry{margin-top:32px}.audit-entry label{display:block;font-size:.83rem;font-weight:720;margin-bottom:8px}
 .audit-entry-row{display:flex;gap:8px;align-items:stretch}.audit-entry-row input{font:inherit;min-width:0;width:100%;border:1px solid #b6bdb7;padding:12px;background:#fff;border-radius:4px}.audit-entry-row .button{font:700 .85rem/1.2 system-ui;cursor:pointer;white-space:nowrap;gap:10px;background:#244f46;border-color:#244f46;border-radius:4px}.audit-entry .fine-print{margin:10px 0 14px}
 .example-panel{padding:22px;background:#fff;border:1px solid #dce2dc;box-shadow:0 16px 48px #25352b0d;border-radius:12px;min-width:0}
@@ -39,7 +39,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #141414}
 .playbook-preview{border:1px solid #d9e0db;background:#fff;padding:22px;margin:24px 0}
 .playbook-preview .sample-post{background:#f1f5f2;border-left:3px solid #154b45;padding:15px 18px}
 .home .growth-hero{padding-block:96px 72px;align-items:start}
-.home .growth-hero h1{font-size:clamp(2.6rem,5vw,4.6rem);max-width:14ch}
+.home .growth-hero h1{font-size:clamp(2.6rem,5vw,4.6rem)}
 .home .section{padding-block:72px}
 .home-explore{padding-block:36px 0}
 .home-explore-inner{display:grid;gap:22px;justify-items:center}
@@ -74,8 +74,8 @@ a:focus-visible,button:focus-visible{outline:2px solid #141414}
 body.home{background:#fcfbf7;color:#172f2b}
 .home .cf-hero{display:block;width:min(640px,92%);margin:auto;padding:clamp(48px,8vh,84px) 0 clamp(80px,14vh,132px);text-align:center}
 .cf-hero>*{min-width:0}
-.home .cf-hero h1{font:400 clamp(2.25rem,3.6vw,2.85rem)/1.16 Georgia,serif;letter-spacing:-.032em;text-wrap:balance;margin:0 auto;max-width:16ch}
-.home .cf-hero .lead{font:400 16.5px/1.65 system-ui,sans-serif;color:#495958;margin:21px auto 30px;max-width:42ch}
+.home .cf-hero h1{font:400 clamp(2.25rem,3.6vw,2.85rem)/1.16 Georgia,serif;letter-spacing:-.032em;text-wrap:balance;margin:0 auto;max-width:640px;width:100%}
+.home .cf-hero .lead{font:400 16.5px/1.65 system-ui,sans-serif;color:#495958;margin:21px auto 30px;max-width:640px;width:100%}
 .home .cf-hero form,.home .cf-hero #report-status,.home .cf-hero #report-result{text-align:left}
 .cf-hero [hidden]{display:none!important}
 .cf-hero input,.cf-hero textarea{box-sizing:border-box;display:block;width:100%;min-width:0;padding:15px 16px;border:1px solid #cbd5ce;background:white;color:#122d28;border-radius:9px;font:16px/1.45 system-ui;resize:vertical}
